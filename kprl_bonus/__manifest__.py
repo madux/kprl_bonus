@@ -18,6 +18,7 @@
     'data': [
         'security/kprl_bonus_groups.xml',
         'security/ir.model.access.csv',
+        'security/kprl_bonus_rules.xml',
         'data/grade_data.xml',
         'data/tenure_data.xml',
         'data/department_data.xml',

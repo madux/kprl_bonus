@@ -1,6 +1,6 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 import datetime
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, AccessError
 from .kprl_math import behaviour_to_multiplier
 
 class BonusPayout(models.Model):
@@ -192,12 +192,18 @@ class BonusPayout(models.Model):
         self.write({"state": "computed"})
         return True
 
+    def _check_finance(self):
+        if not self.env.user.has_group('kprl_bonus.group_kprl_finance'):
+            raise AccessError(_('Only Finance, Exec Director or CEO may approve or pay out bonuses.'))
+
     def action_approve(self):
+        self._check_finance()
         for rec in self:
             rec.ensure_deferred_entry()
         self.state = 'approved'
 
     def action_paid(self):
+        self._check_finance()
         self.state = 'paid'
 
     def action_print_slip(self):

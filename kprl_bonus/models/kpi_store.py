@@ -457,6 +457,7 @@ class KpiStore(models.Model):
         #     raise ValidationError(
         #         "PMS sync blocked: fix these in PMS (or sync the listed managers first), "
         #         "then re-run. No records were written.\n- " + "\n- ".join(problems))
+        
         self.kpi_store_line_ids.unlink()
         ok, skipped, errors = 0, 0, []
         synced = []

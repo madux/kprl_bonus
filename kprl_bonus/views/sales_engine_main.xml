@@ -101,7 +101,7 @@
 
                                     <field name="employee_id"/>
 
-                                    <field name="role_id" column_invisible="0"/>
+                                    <field name="role_id" column_invisible="0" options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/>
                                     <field name="sales_role" column_invisible="1"/>
 
                                     <field name="territory_id"/>
@@ -174,7 +174,7 @@
 
                                     <field name="period_id"/>
 
-                                    <field name="role_id"/> 
+                                    <field name="role_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/> 
                                     <field name="share_rate"/> 
                                     <field name="dual_factor"/>  
                                 </tree>
@@ -303,7 +303,7 @@
             <tree string="Territory Engine Lines"> 
                 <field name="territory_engine_id" column_invisible="1"/> 
                 <field name="employee_id"/> 
-                <field name="role_id"/> 
+                <field name="role_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/> 
                 <field name="sales_role" column_invisible="1"/>
                 <field name="territory_id"/> 
                 <field name="own_sales"/> 
@@ -352,7 +352,7 @@
 
                             <field name="employee_id"/>
 
-                            <field name="role_id"/>
+                            <field name="role_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/>
 
                             <field name="territory_id"/>
 
@@ -587,7 +587,7 @@
 
                 <field name="employee_id"/>
 
-                <field name="role_id"/>
+                <field name="role_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/>
 
                 <field name="territory_id"/>
 

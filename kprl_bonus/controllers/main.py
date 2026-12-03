@@ -26,13 +26,50 @@ from odoo.tools.misc import format_date
 from odoo.tools import file_path
 from odoo.modules.module import get_resource_path
 
+import functools
+from werkzeug.exceptions import Forbidden
+
+
+def kprl_guard(*groups, api=False):
+    """Authorization guard for KPRL controller methods.
+
+    Requires an internal user and, when given, membership of at least one of
+    `groups` (short names: user, hr, admin, finance, exec_director, ceo).
+    AccessErrors raised by ACLs / record rules are turned into a clean 403
+    (JSON for API routes) instead of a 500.
+    """
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(self, *args, **kwargs):
+            def deny(msg='Access denied'):
+                if api:
+                    return Response(
+                        json.dumps({'error': msg}), status=403,
+                        mimetype='application/json')
+                raise Forbidden(msg)
+            user = request.env.user
+            if not user._is_internal():
+                return deny()
+            if groups and not any(
+                    user.has_group('kprl_bonus.group_kprl_%s' % g)
+                    for g in groups):
+                return deny()
+            try:
+                return func(self, *args, **kwargs)
+            except AccessError as e:
+                return deny(str(e) or 'Access denied')
+        return wrapper
+    return decorator
+
+
 class Home(main.Home):
     
     def _login_redirect(self, uid, redirect=None):
         '''we did this so that every user will be directed to portal page'''
         emp_id = request.env['kprl.employee'].search([('employee_id.user_id', '=', uid)], limit=1)
         if not emp_id:
-            return '/kprl/dashboard'
+            # not a KPRL employee: use Odoo's standard post-login redirect (/web)
+            return super()._login_redirect(uid, redirect=redirect)
         routes = f'/kprl/employee/{emp_id.id}'
         return routes # _get_login_redirect_url(uid, redirect)
 
@@ -43,6 +80,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/periods', type='http', auth='user', methods=['GET','POST'],
                 csrf=False)
+    @kprl_guard(api=True)
     def api_periods(self):
         periods = request.env['kprl.bonus.period'].search_read(
             [], ['id', 'name', 'date_start', 'date_end', 'state',
@@ -55,6 +93,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/dashboard/<int:period_id>', type='http',
                 auth='user', methods=['GET', 'POST'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_dashboard(self, period_id):
         period = request.env['kprl.bonus.period'].browse(period_id)
         if not period.exists():
@@ -95,6 +134,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/departments/<int:period_id>', type='http',
                 auth='user', methods=['GET'], csrf=False)
+    @kprl_guard('hr', api=True)
     def api_departments(self, period_id):
         depts = request.env['kprl.dept.kpi.multiplier'].search_read([
             ('period_id', '=', period_id),
@@ -105,6 +145,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/employees', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_employees(self):
         employees = request.env['kprl.employee'].search_read(
             [], ['id', 'name', 'employee_id', 'department_id', 'grade_id',
@@ -116,6 +157,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/employee/<int:emp_id>', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_employee_detail(self, emp_id):
         emp = request.env['kprl.employee'].browse(emp_id)
         if not emp.exists():
@@ -138,6 +180,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/employee/<int:emp_id>/payout/<int:period_id>',
                 type='http', auth='user', methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_employee_payout(self, emp_id, period_id):
         payout = request.env['kprl.bonus.payout'].search([
             ('employee_id', '=', emp_id),
@@ -167,6 +210,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/performance/<int:period_id>', type='http',
                 auth='user', methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_performance(self, period_id):
         records = request.env['kprl.performance.input'].search_read([
             ('period_id', '=', period_id),
@@ -177,6 +221,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/performance', type='http', auth='user',
                 methods=['PUT'], csrf=False)
+    @kprl_guard('hr', api=True)
     def api_performance_save(self):
         data = json.loads(request.httprequest.data)
         perf = request.env['kprl.performance.input']
@@ -195,6 +240,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/config/<int:period_id>', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_config(self, period_id):
         param = request.env['kprl.bonus.parameter'].search([
             ('period_id', '=', period_id),
@@ -206,6 +252,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/config/<int:period_id>', type='http', auth='user',
                 methods=['PUT'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_config_save(self, period_id):
         data = json.loads(request.httprequest.data)
         param = request.env['kprl.bonus.parameter'].search([
@@ -225,6 +272,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/config/<int:period_id>/submit', type='http',
                 auth='user', methods=['PUT'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_config_submit(self, period_id):
         param = request.env['kprl.bonus.parameter'].search([
             ('period_id', '=', period_id),
@@ -241,6 +289,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/compute/<int:period_id>', type='http', auth='user',
                 methods=['POST'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_compute(self, period_id):
         period = request.env['kprl.bonus.period'].browse(period_id)
         if not period.exists():
@@ -271,6 +320,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/payouts/<int:period_id>', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_payouts(self, period_id):
         payouts = request.env['kprl.bonus.payout'].search_read([
             ('period_id', '=', period_id),
@@ -282,6 +332,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/territories/<int:period_id>', type='http',
                 auth='user', methods=['GET'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_territories(self, period_id):
         territories = request.env['kprl.territory'].search_read(
             [], ['id', 'name', 'code', 'rsm_id', 'rsm_target', 'team_target',
@@ -299,6 +350,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/deferred/<int:emp_id>', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_deferred(self, emp_id):
         entries = request.env['kprl.deferred.ledger'].search_read([
             ('employee_id', '=', emp_id),
@@ -310,6 +362,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/governance', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_governance(self):
         events = request.env['kprl.governance.event'].search_read(
             [], ['name', 'employee_id', 'period_id', 'trigger_type', 'severity',
@@ -321,6 +374,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/governance', type='http', auth='user',
                 methods=['POST'], csrf=False)
+    @kprl_guard(api=True)
     def api_governance_create(self):
         data = json.loads(request.httprequest.data)
         event = request.env['kprl.governance.event'].create(data)
@@ -330,6 +384,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/product-pool/<int:period_id>', type='http',
                 auth='user', methods=['GET'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_product_pool(self, period_id):
         pool = request.env['kprl.product.pool'].search_read([
             ('period_id', '=', period_id),
@@ -341,6 +396,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/trends', type='http', auth='user', methods=['GET', 'POST'],
                 csrf=False)
+    @kprl_guard('finance', api=True)
     def api_trends(self):
         periods = request.env['kprl.bonus.period'].search_read(
             [], ['id', 'name'], order='date_start asc'
@@ -366,6 +422,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/territory-payout/<int:period_id>', type='http',
                 auth='user', methods=['GET'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_territory_payout(self, period_id):
         payouts = request.env['kprl.territory.payout'].search_read([
             ('period_id', '=', period_id),
@@ -377,6 +434,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/governance/summary', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard('hr', api=True)
     def api_governance_summary(self):
         events = request.env['kprl.governance.event'].search([])
         open_count = len(events.filtered(lambda e: e.stage == 'open'))
@@ -403,6 +461,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/governance/events', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_governance_events(self):
         events = request.env['kprl.governance.event'].search_read(
             [], ['id', 'ref', 'date', 'employee_id', 'trigger_type',
@@ -416,6 +475,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/governance/events/<int:event_id>', type='http',
                 auth='user', methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_governance_event_detail(self, event_id):
         event = request.env['kprl.governance.event'].browse(event_id)
         if not event.exists():
@@ -427,6 +487,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/audit-trail', type='http', auth='user',
                 methods=['GET'], csrf=False)
+    @kprl_guard('hr', api=True)
     def api_audit_trail(self):
         limit = int(request.httprequest.args.get('limit', 15))
         entries = request.env['kprl.audit.trail'].search_read(
@@ -441,6 +502,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/risk-register', type='http', auth='user',
                 methods=['GET', 'POST'], csrf=False)
+    @kprl_guard('finance', api=True)
     def api_risk_register(self):
         if request.httprequest.method == 'POST':
             data = json.loads(request.httprequest.data)
@@ -458,6 +520,7 @@ class KprlApi(http.Controller):
 
     @http.route('/kprl/api/employee/self-service/<int:emp_id>/<int:period_id>',
                 type='http', auth='user', methods=['GET'], csrf=False)
+    @kprl_guard(api=True)
     def api_employee_self_service(self, emp_id, period_id):
         """Return employee info + computed bonus figures for self-service panel."""
         emp = request.env['kprl.employee'].browse(emp_id)
@@ -519,6 +582,7 @@ class KprlApi(http.Controller):
     
     @http.route('/kprl/api/simulate/<int:emp_id>/<int:period_id>', type='http',
                 auth='user', methods=['POST'], csrf=False)
+    @kprl_guard(api=True)
     def api_simulate(self, emp_id, period_id):
         """Single-source simulation: the pure compensation engine recomputes
         the whole cascade server-side. This endpoint contains NO formulas;
@@ -641,28 +705,25 @@ class KprlPages(http.Controller):
     """Serve the KPRL frontend pages through Odoo."""
 
     @http.route('/kprl/dashboard', type='http', auth='user', website=True)
+    @kprl_guard()
     def page_dashboard(self):
-        periods = request.env['kprl.bonus.period'].search(
-            [], order='date_start desc'
-        )
-        active = periods.filtered(lambda p: p.state == 'active')
-        period = active[0] if active else periods[0] if periods else None
-        return request.render('kprl_bonus.dashboard_page', {
-            'periods': periods,
-            'period': period,
-        })
+        # Legacy URL: the dashboard page was retired, send everyone to /web.
+        return request.redirect('/web')
 
     @http.route('/kprl/employee/<int:emp_id>', type='http', auth='user',
                 website=True)
+    @kprl_guard()
     def page_employee(self, emp_id):
         emp = request.env['kprl.employee'].browse(emp_id)
         if not emp.exists():
             return request.not_found()
+        emp.check_access_rule('read')  # AccessError -> 403 via kprl_guard
         return request.render('kprl_bonus.employee_page', {
             'employee': emp,
         })
 
     @http.route('/kprl/employees', type='http', auth='user', website=True)
+    @kprl_guard()
     def page_employees(self):
         employees = request.env['kprl.employee'].search([])
         return request.render('kprl_bonus.employee_list_page', {
@@ -670,6 +731,7 @@ class KprlPages(http.Controller):
         })
 
     @http.route('/kprl/config', type='http', auth='user', website=True)
+    @kprl_guard('finance')
     def page_config(self):
         params = request.env['kprl.bonus.parameter'].search([], limit=1,
                     order='period_id desc')
@@ -678,6 +740,7 @@ class KprlPages(http.Controller):
         })
 
     @http.route('/kprl/payouts', type='http', auth='user', website=True)
+    @kprl_guard()
     def page_payouts(self):
         periods = request.env['kprl.bonus.period'].search_read(
             [], ['id', 'name'], order='date_start desc'
@@ -687,6 +750,7 @@ class KprlPages(http.Controller):
         })
 
     @http.route('/kprl/deferred', type='http', auth='user', website=True)
+    @kprl_guard()
     def page_deferred(self):
         entries = request.env['kprl.deferred.ledger'].search([])
         return request.render('kprl_bonus.deferred_page', {
@@ -694,6 +758,7 @@ class KprlPages(http.Controller):
         })
 
     @http.route('/kprl/performance', type='http', auth='user', website=True)
+    @kprl_guard()
     def page_performance(self):
         periods = request.env['kprl.bonus.period'].search_read(
             [], ['id', 'name'], order='date_start desc'
@@ -707,6 +772,7 @@ class KprlPages(http.Controller):
         })
 
     @http.route('/kprl/governance', type='http', auth='user', website=True)
+    @kprl_guard()
     def page_governance(self):
         events = request.env['kprl.governance.event'].search([],
                     order='create_date desc')
@@ -715,6 +781,7 @@ class KprlPages(http.Controller):
         })
 
     @http.route('/kprl/territories', type='http', auth='user', website=True)
+    @kprl_guard('hr')
     def page_territories(self):
         territories = request.env['kprl.territory'].search([])
         return request.render('kprl_bonus.territories_page', {
@@ -727,12 +794,13 @@ class KprlPages(http.Controller):
                 sitemap=False)
     def page_login(self, redirect=None, **kwargs):
         if request.session.uid:
-            return request.redirect('/kprl/dashboard')
-        values = {'redirect': redirect or '/kprl/dashboard'}
+            return request.redirect('/web')
+        values = {'redirect': redirect or '/web'}
         return request.render('kprl_bonus.login_page', values)
 
     @http.route('/kprl/simulate', type='http', auth='user',
                 website=True)
+    @kprl_guard()
     def page_simulate_redirect(self):
         emp = self._current_kprl_employee()
         if emp:
@@ -774,6 +842,7 @@ class KprlPages(http.Controller):
 
     @http.route('/kprl/simulate/<int:emp_id>', type='http', auth='user',
                 website=True)
+    @kprl_guard()
     def page_simulation(self, emp_id):
         emp = request.env['kprl.employee'].browse(emp_id)
         if not emp.exists():

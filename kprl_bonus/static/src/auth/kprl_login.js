@@ -23,7 +23,7 @@
   function getRedirectUrl() {
     var meta = document.querySelector('meta[name="kprl-redirect"]');
     if (meta) return meta.getAttribute('content');
-    return '/kprl/dashboard';
+    return '/web';
   }
 
   /* ─── OWL ─── */

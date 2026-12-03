@@ -695,7 +695,18 @@ class BonusParameter(models.Model):
         'extended_kpi_weight_min', 'extended_kpi_weight_max',
     ]
 
+    def _check_ceo(self, action):
+        if not self.env.user.has_group('kprl_bonus.group_kprl_ceo'):
+            raise AccessError(_('Only the CEO / Superadmin may %s bonus configuration.') % action)
+
     def write(self, vals):
+        # Approved (locked) configuration can only be changed by the CEO.
+        if (not self.env.user.has_group('kprl_bonus.group_kprl_ceo')
+                and not self.env.su
+                and any(self.mapped('is_locked'))):
+            raise AccessError(_(
+                'This configuration is approved and locked. Only the CEO / '
+                'Superadmin can change it (or reset it to draft).'))
         governance_keys = set(vals.keys()) & set(self.GOVERNANCE_FIELDS)
         if governance_keys and not self.env.user.has_group(
                 'kprl_bonus.group_kprl_ceo'):
@@ -741,6 +752,7 @@ class BonusParameter(models.Model):
                     rp.write(vals)
 
     def action_approve(self):
+        self._check_ceo('approve')
         for rec in self:
             if rec.submitted_by and rec.submitted_by.id == self.env.user.id:
                 raise ValidationError(_(
@@ -756,8 +768,10 @@ class BonusParameter(models.Model):
         })
 
     def action_reject(self):
+        self._check_ceo('reject')
         self.state = 'rejected'
 
     def action_reset(self):
+        self._check_ceo('reset')
         self.state = 'draft'
         self.is_locked = False

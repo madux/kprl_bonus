@@ -2,12 +2,14 @@
 <odoo>
     <!-- Top-level menu -->
     <menuitem id="menu_kprl_bonus_root"
+              groups="kprl_bonus.group_kprl_user"
               name="KPRL Bonus"
               web_icon="kprl_bonus,static/description/icon.svg"
               sequence="100"/>
 
         <!-- Dashboard -->
    <menuitem id="menu_kprl_dashboard"
+              groups="kprl_bonus.group_kprl_finance"
               name="Dashboard"
               parent="menu_kprl_bonus_root"
               action="action_kprl_dashboard"
@@ -15,65 +17,76 @@
               
     <!-- Bonus Config -->
     <menuitem id="menu_kprl_config"
+              groups="kprl_bonus.group_kprl_hr"
               name="Configuration"
               parent="menu_kprl_bonus_root"
               sequence="10"/>
 
     <menuitem id="menu_kprl_bonus_period"
+              groups="kprl_bonus.group_kprl_hr"
               name="Bonus Periods"
               parent="menu_kprl_config"
               action="action_kprl_bonus_period"
               sequence="5"/>
 
     <menuitem id="menu_kprl_bonus_parameter"
+              groups="kprl_bonus.group_kprl_finance"
               name="Control Panel (Parameters)"
               parent="menu_kprl_config"
               action="action_kprl_bonus_parameter"
               sequence="10"/>
 
     <menuitem id="menu_kprl_grades"
+              groups="kprl_bonus.group_kprl_hr"
               name="Grade Reference"
               parent="menu_kprl_config"
               action="action_kprl_grade"
               sequence="20"/>
 
     <menuitem id="menu_kprl_departments"
+              groups="kprl_bonus.group_kprl_hr"
               name="Departments"
               parent="menu_kprl_config"
               action="action_kprl_department"
               sequence="30"/>
 
     <menuitem id="menu_kprl_subpools"
+              groups="kprl_bonus.group_kprl_finance"
               name="Sub-Pools"
               parent="menu_kprl_config"
               action="action_kprl_subpool"
               sequence="35"/>
 
     <menuitem id="menu_kprl_role_params"
+              groups="kprl_bonus.group_kprl_finance"
               name="Role Parameters"
               parent="menu_kprl_config"
               action="action_kprl_role_parameter"
               sequence="40"/>
 
     <menuitem id="menu_kprl_tenure"
+              groups="kprl_bonus.group_kprl_finance"
               name="Tenure Multipliers"
               parent="menu_kprl_config"
               action="action_kprl_tenure_multiplier"
               sequence="45"/>
 
     <menuitem id="menu_kprl_products"
+              groups="kprl_bonus.group_kprl_finance"
               name="Product SKUs"
               parent="menu_kprl_config"
               action="action_kprl_product"
               sequence="50"/>
 
     <menuitem id="menu_kprl_territories"
+              groups="kprl_bonus.group_kprl_hr"
               name="Sales Territories"
               parent="menu_kprl_config"
               action="action_kprl_territory"
               sequence="55"/>
 
     <menuitem id="menu_kprl_kpi_store"
+              groups="kprl_bonus.group_kprl_hr"
               name="Fetch Latest Employee"
               parent="menu_kprl_ops"
               action="action_kprl_kpi_store"
@@ -81,35 +94,41 @@
               
     <!-- Bonus Operations -->
     <menuitem id="menu_kprl_ops"
+              groups="kprl_bonus.group_kprl_user"
               name="Operations"
               parent="menu_kprl_bonus_root"
               sequence="20"/>
 
     <menuitem id="menu_kprl_employees"
+              groups="kprl_bonus.group_kprl_user"
               name="Employees"
               parent="menu_kprl_ops"
               action="action_kprl_employee"
               sequence="10"/>
 
     <menuitem id="menu_kprl_performance_input"
+              groups="kprl_bonus.group_kprl_user"
               name="Performance Inputs"
               parent="menu_kprl_ops"
               action="action_kprl_performance_input"
               sequence="20"/>
 
     <menuitem id="menu_kprl_bonus_engine"
+              groups="kprl_bonus.group_kprl_finance"
               name="Bonus Engine"
               parent="menu_kprl_ops"
               action="action_kprl_bonus_engine"
               sequence="30"/>
 
     <menuitem id="menu_kprl_product_pool"
+              groups="kprl_bonus.group_kprl_finance"
               name="Product Pool Contributions"
               parent="menu_kprl_ops"
               action="action_kprl_product_pool"
               sequence="35"/>
 
     <menuitem id="menu_kprl_dept_kpi"
+              groups="kprl_bonus.group_kprl_finance"
               name="Dept KPI Multipliers"
               parent="menu_kprl_ops"
               action="action_kprl_dept_kpi_multiplier"
@@ -123,30 +142,35 @@
 
     <!-- Payouts -->
     <menuitem id="menu_kprl_payouts"
+              groups="kprl_bonus.group_kprl_user"
               name="Payouts"
               parent="menu_kprl_bonus_root"
               sequence="30"/>
 
 
     <menuitem id="menu_kprl_bonus_payout"
+              groups="kprl_bonus.group_kprl_user"
               name="Staff Payouts"
               parent="menu_kprl_payouts"
               action="action_kprl_bonus_payout"
               sequence="10"/>
 
     <menuitem id="menu_kprl_territory_payout"
+              groups="kprl_bonus.group_kprl_finance"
               name="Territory Payouts"
               parent="menu_kprl_payouts"
               action="action_kprl_territory_payout"
               sequence="20"/>
 
     <menuitem id="menu_kprl_payout_report"
+              groups="kprl_bonus.group_kprl_user"
               name="Payout Register"
               parent="menu_kprl_payouts"
               action="action_kprl_payout_report"
               sequence="25"/>
               
     <menuitem id="menu_kprl_deferred"
+              groups="kprl_bonus.group_kprl_user"
               name="Deferred Ledger"
               parent="menu_kprl_payouts"
               action="action_kprl_deferred_ledger"
@@ -154,6 +178,7 @@
 
     <!-- Valid entry: Payouts > Simulate Payout. Keep. -->
     <menuitem id="menu_kprl_simulate_payout"
+              groups="kprl_bonus.group_kprl_user"
               name="Simulate Payout"
               parent="menu_kprl_payouts"
               action="action_kprl_simulate_payout"
@@ -161,29 +186,34 @@
               
     <!-- Governance -->
     <menuitem id="menu_kprl_governance"
+              groups="kprl_bonus.group_kprl_user"
               name="Governance"
               parent="menu_kprl_bonus_root"
               sequence="40"/>
 
     <menuitem id="menu_kprl_governance_log"
+              groups="kprl_bonus.group_kprl_hr"
               name="Governance Log"
               parent="menu_kprl_governance"
               action="action_kprl_governance_log"
               sequence="5"/>
 
     <menuitem id="menu_kprl_governance_event"
+              groups="kprl_bonus.group_kprl_user"
               name="Malus &amp; Clawback Events"
               parent="menu_kprl_governance"
               action="action_kprl_governance_event"
               sequence="10"/>
 
     <menuitem id="menu_kprl_risk_register"
+              groups="kprl_bonus.group_kprl_finance"
               name="Risk Register"
               parent="menu_kprl_governance"
               action="action_kprl_risk_register"
               sequence="20"/>
 
     <menuitem id="menu_kprl_audit_trail"
+              groups="kprl_bonus.group_kprl_hr"
               name="Audit Trail"
               parent="menu_kprl_governance"
               action="action_kprl_audit_trail"

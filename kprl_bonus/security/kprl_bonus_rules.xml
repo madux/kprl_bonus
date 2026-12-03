@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!--
+            Row-level visibility.
+              Staff   (group_kprl_user): own records only
+              Manager (group_kprl_user, derived): own + direct/second-level
+                       reports (employee.manager_id) + staff in territories
+                       where they are RSM
+              HR and above (group_kprl_hr implied upwards): all records
+            Rules of different groups are OR-ed by Odoo, so HR+ get everything.
+        -->
+
+        <!-- Scoped by employee_id on the record (employee_id -> kprl.employee -> hr.employee -> user) -->
+        <record id="rule_kprl_payout_scoped" model="ir.rule">
+            <field name="name">KPRL Payout: own / team</field>
+            <field name="model_id" ref="model_kprl_bonus_payout"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_payout_all" model="ir.rule">
+            <field name="name">KPRL Payout: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_bonus_payout"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_kprl_payout_report_scoped" model="ir.rule">
+            <field name="name">KPRL Payout Register: own / team</field>
+            <field name="model_id" ref="model_kprl_bonus_payout_report"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_payout_report_all" model="ir.rule">
+            <field name="name">KPRL Payout Register: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_bonus_payout_report"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_kprl_payout_run_line_scoped" model="ir.rule">
+            <field name="name">KPRL Payout Run Line: own / team</field>
+            <field name="model_id" ref="model_kprl_payout_run_line"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_payout_run_line_all" model="ir.rule">
+            <field name="name">KPRL Payout Run Line: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_payout_run_line"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_kprl_deferred_scoped" model="ir.rule">
+            <field name="name">KPRL Deferred Ledger: own / team</field>
+            <field name="model_id" ref="model_kprl_deferred_ledger"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_deferred_all" model="ir.rule">
+            <field name="name">KPRL Deferred Ledger: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_deferred_ledger"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_kprl_performance_scoped" model="ir.rule">
+            <field name="name">KPRL Performance Input: own / team</field>
+            <field name="model_id" ref="model_kprl_performance_input"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_performance_all" model="ir.rule">
+            <field name="name">KPRL Performance Input: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_performance_input"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_kprl_governance_scoped" model="ir.rule">
+            <field name="name">KPRL Governance Event: own / team</field>
+            <field name="model_id" ref="model_kprl_governance_event"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_governance_all" model="ir.rule">
+            <field name="name">KPRL Governance Event: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_governance_event"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_kprl_territory_engine_line_scoped" model="ir.rule">
+            <field name="name">KPRL Territory Engine Line: own / team</field>
+            <field name="model_id" ref="model_kprl_territory_engine_lines"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|', '|',
+                ('employee_id', '=', False),
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_territory_engine_line_all" model="ir.rule">
+            <field name="name">KPRL Territory Engine Line: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_territory_engine_lines"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <!-- AIP lines -->
+        <record id="rule_kprl_aip_line_scoped" model="ir.rule">
+            <field name="name">KPRL AIP Line: own / team</field>
+            <field name="model_id" ref="model_kprl_aip_line"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|',
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_aip_line_all" model="ir.rule">
+            <field name="name">KPRL AIP Line: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_aip_line"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <!-- Simulator: staff only simulate themselves; managers/HR+ may simulate others -->
+        <record id="rule_kprl_simulator_scoped" model="ir.rule">
+            <field name="name">KPRL Simulator: own / team</field>
+            <field name="model_id" ref="model_kprl_payout_simulator"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|', '|',
+                ('employee_id', '=', False),
+                ('employee_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('employee_id.territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_simulator_all" model="ir.rule">
+            <field name="name">KPRL Simulator: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_payout_simulator"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <!-- Employee master record: own / team for staff; HR+ all.
+             Reads of other employees by lookups (names on payouts) go
+             through related fields, which respect this rule only on
+             direct access. -->
+        <record id="rule_kprl_employee_scoped" model="ir.rule">
+            <field name="name">KPRL Employee: own / team</field>
+            <field name="model_id" ref="model_kprl_employee"/>
+            <field name="groups" eval="[(4, ref('group_kprl_user'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('employee_id.user_id', '=', user.id),
+                ('manager_id.employee_id.user_id', '=', user.id),
+                ('manager_id.manager_id.employee_id.user_id', '=', user.id),
+                ('territory_id.rsm_id.employee_id.user_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_kprl_employee_all" model="ir.rule">
+            <field name="name">KPRL Employee: HR and above see all</field>
+            <field name="model_id" ref="model_kprl_employee"/>
+            <field name="groups" eval="[(4, ref('group_kprl_hr'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+    </data>
+</odoo>
