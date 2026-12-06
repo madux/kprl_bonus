@@ -1113,7 +1113,8 @@ class KprlPayslip(http.Controller):
             raise AccessError('Payslip not found.')
         _check_payslip_access(payout)
         report = request.env.ref('kprl_bonus.action_report_payout_slip')
-        pdf, _ext = report.sudo()._render_qweb_pdf([payout.id])
+        pdf, _ext = report.sudo()._render_qweb_pdf(
+            report.report_name, [payout.id])
         return Response(
             pdf,
             headers=[('Content-Type', 'application/pdf'),
