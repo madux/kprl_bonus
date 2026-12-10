@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Link-preview (WhatsApp, Slack, Teams, etc.) metadata for the login page.
+         Edit the title / description text below to change what the preview shows. -->
+    <template id="kprl_link_preview_meta" inherit_id="web.layout" name="KPRL Link Preview Meta">
+        <xpath expr="//head" position="inside">
+            <meta name="description" content="KPRL: sign in to manage performance, bonuses and sales targets."/>
+            <meta property="og:type" content="website"/>
+            <meta property="og:site_name" content="KPRL Bonus Management"/>
+            <meta property="og:title" content="KPRL | Performance &amp; Bonus Management"/>
+            <meta property="og:description" content="Sign in to track KPIs, sales territory performance and quarterly bonus payouts, all in one place."/>
+            <meta property="og:url" t-att-content="request.httprequest.url_root + 'web'"/>
+            <meta property="og:image" t-att-content="request.httprequest.url_root + 'web/binary/company_logo'"/>
+            <meta property="og:image:alt" content="KPRL"/>
+            <meta name="twitter:card" content="summary"/>
+            <meta name="twitter:title" content="KPRL | Performance &amp; Bonus Management"/>
+            <meta name="twitter:description" content="Sign in to track KPIs, sales territory performance and quarterly bonus payouts, all in one place."/>
+        </xpath>
+    </template>
+
+    <!-- Work Sans first, with safe system fallbacks if the font cannot load. -->
+    <template id="backend_work_sans_font" inherit_id="web.layout" name="Work Sans Font">
+        <xpath expr="//head" position="inside">
+            <link rel="preconnect" href="https://fonts.googleapis.com"/>
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+            <link href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&amp;display=swap" rel="stylesheet"/>
+            <style type="text/css">
+                :root {
+                    --kprl-font-family: 'Work Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+                }
+                body, .o_web_client, .o_action_manager, .o_form_view, .o_list_view,
+                .o_kanban_view, .o_searchview, .dropdown-menu, .modal, .popover, .tooltip,
+                input, select, textarea, button, .btn, .form-control, .o_field_widget {
+                    font-family: var(--kprl-font-family);
+                }
+            </style>
+        </xpath>
+    </template>
+</odoo>

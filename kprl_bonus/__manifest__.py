@@ -26,6 +26,7 @@
         'data/subpool_data.xml',
         'data/role_data.xml',
         'views/templates.xml',
+        'views/web_meta.xml',
         'views/bonus_period_views.xml',
         'views/grade_views.xml',
         'views/tenure_multiplier_views.xml',
