@@ -7,7 +7,7 @@ class Rsm(models.Model):
     _rec_name = 'employee_id'
 
     employee_id = fields.Many2one('kprl.employee', string='RSM',
-                                  domain=[('sales_role', '=', 'rsm')],
+                                  help='Any employee can be chosen.',
                                   required=True)
     territory_ids = fields.One2many('kprl.territory', 'rsm_id', string='Territories')
     total_target = fields.Float(string='Total Target', digits='Product Price',

@@ -34,7 +34,7 @@
                             class="btn-secondary o_payout_btn"
                             icon="fa-users"
                             invisible="state != 'draft'"/>
-                    <button name="action_compute" type="object"
+                    <button name="action_run_computation" type="object"
                             string="Run Computation"
                             class="btn-primary o_payout_btn"
                             icon="fa-calculator"
@@ -53,6 +53,34 @@
                 </header>
     
                 <sheet>
+                    <field name="inputs_changed" invisible="1"/>
+                    <field name="missing_period_data" invisible="1"/>
+                    <field name="missing_pool_rows" invisible="1"/>
+                    <field name="missing_parameters" invisible="1"/>
+                    <field name="has_missing_inputs" invisible="1"/>
+                    <div class="alert alert-danger" role="alert" invisible="not has_missing_inputs or state == 'finalized'">
+                        <strong><i class="fa fa-exclamation-circle"/> Complete these before running the computation:</strong>
+                        <ul class="mb-2 mt-2">
+                            <li invisible="not missing_period_data">
+                                <b>Quarterly EBITDA/Profit Amount</b> is missing. Enter it on the period
+                                (Configuration &gt; Bonus Periods). Revenue Amount is optional when Product Pool rows exist.
+                                <button name="action_open_period" type="object" class="btn btn-link p-0 ms-2">Open Period</button>
+                            </li>
+                            <li invisible="not missing_pool_rows">
+                                <b>Product Pool rows</b> are missing for this period
+                                (Operations &gt; Product Pool Contributions).
+                                <button name="action_open_product_pool" type="object" class="btn btn-link p-0 ms-2">Open Product Pool</button>
+                            </li>
+                            <li invisible="not missing_parameters">
+                                <b>Parameters</b> are not set up for this period
+                                (Configuration &gt; Control Panel (Parameters)).
+                                <button name="action_open_parameters" type="object" class="btn btn-link p-0 ms-2">Open Parameters</button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not inputs_changed">
+                        <i class="fa fa-warning"/> The period or Product Pool data changed after this run was last computed. Pool Contribution is already updated, but payouts and other figures are out of date: click Reset, then Run Computation.
+                    </div>
     
                     <!-- Meta card: period / status / computed by / computed on -->
                     <div class="o_payout_card o_payout_meta">
@@ -71,17 +99,17 @@
                     <!-- Signature statement: total payout hero -->
                     <div class="o_payout_statement">
                         <div class="o_payout_statement_label">Total Payout This Period</div>
-                        <field name="total_payout" widget="monetary" class="o_payout_amount" nolabel="1"/>
+                        <field name="total_payout" widget="monetary" class="o_payout_amount" nolabel="1" readonly="1"/>
                         <div class="o_payout_chips">
                             <div class="o_payout_chip o_payout_chip_ops">
                                 <span class="o_payout_chip_dot"/>
                                 <span class="o_payout_chip_label">Ops Payout</span>
-                                <field name="ops_payout" widget="monetary" nolabel="1"/>
+                                <field name="ops_payout" widget="monetary" nolabel="1" readonly="1"/>
                             </div>
                             <div class="o_payout_chip o_payout_chip_sales">
                                 <span class="o_payout_chip_dot"/>
                                 <span class="o_payout_chip_label">Sales Commission</span>
-                                <field name="sales_commission" widget="monetary" nolabel="1"/>
+                                <field name="sales_commission" widget="monetary" nolabel="1" readonly="1"/>
                             </div>
                         </div>
                     </div>
@@ -98,13 +126,20 @@
                         <group>
                             <group>
                                 <field name="quarterly_revenue" widget="monetary"/>
-                                <field name="net_revenue" widget="monetary"/>
-                                <field name="pool_contribution" widget="monetary"/>
+                                <field name="pool_contribution" widget="monetary" readonly="1"/>
+                                <field name="pool_funding_method" readonly="1"/>
+                                <field name="pool_effective_rate" widget="percentage" class="kprl_sku_rate" readonly="1"/>
+                                <field name="pool_weighted_margin" widget="percentage" class="kprl_sku_rate" readonly="1"/>
                                 <field name="grade_level_ids" widget="many2many_tags" required="1"/>
+                                <field name="add_grade_subpool_id" options="{'no_create': True, 'no_open': True}"/>
+                                <div class="o_row" colspan="2">
+                                    <button name="action_select_all_grades" type="object" string="Select All Grades" class="btn btn-secondary"/>
+                                    <button name="action_clear_grades" type="object" string="Clear" class="btn btn-link"/>
+                                </div>
                                 
                             </group>
                             <group>
-                                <field name="effective_pool" widget="monetary"/>
+                                <field name="effective_pool" widget="monetary" readonly="1"/>
                                 <field name="qipm_pool" widget="monetary" readonly="1"/>
                                 <field name="proration_factor"/>
                             </group>
@@ -154,13 +189,13 @@
                         <group>
                             <separator string="EFFECTIVE POOLS"/>
                               <group string="Grand Pool → OPM / SUP">
-                                <field name="opm_pool_split" string="Opm Share Pct (%)"/>
+                                <field name="opm_pool_split" string="Opm Share Pct (%)" readonly="1"/>
                                 <field name="sup_pool_split" string="SUP Share (%) – auto" readonly="1"/>
                                 <field name="opm_pool" widget="monetary" readonly="1"/>
                                 <field name="sub_pool" widget="monetary" readonly="1"/>
                             </group>
                             <group string="SUP Pool → Senior-Mgmt / Ops-Support">
-                                <field name="senior_management_sub_pool" string="Senior-Mgmt Share (%)"/>
+                                <field name="senior_management_sub_pool" string="Senior-Mgmt Share (%)" readonly="1"/>
                                 <field name="ops_sub_pool_percentage" string="Ops-Support Share (%) – auto" readonly="1"/>
                                 <field name="senior_management_pool" widget="monetary" readonly="1"/>
                                 <field name="ops_sub_pool" widget="monetary" readonly="1"/>
@@ -178,9 +213,9 @@
                         <group>
                             <separator string="EFFECTIVE POOLS"/>
                             <group>
-                                <field name="ops_sup_total_point"/>
-                                <field name="senior_mgt_total_point"/>
-                                <field name="opm_total_point"/>
+                                <field name="ops_sup_total_point" readonly="1"/>
+                                <field name="senior_mgt_total_point" readonly="1"/>
+                                <field name="opm_total_point" readonly="1"/>
                                 
                                 
                             </group>
@@ -202,12 +237,12 @@
                         </div>
                         <group>
                             <group>
-                                <field name="total_payout" widget="monetary"/>
-                                <field name="ops_payout" widget="monetary"/>
-                                <field name="sales_commission" widget="monetary"/>
+                                <field name="total_payout" widget="monetary" readonly="1"/>
+                                <field name="ops_payout" widget="monetary" readonly="1"/>
+                                <field name="sales_commission" widget="monetary" readonly="1"/>
                             </group>
                             <group>
-                                <field name="payout_as_pct_revenue" widget="percentage"/>
+                                <field name="payout_as_pct_revenue" widget="percentage" readonly="1"/>
                                 <field name="pool_util_vs_ebitda_cap" widget="progressbar"/>
                                 <field name="headcount"/>
                                 <field name="employee_count"/>

@@ -9,7 +9,7 @@
 #     name = fields.Char(string='Territory Name', required=True)
 #     code = fields.Char(string='Code')
 #     rsm_id = fields.Many2one('kprl.employee', string='RSM',
-#                              domain=[('sales_role', '=', 'rsm')])
+#                              help='Any employee can be chosen. The territory head normally has Sales Role RSM or RSM + ASM on the employee record.')
 #     rsm_target = fields.Float(string='RSM Target', digits='Product Price')
 #     team_target = fields.Float(string='Team Target', digits='Product Price')
 #     source = fields.Char(string='Source')
@@ -34,9 +34,8 @@ class Territory(models.Model):
     _order = 'name'
 
     name = fields.Char(string='Territory Name', required=True)
-    code = fields.Char(string='Code')
     rsm_id = fields.Many2one('kprl.employee', string='RSM',
-                             domain=[('sales_role', '=', 'rsm')])
+                             help='Any employee can be chosen. The territory head normally has Sales Role RSM or RSM + ASM on the employee record.')
     rsm_target = fields.Float(string='RSM Target', digits='Product Price')
     team_target = fields.Float(string='Team Target', digits='Product Price')
     source = fields.Char(string='Source')

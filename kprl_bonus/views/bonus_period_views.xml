@@ -64,6 +64,10 @@
                                 
                                 <field name="ebitda_margin"/>
                                 <field name="company_kpi"/>
+                                <field name="pool_total_revenue" widget="monetary" readonly="1"/>
+                                <field name="pool_total_contribution" widget="monetary" readonly="1"/>
+                                <field name="pool_effective_rate" widget="percentage" class="kprl_sku_rate" readonly="1"/>
+                                <field name="pool_weighted_margin" widget="percentage" class="kprl_sku_rate" readonly="1"/>
                                 <div class='alert alert-warning' colspan='2' style='grid-column: 1 / -1; width: 100%; margin: 8px 0 0 0;' invisible='ebitda_data_complete'><i class='fa fa-warning'/> Enter Revenue and Quarterly EBITDA/Profit amounts: margin auto-computes. Compute is blocked until data is complete.</div>
                             </group>
                        

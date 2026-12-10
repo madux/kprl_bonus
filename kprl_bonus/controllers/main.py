@@ -73,7 +73,37 @@ class Home(main.Home):
         routes = f'/kprl/employee/{emp_id.id}'
         return routes # _get_login_redirect_url(uid, redirect)
 
-class KprlApi(http.Controller):
+class KprlSimAccessMixin(object):
+    """Helpers shared by the page controller and the simulate API (both call
+    self._current_kprl_employee / self._user_can_simulate_any)."""
+
+    def _current_kprl_employee(self):
+        uid = request.env.uid
+        emp = request.env['kprl.employee'].search(
+            [('employee_id.user_id', '=', uid)], limit=1)
+        if emp:
+            return emp
+        hr_emp = request.env['hr.employee'].search(
+            [('user_id', '=', uid)], limit=1)
+        if hr_emp:
+            emp = request.env['kprl.employee'].search(
+                [('employee_id', '=', hr_emp.id)], limit=1)
+            if emp:
+                return emp
+            user = request.env['res.users'].browse(uid)
+            if user.exists() and user.email:
+                emp = request.env['kprl.employee'].search(
+                    ['|', ('work_email', '=', user.email), ('employee_id.work_email', '=', user.email)], limit=1)
+                if emp:
+                    return emp
+        return None
+
+    def _user_can_simulate_any(self):
+        user = request.env.user
+        return user.has_group('kprl_bonus.group_kprl_hr') or user.has_group('kprl_bonus.group_kprl_admin') or user.has_group('kprl_bonus.group_kprl_finance') or user.has_group('kprl_bonus.group_kprl_exec_director') or user.has_group('kprl_bonus.group_kprl_ceo')
+
+
+class KprlApi(KprlSimAccessMixin, http.Controller):
     """JSON API endpoints for the KPRL Bonus frontend."""
 
     # ─── Periods ────────────────────────────────────────────────────────────
@@ -118,7 +148,7 @@ class KprlApi(http.Controller):
                 'sla_results_date': str(period.sla_results_date) if period.sla_results_date else None,
                 'sla_payout_date': str(period.sla_payout_date) if period.sla_payout_date else None,
                 'sla_status': period.sla_status},
-            'engine': engine.read(['quarterly_revenue', 'net_revenue',
+            'engine': engine.read(['quarterly_revenue',
                 'pool_contribution', 'gate_status', 'ebitda_margin',
                 'gate_factor', 'gmp_status', 'gmp_factor', 'company_kpi_score',
                 'effective_pool', 'proration_factor', 'total_payout',
@@ -335,7 +365,7 @@ class KprlApi(http.Controller):
     @kprl_guard('finance', api=True)
     def api_territories(self, period_id):
         territories = request.env['kprl.territory'].search_read(
-            [], ['id', 'name', 'code', 'rsm_id', 'rsm_target', 'team_target',
+            [], ['id', 'name', 'rsm_id', 'rsm_target', 'team_target',
                  'effective_target', 'source']
         )
         payouts = request.env['kprl.territory.payout'].search_read([
@@ -701,7 +731,7 @@ class KprlApi(http.Controller):
 
     def _json_error(self, message, status=400):
         return self._json_response({'error': message}, status)
-class KprlPages(http.Controller):
+class KprlPages(KprlSimAccessMixin, http.Controller):
     """Serve the KPRL frontend pages through Odoo."""
 
     @http.route('/kprl/dashboard', type='http', auth='user', website=True)
@@ -815,35 +845,10 @@ class KprlPages(http.Controller):
                 return request.redirect('/kprl/simulate/%d' % fallback.id)
         return request.not_found()
 
-    def _current_kprl_employee(self):
-        uid = request.env.uid
-        emp = request.env['kprl.employee'].search(
-            [('employee_id.user_id', '=', uid)], limit=1)
-        if emp:
-            return emp
-        hr_emp = request.env['hr.employee'].search(
-            [('user_id', '=', uid)], limit=1)
-        if hr_emp:
-            emp = request.env['kprl.employee'].search(
-                [('employee_id', '=', hr_emp.id)], limit=1)
-            if emp:
-                return emp
-            user = request.env['res.users'].browse(uid)
-            if user.exists() and user.email:
-                emp = request.env['kprl.employee'].search(
-                    ['|', ('work_email', '=', user.email), ('employee_id.work_email', '=', user.email)], limit=1)
-                if emp:
-                    return emp
-        return None
-
-    def _user_can_simulate_any(self):
-        user = request.env.user
-        return user.has_group('kprl_bonus.group_kprl_hr') or user.has_group('kprl_bonus.group_kprl_admin') or user.has_group('kprl_bonus.group_kprl_finance') or user.has_group('kprl_bonus.group_kprl_exec_director') or user.has_group('kprl_bonus.group_kprl_ceo')
-
     @http.route('/kprl/simulate/<int:emp_id>', type='http', auth='user',
                 website=True)
     @kprl_guard()
-    def page_simulation(self, emp_id):
+    def page_simulation(self, emp_id, period_id=None, **kw):
         emp = request.env['kprl.employee'].browse(emp_id)
         if not emp.exists():
             return request.not_found()
@@ -856,6 +861,21 @@ class KprlPages(http.Controller):
             [], order='date_start desc')
         active = periods.filtered(lambda p: p.state == 'active')
         period = active[0] if active else periods[0] if periods else None
+        try:
+            chosen = periods.filtered(lambda p: p.id == int(period_id)) if period_id else None
+        except (TypeError, ValueError):
+            chosen = None
+        if chosen:
+            period = chosen[0]
+
+        def _quarter_of(p):
+            return (p.date_start.month - 1) // 3 + 1 if p.date_start else 0
+
+        periods_info = [{
+            'id': p.id, 'name': p.name,
+            'quarter': 'Q%d' % _quarter_of(p) if p.date_start else '',
+            'year': p.date_start.year if p.date_start else 0,
+        } for p in periods]
 
         sim_params = {}
         if period:
@@ -890,6 +910,9 @@ class KprlPages(http.Controller):
                 sim_params = {
                     "period_name": period.name,
                     "period_id": period.id,
+                    "period_quarter": 'Q%d' % _quarter_of(period) if period.date_start else '',
+                    "period_year": period.date_start.year if period.date_start else 0,
+                    "periods": periods_info,
                     "is_sales": bool(emp.is_sales),
                     "sales_role": emp.sales_role or 'none',
                     "base_eligible": round(base_eligible, 2),

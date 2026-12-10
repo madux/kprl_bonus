@@ -561,34 +561,71 @@ class KpiStore(models.Model):
 
 
     def action_push_to_performance(self):
+        self.ensure_one()
         perf_model = self.env['kprl.performance.input']
+        if not self.kpi_store_line_ids:
+            return self._push_notification(
+                'warning', 'Nothing to push',
+                'There are no KPI Store lines. Fetch the data first.')
+        created = updated = 0
+        skipped = []   # lines without an employee
+        failed = []    # (staff, reason)
         for line in self.kpi_store_line_ids:
-            if not line.period_id and not self.period_id:
+            period = line.period_id or self.period_id
+            if not period:
                 raise ValidationError(
                     'Set a Target Period on the KPI Store record before '
                     'pushing to performance inputs.'
                 )
-            period = line.period_id or self.period_id
-
-            existing = perf_model.search([
-                ('employee_id', '=', line.employee_id.id),
-                ('period_id', '=', period.id),
-            ], limit=1)
-
+            if not line.employee_id:
+                skipped.append(line.staff_id or '?')
+                continue
             push_vals = {
                 'appraisal_score': line.appraisal_score,
                 'potential_assessment_score': line.potential_assessment_score,
                 'current_assessment_score': line.current_assessment_score,
                 'team_pct': line.behaviour_25,
             }
-            if existing:
-                existing.write(push_vals)
-            else:
-                push_vals.update({
-                    'employee_id': line.employee_id.id,
-                    'period_id': period.id,
-                })
-                perf_model.create(push_vals)
+            try:
+                with self.env.cr.savepoint():
+                    existing = perf_model.search([
+                        ('employee_id', '=', line.employee_id.id),
+                        ('period_id', '=', period.id),
+                    ], limit=1)
+                    if existing:
+                        existing.write(push_vals)
+                        updated += 1
+                    else:
+                        perf_model.create(dict(
+                            push_vals, employee_id=line.employee_id.id,
+                            period_id=period.id))
+                        created += 1
+            except Exception as exc:
+                failed.append('%s: %s' % (
+                    line.staff_id or line.employee_id.display_name, exc))
+        msg = '%d created, %d updated' % (created, updated)
+        if skipped:
+            msg += '; %d skipped (no matching employee: %s)' % (
+                len(skipped), ', '.join(skipped[:10]) + (
+                    '...' if len(skipped) > 10 else ''))
+        if failed:
+            msg += '; %d failed: %s' % (len(failed), ' | '.join(failed[:5]))
+        if failed:
+            kind, title = 'danger', 'Push to Performance finished with errors'
+        elif skipped:
+            kind, title = 'warning', 'Pushed to Performance with warnings'
+        else:
+            kind, title = 'success', 'Pushed to Performance'
+        return self._push_notification(kind, title, msg + ' (period %s).' % (
+            self.period_id.display_name or 'per line'))
+
+    def _push_notification(self, kind, title, message):
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {'title': title, 'message': message, 'type': kind,
+                       'sticky': kind != 'success'},
+        }
 
     def action_reset(self):
         self.state = 'draft'

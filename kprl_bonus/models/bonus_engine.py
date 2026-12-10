@@ -26,9 +26,23 @@ class BonusEngine(models.Model):
 
     quarterly_revenue = fields.Float(string='Quarterly Revenue',
                                      digits='Product Price')
-    net_revenue = fields.Float(string='Net Revenue', digits='Product Price')
     pool_contribution = fields.Float(string='Pool Contribution',
                                      digits='Product Price')
+    pool_effective_rate = fields.Float(
+        string='Effective Pool Rate', digits=(8, 6),
+        related='period_id.pool_effective_rate')
+    pool_weighted_margin = fields.Float(
+        string='Weighted Margin', digits=(8, 6),
+        related='period_id.pool_weighted_margin')
+    pool_funding_method = fields.Selection(
+        [('sku', 'SKU Contributions'), ('ebitda', 'EBITDA-scaled Rate')],
+        string='Pool Funding Method', compute='_compute_pool_funding_method')
+
+    @api.depends('period_id.parameter_ids.l1_pool_funding_method')
+    def _compute_pool_funding_method(self):
+        for rec in self:
+            rec.pool_funding_method = (
+                rec.period_id.parameter_ids[:1].l1_pool_funding_method or 'sku')
 
     gate_status = fields.Selection([
         ('closed', 'LOCKED - no pool'),
@@ -187,6 +201,25 @@ class BonusEngine(models.Model):
     
     grade_level_ids = fields.Many2many(comodel_name='kprl.grade',
                                    string='Grade Level Applicable')
+    add_grade_subpool_id = fields.Many2one(
+        'kprl.subpool', string='Add Grades by Sub-Pool', store=False,
+        help='Pick a sub-pool to add all of its grades to Grade Level Applicable.')
+
+    @api.onchange('add_grade_subpool_id')
+    def _onchange_add_grade_subpool_id(self):
+        if self.add_grade_subpool_id:
+            grades = self.env['kprl.grade'].search(
+                [('subpool_id', '=', self.add_grade_subpool_id.id)])
+            self.grade_level_ids = self.grade_level_ids | grades
+            self.add_grade_subpool_id = False
+
+    def action_select_all_grades(self):
+        self.write({'grade_level_ids': [(6, 0, self.env['kprl.grade'].search([]).ids)]})
+        return True
+
+    def action_clear_grades(self):
+        self.write({'grade_level_ids': [(5, 0, 0)]})
+        return True
     employee_count = fields.Integer(string='Employees', help="Total employee on selected grades", 
                                compute='_compute_total_employee_on_grade', store=True)
 
@@ -202,6 +235,68 @@ class BonusEngine(models.Model):
 
     computed_on = fields.Datetime(string='Computed On')
     computed_by = fields.Many2one('res.users', string='Computed By')
+    missing_period_data = fields.Boolean(compute='_compute_missing_inputs')
+    missing_pool_rows = fields.Boolean(compute='_compute_missing_inputs')
+    missing_parameters = fields.Boolean(compute='_compute_missing_inputs')
+    has_missing_inputs = fields.Boolean(compute='_compute_missing_inputs')
+
+    @api.depends('period_id', 'period_id.ebitda_margin',
+                 'period_id.ebitda_data_complete',
+                 'period_id.product_pool_ids', 'period_id.parameter_ids')
+    def _compute_missing_inputs(self):
+        for rec in self:
+            period = rec.period_id
+            rec.missing_period_data = bool(period) and not period.ebitda_margin
+            rec.missing_pool_rows = bool(period) and not period.product_pool_ids
+            rec.missing_parameters = bool(period) and not period.parameter_ids
+            rec.has_missing_inputs = (rec.missing_period_data
+                                      or rec.missing_pool_rows
+                                      or rec.missing_parameters)
+
+    def action_open_period(self):
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'name': 'Bonus Period',
+                'res_model': 'kprl.bonus.period', 'res_id': self.period_id.id,
+                'view_mode': 'form', 'target': 'current'}
+
+    def action_open_product_pool(self):
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window',
+                'name': 'Product Pool Contributions',
+                'res_model': 'kprl.product.pool', 'view_mode': 'tree,form',
+                'domain': [('period_id', '=', self.period_id.id)],
+                'context': {'default_period_id': self.period_id.id},
+                'target': 'current'}
+
+    def action_open_parameters(self):
+        self.ensure_one()
+        params = self.period_id.parameter_ids[:1]
+        vals = {'type': 'ir.actions.act_window',
+                'name': 'Control Panel (Parameters)',
+                'res_model': 'kprl.bonus.parameter', 'target': 'current'}
+        if params:
+            vals.update(res_id=params.id, view_mode='form')
+        else:
+            vals.update(view_mode='form',
+                        context={'default_period_id': self.period_id.id})
+        return vals
+
+    inputs_changed = fields.Boolean(
+        string='Inputs Changed Since Last Computation',
+        compute='_compute_inputs_changed',
+        help='True when the period or its Product Pool rows were edited after this run was computed.')
+
+    @api.depends('computed_on', 'state', 'period_id.write_date',
+                 'period_id.product_pool_ids.write_date')
+    def _compute_inputs_changed(self):
+        for rec in self:
+            changed = False
+            if rec.computed_on and rec.state != 'finalized' and rec.period_id:
+                stamps = [d for d in (
+                    rec.period_id.write_date,
+                    *rec.period_id.product_pool_ids.mapped('write_date')) if d]
+                changed = bool(stamps) and max(stamps) > rec.computed_on
+            rec.inputs_changed = changed
     notes = fields.Text(string='Notes')
 
     @api.depends('ebitda_margin', 'period_id.parameter_ids.partial_gate_floor',
@@ -447,8 +542,12 @@ class BonusEngine(models.Model):
                 rate = auto_pool_rate(e_now, min_r, max_r, e_fl, e_tg)
             base_pool = (quarterly_rev or 0.0) * rate
             self.pool_contribution = base_pool
-        if not self.period_id.revenue_amount and not self.period_id.ebitda_margin:
-            raise ValidationError('EBITDA/revenue missing for active period: enter amounts on the period before computing.')
+        if not self.period_id.ebitda_margin:
+            raise ValidationError(
+                'Quarterly EBITDA/Profit Amount is missing for period %s: open '
+                'Configuration > Periods and enter it (Revenue Amount is optional '
+                'when Product Pool rows exist) before computing.'
+                % (self.period_id.display_name,))
         self.ebitda_margin = self.period_id.ebitda_margin
         # Force fresh gate/GMP/KPI values (computed fields may hold stale stored values)
         self._compute_gate_factor()
@@ -532,6 +631,49 @@ class BonusEngine(models.Model):
         self.state = 'computed'
         self.computed_on = fields.Datetime.now()
         self.computed_by = self.env.user
+    def action_run_computation(self):
+        """Button entry point: compute, then explain the outcome so a zero
+        payout is never silent."""
+        self.ensure_one()
+        self.action_compute()
+        payouts = self.env['kprl.bonus.payout'].search(
+            [('period_id', '=', self.period_id.id)])
+        total = len(payouts)
+        blocked = payouts.filtered(lambda p: p.engine_status != 'calculated')
+        reasons = {}
+        for p in blocked:
+            lines = [l.strip() for l in (p.blocking_errors_text or '').splitlines()
+                     if l.strip()] or ['no reason recorded']
+            for line in lines:
+                for part in line.split(';'):
+                    part = part.strip()
+                    if part:
+                        reasons[part] = reasons.get(part, 0) + 1
+        if not total:
+            kind, title = 'warning', 'Computed, but there are no payouts'
+            msg = 'No active employees were found, so no payout lines exist.'
+        elif blocked:
+            kind = 'warning'
+            title = 'Computed: %d of %d payouts are waiting for data' % (
+                len(blocked), total)
+            top = sorted(reasons.items(), key=lambda kv: -kv[1])[:4]
+            msg = ('Run completed. Employees with missing data pay 0 until it is '
+                   'entered. Why: ' + '; '.join('%s (%d)' % kv for kv in top) + (
+                '. After fixing, click Reset to recompute. Details are on each '
+                'Staff Payout.'))
+        else:
+            kind, title = 'success', 'Computation complete'
+            msg = 'All %d payouts calculated. Total payout: %s.' % (
+                total, '{:,.2f}'.format(self.total_payout or 0.0))
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'title': title, 'message': msg, 'type': kind,
+                       'sticky': kind != 'success',
+                       # closing action makes the form reload so the buttons
+                       # reflect the new state
+                       'next': {'type': 'ir.actions.act_window_close'}},
+        }
+
     def action_finalize(self):
         self.action_compute()
         self.state = 'finalized'

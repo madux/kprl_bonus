@@ -33,3 +33,6 @@ a:hover {
 .kprl-pill-green { background: #E3F7EE; color: #1E8555; }
 .kprl-pill-blue { background: #E3F2FD; color: #1E88E5; }
 .kprl-pill-gray { background: #e9ecef; color: #6c757d; }
+
+/* SKU Rate: hide the "%" suffix the percentage widget adds next to the edit input */
+.o_field_widget.kprl_sku_rate .d-flex > span { display: none; }

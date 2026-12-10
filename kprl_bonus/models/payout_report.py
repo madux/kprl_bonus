@@ -129,7 +129,7 @@ class BonusPayoutReport(models.Model):
                 engine = self.env['kprl.bonus.engine'].search([
                     ('period_id', '=', rec.period_id.id),
                 ], limit=1)
-                revenue = engine.quarterly_revenue or engine.net_revenue or 0.0
+                revenue = engine.quarterly_revenue or 0.0
             rec.payout_pct_revenue = (rec.total_quarterly_payout / revenue * 100) if revenue else 0.0
 
     # ---- Actions ----

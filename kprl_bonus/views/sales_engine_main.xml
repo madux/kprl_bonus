@@ -47,6 +47,21 @@
                         </h1>
                     </div>
 
+                    <field name="missing_role_shares" invisible="1"/>
+                    <field name="missing_territory_config" invisible="1"/>
+                    <field name="missing_performance" invisible="1"/>
+                    <field name="has_missing_config" invisible="1"/>
+                    <div class="alert alert-danger" role="alert" invisible="not has_missing_config">
+                        <strong><i class="fa fa-exclamation-circle"/> Complete these so sales payouts can calculate:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li invisible="not missing_role_shares"><b>Role Share</b> lines are missing for this period (Role Share tab).
+                                <button name="action_load_role_shares" type="object" class="btn btn-link p-0 ms-2">Load Workbook Role Shares</button></li>
+                            <li invisible="not missing_territory_config"><b>Sale Territory Configuration</b> is missing for a territory used on the lines.
+                                <button name="action_load_territories" type="object" class="btn btn-link p-0 ms-2">Load Territories</button></li>
+                            <li invisible="not missing_performance"><b>Performance Inputs</b> (sales, retrievals, targets) are missing for this period (Operations &gt; Performance Inputs).</li>
+                        </ul>
+                    </div>
+
                     <group>
 
                         <group string="National Performance">
@@ -348,7 +363,7 @@
 
                         <group>
 
-                            <field name="territory_engine_id" readonly="1"/>
+                            <field name="territory_engine_id" readonly="id" required="1" options="{'no_create': True}"/>
 
                             <field name="employee_id"/>
 

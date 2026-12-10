@@ -127,11 +127,11 @@ def main():
     terrs["NATIONAL"] = None
     for code in terrs:
         tgt = data["terr_targets"].get(code, {})
-        tvals = {"name": code, "code": code}
+        tvals = {"name": code}
         if tgt:
             tvals.update({"rsm_target": tgt.get("rsm"), "team_target": tgt.get("team"),
                             "target_source": "team" if tgt.get("source") == "team" else "rsm"})
-        t, _ = upsert("kprl.territory", [("code", "=", code)], tvals, "territory " + code)
+        t, _ = upsert("kprl.territory", [("name", "=", code)], tvals, "territory " + code)
         if not t:
             t = Terr.search([("name", "=", code)], limit=1)
         terrs[code] = t
@@ -205,9 +205,10 @@ def main():
     Prod = env["kprl.product"]
     prods = {}
     for s in data["skus"]:
-        rec, status = upsert("kprl.product", [("name", "=", s["name"])],
-                        {"name": s["name"], "code": s["name"], "category": s["category"],
-                         "unit_price": s["price"], "sku_rate": s["rate_pct"], "margin_pct": s["margin_pct"]},
+        rec, status = upsert("kprl.product", [("name", "=", s["name"]), ("period_id", "=", pid)],
+                        {"name": s["name"], "period_id": pid, "code": s["name"], "category": s["category"],
+                         "unit_price": s["price"], "sku_rate": s["rate_pct"] / 100.0,
+                         "margin_pct": s["margin_pct"] / 100.0},
                         "product " + s["name"])
         prods[s["name"]] = rec if (rec or status == "match") else False
     for s in data["skus"]:
@@ -215,7 +216,8 @@ def main():
         upsert("kprl.product.pool", [("period_id", "=", pid), ("product_id", "=", prod_id)],
                {"period_id": pid, "product_id": prod_id,
                 "quantity_units": s["units"], "unit_price": s["price"],
-                "sku_rate": s["rate_pct"]},
+                "sku_rate": s["rate_pct"] / 100.0,
+                "margin_pct": s["margin_pct"] / 100.0},
                "pool %s %s" % (PERIOD_NAME, s["name"]))
     upsert("kprl.bonus.parameter", [("period_id", "=", pid)],
            dict({"period_id": pid}, **data["params"]), "params " + PERIOD_NAME)

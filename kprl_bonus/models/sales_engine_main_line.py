@@ -16,10 +16,12 @@ class KprlTerritoryEngineLines(models.Model):
             )
 
             if not config:
-                raise ValidationError(
-                    'No Sales Territory Configuration exists for territory "%s".'
-                    % line.territory_id.display_name
-                )
+                # Workbook has one global set of accelerator/cap values:
+                # create this territory's row with those defaults.
+                self.env['sale.territory.config'].create({
+                    'territory_engine_id': line.territory_engine_id.id,
+                    'territory_id': line.territory_id.id,
+                })
 
     territory_engine_id = fields.Many2one(
         'kprl.territory.engine',

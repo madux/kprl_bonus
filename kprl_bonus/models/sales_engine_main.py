@@ -1,15 +1,29 @@
 from odoo import models, fields, api
+from odoo.exceptions import ValidationError
 
 
 class KprlTerritoryEngine(models.Model):
     _name = 'kprl.territory.engine'
     _description = 'KPRL Territory Engine'
+    _rec_name = 'period_id'
 
     period_id = fields.Many2one(
         'kprl.bonus.period',
         string='Period',
         required=True
     )
+
+    @api.constrains('period_id')
+    def _check_one_engine_per_period(self):
+        """The Bonus Engine and reports read one Sales Engine per period
+        (search limit=1), and the workbook has one SALES ENGINE per quarter."""
+        for rec in self:
+            if rec.period_id and self.search_count([
+                    ('period_id', '=', rec.period_id.id),
+                    ('id', '!=', rec.id)]):
+                raise ValidationError(
+                    'A Sales Engine already exists for %s. Open the existing one '
+                    'instead of creating another.' % rec.period_id.display_name)
 
     national_actual_sales = fields.Float(
         string='National Actual Sales',
@@ -31,7 +45,9 @@ class KprlTerritoryEngine(models.Model):
 
     sales_commission_rate = fields.Float(
         string='Sales Commission Rate',
-        default=0.30
+        default=0.40,
+        help='Percent (0.40 = 0.40%, workbook CONTROL PANEL B24). Taken from the '
+             "period's Control Panel parameters when the period is chosen."
     )
 
     total_sales_attain = fields.Float(
@@ -136,7 +152,9 @@ class KprlTerritoryEngine(models.Model):
 
     retrival_commission_rate = fields.Float(
         string='Retrival Commission Rate',
-        default=0.70
+        default=0.60,
+        help='Percent (0.60 = 0.60%, workbook CONTROL PANEL B25). Taken from the '
+             "period's Control Panel parameters when the period is chosen."
     )
 
     total_gross_commission = fields.Float(
@@ -200,6 +218,68 @@ class KprlTerritoryEngine(models.Model):
             record.total_commission_retrival = sum(
                 lines.mapped('commission_retrival')
             )
+    missing_role_shares = fields.Boolean(compute='_compute_missing_config')
+    missing_territory_config = fields.Boolean(compute='_compute_missing_config')
+    missing_performance = fields.Boolean(compute='_compute_missing_config')
+    has_missing_config = fields.Boolean(compute='_compute_missing_config')
+
+    @api.depends('period_id', 'kprl_role_share_line_ids',
+                 'sale_territory_config_ids',
+                 'kprl_employee_engine_line_ids.territory_id',
+                 'kprl_employee_engine_line_ids.own_target')
+    def _compute_missing_config(self):
+        Perf = self.env['kprl.performance.input']
+        for rec in self:
+            lines = rec.kprl_employee_engine_line_ids
+            terr = lines.mapped('territory_id')
+            configured = rec.sale_territory_config_ids.mapped('territory_id')
+            rec.missing_role_shares = not rec.kprl_role_share_line_ids
+            rec.missing_territory_config = bool(terr - configured)
+            rec.missing_performance = bool(rec.period_id) and not (
+                Perf.search_count([('period_id', '=', rec.period_id.id)]))
+            rec.has_missing_config = (rec.missing_role_shares
+                                      or rec.missing_territory_config
+                                      or rec.missing_performance)
+
+    @api.onchange('period_id')
+    def _onchange_period_rates(self):
+        params = self.period_id.parameter_ids[:1] if self.period_id else False
+        if params:
+            self.sales_commission_rate = params.sales_commission_rate
+            self.retrival_commission_rate = params.retrieval_commission_rate
+
+    def action_load_role_shares(self):
+        """Create the workbook role shares (CONTROL PANEL B26-B31) for this
+        engine's period where missing. RSM+ASM = (RSM+ASM share) x dual factor."""
+        self.ensure_one()
+        Role = self.env['kprl.role.parameter']
+        defaults = {'gm': 0.09, 'nsm': 0.08, 'headtech': 0.05,
+                    'rsm': 0.22, 'asm': 0.56}
+        existing = self.kprl_role_share_line_ids.mapped('role_id.role')
+        for code, share in defaults.items():
+            if code in existing:
+                continue
+            role = Role.search([('role', '=', code)], limit=1)
+            if role:
+                self.env['kprl.role.share.lines'].create({
+                    'period_id': self.period_id.id,
+                    'role_share_line_id': self.id,
+                    'role_id': role.id,
+                    'share_rate': share,
+                    'dual_factor': 0.55,
+                })
+        return True
+
+    def action_load_territories(self):
+        """One configuration row per active territory, with workbook defaults."""
+        self.ensure_one()
+        have = self.sale_territory_config_ids.mapped('territory_id')
+        for terr in self.env['kprl.territory'].search([('is_active', '=', True)]):
+            if terr not in have:
+                self.env['sale.territory.config'].create({
+                    'territory_engine_id': self.id, 'territory_id': terr.id})
+        return True
+
     kprl_role_share_line_ids = fields.One2many(
             'kprl.role.share.lines',
             'role_share_line_id',

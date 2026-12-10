@@ -13,7 +13,7 @@
     if (typeof PARAMS === 'string') {
         try { PARAMS = JSON.parse(PARAMS); } catch(e) { PARAMS = {}; }
     }
-    let currentQuarter = 'Q2';
+    let currentQuarter = PARAMS.period_quarter || 'Q2';
     let opsSeq = 0, salesSeq = 0, scenarioSeq = 0;
 
     function init() {
@@ -60,14 +60,25 @@
     function setupQuarterFilters() {
         const filtersEl = document.getElementById('kprl-quarter-filters');
         if (!filtersEl) return;
+        // Reflect the period the page was rendered for.
+        filtersEl.querySelectorAll('.kprl-filter-item').forEach(b => {
+            b.classList.toggle('kprl-active-filter', b.dataset.quarter === currentQuarter);
+        });
+        const quarterLabel = document.getElementById('kprl-sim-quarter');
+        if (quarterLabel && PARAMS.period_name) quarterLabel.textContent = PARAMS.period_name;
         filtersEl.querySelectorAll('.kprl-filter-item').forEach(btn => {
             btn.addEventListener('click', () => {
-                filtersEl.querySelectorAll('.kprl-filter-item').forEach(b => b.classList.remove('kprl-active-filter'));
-                btn.classList.add('kprl-active-filter');
-                currentQuarter = btn.dataset.quarter;
-                const quarterLabel = document.getElementById('kprl-sim-quarter');
-                if (quarterLabel) quarterLabel.textContent = currentQuarter + '-2026';
-                refreshAll();
+                const q = btn.dataset.quarter;
+                const periods = PARAMS.periods || [];
+                // same calendar year as the current period, else the latest one
+                const match = periods.find(p => p.quarter === q && p.year === PARAMS.period_year)
+                    || periods.find(p => p.quarter === q);
+                if (!match) {
+                    setSimStatus('warn', 'No bonus period is configured for ' + q + '. Create it in Configuration > Bonus Periods.');
+                    return;
+                }
+                if (match.id === PARAMS.period_id) return;
+                window.location.href = window.location.pathname + '?period_id=' + match.id;
             });
         });
     }

@@ -22,6 +22,7 @@ class SaleTerritoryConfig(models.Model):
         index=True,
     )
 
+    # Defaults = workbook CONTROL PANEL I1-I4, B77, B78 (global there).
     accel_kick_in = fields.Float(
         string='Acceleration Kick-In',
         default=1.0,
@@ -29,30 +30,30 @@ class SaleTerritoryConfig(models.Model):
     )
     accel_max = fields.Float(
             string='Maximum Acceleration ',
-            default=1.0,
+            default=1.5,
             digits=(5, 4),
         )
     
     cap_stretch = fields.Float(
         string='Stretch Cap',
-        default=0.0,
+        default=5000000.0,
         digits=(16, 2),
     )
 
     cap_indiv_max = fields.Float(
         string='Individual Maximum Cap',
-        default=0.0,
+        default=2000000.0,
         digits=(16, 2),
     )
 
     lead_premium = fields.Float(
         string='Lead Premium',
-        default=0.0,
+        default=1.2,
         digits=(16, 2),
     )
     accel_boost = fields.Float(
         string='Acceleration Boost',
-        default=0.0,
+        default=0.5,
         digits=(5, 4),
         help='Acceleration boost applied when Sales Attain exceeds the Acceleration Kick-In threshold.',
     )

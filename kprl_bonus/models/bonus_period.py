@@ -44,6 +44,36 @@ class BonusPeriod(models.Model):
     performance_ids = fields.One2many('kprl.performance.input', 'period_id', string='Performance Inputs')
     payout_ids = fields.One2many('kprl.bonus.payout', 'period_id', string='Payout Lines')
     product_pool_ids = fields.One2many('kprl.product.pool', 'period_id', string='Product Pool')
+    # Workbook PRODUCT POOL totals row 5 (F5, G5, E5, H5)
+    pool_total_revenue = fields.Float(
+        string='SKU Revenue Total', digits='Product Price',
+        compute='_compute_pool_totals')
+    pool_total_contribution = fields.Float(
+        string='SKU Pool Contribution Total', digits='Product Price',
+        compute='_compute_pool_totals')
+    pool_effective_rate = fields.Float(
+        string='Effective Pool Rate', digits=(8, 6),
+        compute='_compute_pool_totals',
+        help='Total contribution / total revenue (workbook PRODUCT POOL E5).')
+    pool_weighted_margin = fields.Float(
+        string='Weighted Margin', digits=(8, 6),
+        compute='_compute_pool_totals',
+        help='Revenue-weighted average margin (workbook PRODUCT POOL H5).')
+
+    @api.depends('product_pool_ids.quantity_revenue',
+                 'product_pool_ids.pool_contribution',
+                 'product_pool_ids.margin_pct')
+    def _compute_pool_totals(self):
+        for rec in self:
+            lines = rec.product_pool_ids
+            rev = sum(lines.mapped('quantity_revenue'))
+            contrib = sum(lines.mapped('pool_contribution'))
+            rec.pool_total_revenue = rev
+            rec.pool_total_contribution = contrib
+            rec.pool_effective_rate = contrib / rev if rev else 0.0
+            rec.pool_weighted_margin = (
+                sum(l.quantity_revenue * l.margin_pct for l in lines) / rev
+                if rev else 0.0)
     dept_kpi_ids = fields.One2many('kprl.dept.kpi.multiplier', 'period_id',
                                    string='Department KPI Multipliers')
     territory_payout_ids = fields.One2many('kprl.territory.payout', 'period_id', string='Territory Payouts')
@@ -60,10 +90,15 @@ class BonusPeriod(models.Model):
 
     sla_status = fields.Char(string='SLA Status', compute='_compute_sla_status')
 
-    @api.depends('ebitda_amount', 'revenue_amount')
+    @api.depends('ebitda_amount', 'revenue_amount',
+                 'product_pool_ids.quantity_revenue')
     def _compute_ebitda_margin(self):
         for rec in self:
-            rev = rec.revenue_amount or 0.0
+            # Revenue Amount if typed, else the Product Pool SKU revenue
+            # (workbook BONUS ENGINE B13 = SKU_Revenue).
+            rev = (rec.revenue_amount
+                   or sum(rec.product_pool_ids.mapped('quantity_revenue'))
+                   or 0.0)
             has_amount = rev > 0 and rec.ebitda_amount is not None and rec.ebitda_amount is not False
             if has_amount:
                 rec.ebitda_margin = (rec.ebitda_amount / rev) * 100.0

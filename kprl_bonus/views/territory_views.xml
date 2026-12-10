@@ -9,7 +9,6 @@
                   decoration-info="is_active == True"
                   decoration-muted="is_active == False">
                 <field name="name"/>
-                <field name="code"/>
                 <field name="rsm_id"/>
                 <field name="rsm_target" widget="monetary"/>
                 <field name="team_target" widget="monetary"/>
@@ -91,16 +90,12 @@
                         <h1>
                             <field name="name" placeholder="Territory Name"/>
                         </h1>
-                        <div class="oe_edit_only">
-                            <field name="code" placeholder="CODE"/>
-                        </div>
                     </div>
                     <notebook>
                         <page string="Territory Summary" name="summary" class="o_payout_form">
                             <group>
                                 <group string="Territory Info">
                                     <field name="name"/>
-                                    <field name="code"/>
                                     <field name="rsm_id"/>
                                     <field name="source"/>
                                     <field name="is_active"/>
@@ -167,7 +162,6 @@
         <field name="arch" type="xml">
             <search string="Search Territories">
                 <field name="name"/>
-                <field name="code"/>
                 <field name="rsm_id"/>
                 <filter name="is_active" string="Active"
                         domain="[('is_active', '=', True)]"/>
