@@ -14,9 +14,9 @@ from dataclasses import dataclass
 # and as explicit fallbacks when a grade record is missing. Live values
 # always come from the kprl.grade row.
 REFERENCE_DEFAULTS = {
-    "SENMGT": {"base_points": 10.0, "skill_max": 2.0, "aip": True, "senior": True, "deferral": 0.20},
-    "TIER1": {"base_points": 8.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.20},
-    "TIER2": {"base_points": 7.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.20},
+    "SENMGT": {"base_points": 10.0, "skill_max": 2.0, "aip": True, "senior": True, "deferral": 0.15},
+    "TIER1": {"base_points": 8.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.15},
+    "TIER2": {"base_points": 7.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.10},
     "TIER3": {"base_points": 6.0, "skill_max": 0.0, "aip": False, "senior": False},
     "LEAD1": {"base_points": 5.0, "skill_max": 0.0, "aip": False, "senior": False},
     "ALEAD": {"base_points": 4.0, "skill_max": 0.0, "aip": False, "senior": False},
@@ -28,7 +28,7 @@ REFERENCE_DEFAULTS = {
     "HYGIENE": {"base_points": 0.5, "skill_max": 0.0, "aip": False, "senior": False},
 }
 
-SENIOR_DEFERRAL_RATE = 0.20
+SENIOR_DEFERRAL_RATE = 0.15  # workbook: Senior Mgmt / Tier 1 15%, Tier 2 10%
 DEFAULT_DEFERRAL_RATE = 0.0
 
 
@@ -71,11 +71,11 @@ def from_grade_record(grade, warnings=None):
         except (TypeError, ValueError):
             raw_f = 0.0
         deferral = raw_f / 100.0 if raw_f > 1.0 else raw_f
-        expected = SENIOR_DEFERRAL_RATE if senior else DEFAULT_DEFERRAL_RATE
+        expected = ref.get("deferral", SENIOR_DEFERRAL_RATE if senior else DEFAULT_DEFERRAL_RATE)
         if abs(deferral - expected) > 1e-9:
             warns.append("grade %s: deferral %.2f differs from workbook reference %.2f" % (code, deferral, expected))
     else:
-        deferral = SENIOR_DEFERRAL_RATE if senior else DEFAULT_DEFERRAL_RATE
+        deferral = ref.get("deferral", SENIOR_DEFERRAL_RATE if senior else DEFAULT_DEFERRAL_RATE)
     return GradeContract(
         code=code,
         name=getattr(grade, "name", "") or code,

@@ -46,9 +46,9 @@ class Grade(models.Model):
     # The system owns these values; hand edits are repaired via action_reset_to_workbook.
     # Skill Max ships 0.0 until the col-C numbers arrive; never enforced.
     GRADE_DEFAULTS = {
-        'SENMGT': {'name': 'Senior Management', 'yp': 10.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 10, 'skill': 2.0, 'deferral': 20.0},
-        'TIER1': {'name': 'Senior Managers - Tier 1', 'yp': 8.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 20, 'skill': 1.0, 'deferral': 20.0},
-        'TIER2': {'name': 'Senior Managers - Tier 2', 'yp': 7.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 30, 'skill': 1.0, 'deferral': 20.0},
+        'SENMGT': {'name': 'Senior Management', 'yp': 10.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 10, 'skill': 2.0, 'deferral': 15.0},
+        'TIER1': {'name': 'Senior Managers - Tier 1', 'yp': 8.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 20, 'skill': 1.0, 'deferral': 15.0},
+        'TIER2': {'name': 'Senior Managers - Tier 2', 'yp': 7.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 30, 'skill': 1.0, 'deferral': 10.0},
         'TIER3': {'name': 'Senior Managers - Tier 3', 'yp': 6.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 40},
         'LEAD1': {'name': 'Team Leads - Tier 1', 'yp': 5.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 50},
         'ALEAD': {'name': 'Ast. Team Leads', 'yp': 4.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 60},

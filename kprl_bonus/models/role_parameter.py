@@ -39,15 +39,6 @@ class RoleParameter(models.Model):
     pool_share = fields.Float(string='Pool Share (%)', digits=(5, 4),
                              help='Effective share of gross commission pot')
     
-    # Legacy fields (for backward compatibility)
-    sales_eligibility = fields.Float(string='Sales Eligibility (%)', digits=(5, 2))
-    retrieval_eligibility = fields.Float(string='Retrieval Eligibility (%)',
-                                         digits=(5, 2))
-    sales_commission_rate = fields.Float(string='Sales Commission Rate (%)',
-                                         digits=(5, 4))
-    product_pool_share = fields.Float(string='Product Pool Share (%)', digits=(5, 4))
-    commission_share = fields.Float(string='Commission Share (%)', digits=(5, 4))
-    dual_role_cap = fields.Float(string='Dual Role Cap (%)', digits=(5, 2))
     note = fields.Text(string='Notes')
 
     _sql_constraints = [

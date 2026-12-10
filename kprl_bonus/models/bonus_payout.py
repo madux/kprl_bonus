@@ -222,6 +222,15 @@ class BonusPayout(models.Model):
             'target': 'new',
         }
 
+    def action_export_payouts_xlsx(self):
+        """List-header button: Excel of the selected payouts, or all when none selected."""
+        if not self.env.user.has_group('kprl_bonus.group_kprl_finance'):
+            raise AccessError(_('Staff payout export is restricted to Finance / CEO.'))
+        url = '/kprl/payouts/xlsx'
+        if self:
+            url += '?ids=%s' % ','.join(str(i) for i in self.ids)
+        return {'type': 'ir.actions.act_url', 'url': url, 'target': 'self'}
+
     governance_event_ids = fields.Many2many(
     'kprl.governance.event',
     compute='_compute_governance_events',

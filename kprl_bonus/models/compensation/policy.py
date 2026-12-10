@@ -186,7 +186,7 @@ class PolicySnapshot:
             nsm_share=pct("national_sm_pool", default=0.08),
             headtech_share=pct("head_technical_poolshare", default=0.05),
             rsm_share=pct("rsm_pool_share", default=0.22),
-            asm_share=pct("asm_commission_rate", "rsm_asm_commission_rate", default=0.55),
+            asm_share=pct("asm_pool_share", default=0.56),
             dual_factor=_pct(get("rsm_asm_dual_factor", default=None), 0.55) if get("rsm_asm_dual_factor", default=None) else 0.55,
             top_sales_gate=(pct("h1_top_mgmt_sales_floor", default=0.50),
                             pct("b34_top_mgmt_min_sales_attainment", default=0.65)),

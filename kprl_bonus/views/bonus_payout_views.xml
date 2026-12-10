@@ -10,6 +10,13 @@
         <field name="model">kprl.bonus.payout</field>
         <field name="arch" type="xml">
             <tree>
+                <header>
+                    <button name="action_export_payouts_xlsx" type="object"
+                            string="Download Excel" class="btn-primary"
+                            display="always"
+                            groups="kprl_bonus.group_kprl_finance"
+                            help="Download all staff payouts (or only the selected rows) as an Excel sheet."/>
+                </header>
                 <field name="period_id"/>
                 <field name="employee_id"/>
                 <field name="department_id"/>

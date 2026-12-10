@@ -6,12 +6,11 @@
         <field name="arch" type="xml">
             <tree>
                 <field name="role"/>
-                <field name="sales_eligibility"/>
-                <field name="retrieval_eligibility"/>
-                <field name="sales_commission_rate"/>
-                <field name="product_pool_share"/>
-                <field name="commission_share"/>
-                <field name="dual_role_cap"/>
+                <field name="sales_floor"/>
+                <field name="min_sales_attainment"/>
+                <field name="retr_floor"/>
+                <field name="min_retrieval_rate"/>
+                <field name="pool_share"/>
             </tree>
         </field>
     </record>
@@ -24,12 +23,11 @@
                 <sheet>
                     <group>
                         <field name="role"/>
-                        <field name="sales_eligibility"/>
-                        <field name="retrieval_eligibility"/>
-                        <field name="sales_commission_rate"/>
-                        <field name="product_pool_share"/>
-                        <field name="commission_share"/>
-                        <field name="dual_role_cap"/>
+                        <field name="sales_floor"/>
+                        <field name="min_sales_attainment"/>
+                        <field name="retr_floor"/>
+                        <field name="min_retrieval_rate"/>
+                        <field name="pool_share"/>
                     </group>
                     <group>
                         <field name="note"/>

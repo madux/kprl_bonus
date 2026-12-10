@@ -1022,6 +1022,66 @@ class KprlLedger(http.Controller):
                       'attachment; filename=Bonus-Ledger-%s.xlsx' % safe)])
 
 
+PAYOUT_SHEET_COLUMNS = [
+    ("No", 6), ("Period", 16), ("Staff ID", 14), ("Name", 28),
+    ("Department", 20), ("Grade", 22), ("Base Eligible", 16),
+    ("Gross Bonus", 16), ("Deferred", 14), ("Bonus after Deferral", 18),
+    ("Net Bonus", 16), ("Gov Tax Rate (%)", 14), ("Gov Tax", 14),
+    ("Take-Home Pay", 18), ("Gross Commission (Sales Engine)", 20),
+    ("Status", 12),
+]
+PAYOUT_SHEET_AMOUNT_COLS = (6, 7, 8, 9, 10, 12, 13, 14)
+
+
+class KprlPayoutSheet(http.Controller):
+    """Staff Payouts Excel export for the whole list. Finance and above."""
+
+    @http.route('/kprl/payouts/xlsx', type='http', auth='user',
+                methods=['GET'], csrf=False)
+    def payouts_xlsx(self, ids=None, period_id=None, **kw):
+        if not request.env.user.has_group('kprl_bonus.group_kprl_finance'):
+            raise AccessError('Staff payout export is restricted to Finance / CEO.')
+        Payout = request.env['kprl.bonus.payout']
+        domain = []
+        if ids:
+            domain.append(('id', 'in', [int(i) for i in ids.split(',') if i.isdigit()]))
+        if period_id and str(period_id).isdigit():
+            domain.append(('period_id', '=', int(period_id)))
+        payouts = Payout.search(domain, order='period_id, employee_id')
+        states = dict(Payout._fields['state']._description_selection(request.env))
+        money = lambda v: float(v or 0.0)
+        rows = []
+        for seq, po in enumerate(payouts, start=1):
+            emp = po.employee_id
+            rows.append((
+                seq, po.period_id.name or '', emp.staff_id or '', emp.name or '',
+                po.department_id.name or '', po.grade_id.name or '',
+                money(po.base_eligible), money(po.gross_payable),
+                money(po.deferred_amount), money(po.net_immediate),
+                money(po.net_payable), money(po.gov_tax_rate),
+                money(po.gov_tax_amount), money(po.take_home_pay),
+                money(po.gross_commission), states.get(po.state, po.state or ''),
+            ))
+        periods = ', '.join(sorted(set(payouts.mapped('period_id.name')))) or 'N/A'
+        stamp = datetime.now().strftime('%d %B %Y %H:%M')
+        from odoo.addons.kprl_bonus.tools.xlsx_write import (
+            build_ledger_workbook as _build)
+        content = _build(
+            'KPRL Staff Payouts',
+            ['Period(s): %s - %s staff' % (periods, len(rows)),
+             'Generated %s by %s' % (stamp, request.env.user.name)],
+            [n for n, _w in PAYOUT_SHEET_COLUMNS],
+            [w for _n, w in PAYOUT_SHEET_COLUMNS],
+            [list(r) for r in rows], PAYOUT_SHEET_AMOUNT_COLS)
+        safe = ''.join(ch if ch.isalnum() or ch in ('-', '_') else '_' for ch in periods)[:60]
+        return Response(
+            content,
+            headers=[('Content-Type',
+                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+                     ('Content-Disposition',
+                      'attachment; filename=Staff-Payouts-%s.xlsx' % safe)])
+
+
 def _check_payslip_access(payout):
     """Owner (linked user), Finance group, or CEO/Superadmin (via chain)."""
     user = request.env.user

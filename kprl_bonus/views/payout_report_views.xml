@@ -16,6 +16,13 @@
         <field name="model">kprl.bonus.payout.report</field>
         <field name="arch" type="xml">
             <tree string="Payroll Payout Register" editable="bottom" create="false" delete="false">
+                <header>
+                    <button name="action_download_ledger" type="object"
+                            string="Download Ledger (Excel)" class="btn-primary"
+                            display="always"
+                            groups="kprl_bonus.group_kprl_finance"
+                            help="Download the bonus ledger for this period as Excel. Marks the lines as Exported."/>
+                </header>
                 <field name="sequence" optional="show" string="#"/>
                 <field name="employee_id" string="Emp ID"/>
                 <field name="employee_name" string="Staff Name"/>
@@ -48,6 +55,9 @@
                             class="btn-success" invisible="state != 'confirmed'"/>
                     <button name="action_print_pdf" type="object" string="Print PDF"
                             class="btn-secondary" invisible="state == 'exported'"/>
+                    <button name="action_download_ledger" type="object"
+                            string="Download Ledger (Excel)" class="btn-secondary"
+                            groups="kprl_bonus.group_kprl_finance"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>

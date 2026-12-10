@@ -194,5 +194,27 @@ class BonusPayoutReport(models.Model):
     def action_exported(self):
         self.state = 'exported'
 
+    def action_download_ledger(self):
+        """Download the Bonus Ledger Excel for one period (Finance and above).
+
+        Period = the selected rows' period, else the period the list was opened
+        for, else the latest period that has register lines.
+        """
+        if not self.env.user.has_group('kprl_bonus.group_kprl_finance'):
+            raise UserError('The bonus ledger export is restricted to Finance.')
+        periods = self.mapped('period_id')
+        if len(periods) > 1:
+            raise UserError('The selected rows belong to more than one period. '
+                            'Select rows from a single period.')
+        period_id = periods.id or self.env.context.get('default_period_id')
+        if not period_id:
+            last = self.search([], order='period_id desc', limit=1)
+            period_id = last.period_id.id
+        if not period_id:
+            raise UserError('There are no payout register lines to export yet.')
+        return {'type': 'ir.actions.act_url',
+                'url': '/kprl/ledger/%d/xlsx' % period_id,
+                'target': 'self'}
+
     def action_print_pdf(self):
         return self.env.ref('kprl_bonus.action_report_payout_register').report_action(self)

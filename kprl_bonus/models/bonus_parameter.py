@@ -69,12 +69,12 @@ class BonusParameter(models.Model):
     partial_gate_floor = fields.Float(string='Ramp Start Margin (zero-payout)',
                                       digits=(5, 4), default=20.0)
     partial_gate_floor_min = fields.Float(string='Ramp Start Margin (zero-payout) — Lower Bound', default=15.0)
-    partial_gate_floor_max = fields.Float(string='Ramp Start Margin (zero-payout) — Upper Bound', default=22.0)
+    partial_gate_floor_max = fields.Float(string='Ramp Start Margin (zero-payout) — Upper Bound', default=25.0)
     partial_gate_floor_approver = fields.Char(default='Board')
 
     full_gate_floor = fields.Float(string='Full Unlock Threshold', digits=(5, 4), default=30.0)
-    full_gate_floor_min = fields.Float(string='Full Unlock Threshold — Lower Bound', default=20)
-    full_gate_floor_max = fields.Float(string='Full Unlock Threshold — Upper Bound', default=30)
+    full_gate_floor_min = fields.Float(string='Full Unlock Threshold — Lower Bound', default=25)
+    full_gate_floor_max = fields.Float(string='Full Unlock Threshold — Upper Bound', default=40)
     full_gate_floor_approver = fields.Char(default='Board')
         # ── Grand Pool → OPM (input) / SUP (auto-remainder) ──
     l4_opm_share_pct = fields.Float(
@@ -102,94 +102,89 @@ class BonusParameter(models.Model):
     senior_mgmt_share_pct_max = fields.Float(default=80)
     senior_mgmt_share_pct_approver = fields.Char(default='Finance Director')
 
-    aip_annual_rate = fields.Float(string='AIP Pool Rate', digits=(5, 4), default=0.2,
-                                   help='% of annual revenue for the year-end management incentive (workbook: 0.2%)')
-    aip_annual_rate_min = fields.Float(default=0.0)
-    aip_annual_rate_max = fields.Float(default=12.0)
+    aip_annual_rate = fields.Float(
+        string='AIP Pool Rate', digits=(5, 3), default=0.002,
+        help="Share of annual revenue for the year-end management incentive. "
+             "Enter as a fraction like the workbook, e.g. 0.002 for 0.2% "
+             "(values above 1 are treated as whole percentages and divided by 100).")
+    aip_annual_rate_min = fields.Float(default=0.0005, digits=(5, 4))
+    aip_annual_rate_max = fields.Float(default=0.003, digits=(5, 4))
     aip_annual_rate_approver = fields.Char(default='Board')
 
-    aip_deferral_rate = fields.Float(string='AIP Deferral Rate', digits=(5, 4))
-    aip_deferral_rate_min = fields.Float(default=0.20)
-    aip_deferral_rate_max = fields.Float(default=0.40)
+    aip_deferral_rate = fields.Float(
+        string='AIP Deferral Rate', digits=(5, 3), default=0.20,
+        help="Enter as a fraction, e.g. 0.20 for 20% (typing 20 is converted to 0.20).")
+    aip_deferral_rate_min = fields.Float(default=0.20, digits=(5, 3))
+    aip_deferral_rate_max = fields.Float(default=0.40, digits=(5, 3))
     aip_deferral_rate_approver = fields.Char(default='Finance Director')
 
     # -- Section B: Sales Commission Rates (Finance Director) --
     sales_commission_rate = fields.Float(string='Sales Commission Rate (%)',
-                                         digits=(5, 4), default=0.40)
+                                         digits=(5, 2), default=0.40)
     sales_commission_rate_min = fields.Float(default=0.20)
     sales_commission_rate_max = fields.Float(default=1.00)
     sales_commission_rate_approver = fields.Char(default='Finance Director')
 
     retrieval_commission_rate = fields.Float(string='Retrieval Commission Rate (%)',
-                                             digits=(5, 4), default=0.60)
+                                             digits=(5, 2), default=0.60)
     retrieval_commission_min = fields.Float(default=0.20)
     retrieval_commission_max = fields.Float(default=1.00)
     retrieval_commission_rate_approver = fields.Char(default='Finance Director')
 
-    rsm_pool_share = fields.Float(default=22)
+    rsm_pool_share = fields.Float(string='RSM Pool Share (%)', digits=(5, 2), default=22)
     rsm_pool_min = fields.Float(default=15)
     rsm_pool_rate_max = fields.Float(default=30)
     rsm_pool_rate_approver = fields.Char(default='Finance Director')
 
 
-    rsm_asm_commission_rate = fields.Float(string='RSM+ASM Commission Rate (%)',
-                                           digits=(5, 4), default=55.0)
-    rsm_asm_commission_rate_min = fields.Float(default=55)
-    rsm_asm_commission_rate_max = fields.Float(default=85)
-    rsm_asm_commission_rate_approver = fields.Char(default='Finance Director')
-
-    asm_commission_rate_min = fields.Float(default=0.20)
-    asm_commission_rate_max = fields.Float(default=1.00)
-    asm_commission_rate_approver = fields.Char(default='Finance Director')
+    asm_pool_share = fields.Float(string='ASM Pool Share (%)', digits=(5, 2), default=56)
+    asm_pool_share_min = fields.Float(default=50)
+    asm_pool_share_max = fields.Float(default=70)
+    asm_pool_share_approver = fields.Char(default='Finance Director')
 
 
-    national_sm_pool = fields.Float(default=8.0)
+    national_sm_pool = fields.Float(string='National Sales Manager Pool Share (%)', digits=(5, 2), default=8.0)
     national_sm_poolshare_min = fields.Float(default=4.0)
     national_sm_poolshare_max = fields.Float(default=10)
+    national_sm_poolshare_approver = fields.Char(default='Finance Director')
 
-    head_technical_poolshare = fields.Float(default=5.0)
+    head_technical_poolshare = fields.Float(string='Head Technical Team Pool Share (%)', digits=(5, 2), default=5.0)
     head_technical_poolshare_min = fields.Float(default=3.0)
     head_technical_poolshare_max = fields.Float(default=8.0)
+    head_technical_poolshare_approver = fields.Char(default='Finance Director')
 
-    gm_poolshare_rate = fields.Float(default=10)
+    gm_poolshare_rate = fields.Float(string='GM Sales & Marketing Pool Share (%)', digits=(5, 2), default=9)
     gm_poolshare_rate_min = fields.Float(default=5)
     gm_poolshare_rate_max = fields.Float(default=12)
     gm_poolshare_rate_approver = fields.Char(default='Finance Director')
 
-    product_pool_share_pct = fields.Float(string='Product Pool Share (%)',
-                                          digits=(5, 4), default=0.20)
-    product_pool_share_pct_min = fields.Float(default=0.20)
-    product_pool_share_pct_max = fields.Float(default=1.00)
-    product_pool_share_pct_approver = fields.Char(default='Finance Director')
-
-    commission_share_pct = fields.Float(string='Commission Share (%)', digits=(5, 4), default=0.20)
-    commission_share_pct_min = fields.Float(default=0.20)
-    commission_share_pct_max = fields.Float(default=1.00)
-    commission_share_pct_approver = fields.Char(default='Finance Director')
-
-    rsm_asm_dual_factor = fields.Float(string='RSM+ASM Dual Role Factor',
-                                       digits=(5, 4))
-    rsm_asm_dual_factor_min = fields.Float(default=0.20)
-    rsm_asm_dual_factor_max = fields.Float(default=1.00)
+    rsm_asm_dual_factor = fields.Float(
+        string='RSM+ASM Dual Role Compensation Factor (%)', digits=(5, 2), default=55.0,
+        help="Whole percent like the workbook (55 = 55%). Applied to (RSM + ASM) pool share.")
+    pool_share_total = fields.Float(
+        string='Pool Share Total (%)', digits=(5, 2), compute='_compute_pool_share_total',
+        help="GM + NSM + Head Technical + RSM + ASM shares. Must equal 100%.")
+    rsm_asm_dual_factor_min = fields.Float(default=55.0, digits=(5, 2))
+    rsm_asm_dual_factor_max = fields.Float(default=85.0, digits=(5, 2))
     rsm_asm_dual_factor_approver = fields.Char(default='Finance Director')
 
     # -- Section C: Sales Eligibility Thresholds (Finance + HR Director) --
-    b34_top_mgmt_min_sales_attainment = fields.Float(string='Top Management — Min Sales Attainment (%)', digits=(5, 2), default=65.0, help='Min attainment to unlock commission at full strength; distinct from entry floor Sec H')
-    b35_top_mgmt_min_retrieval_rate = fields.Float(string='Top Management — Min Retrieval Rate (%)', digits=(5, 2), default=75.0)
-    b36_rsm_min_territory_sales_attainment = fields.Float(string='RSM — Min Territory Sales Attainment (%)', digits=(5, 2), default=75.0)
-    b37_rsm_min_territory_retrieval_rate = fields.Float(string='RSM — Min Territory Retrieval Rate (%)', digits=(5, 2), default=75.0)
-    b38_asm_min_personal_sales_attainment = fields.Float(string='ASM — Min Personal Sales Attainment (%)', digits=(5, 2), default=70.0)
-    b39_asm_min_personal_retrieval_rate = fields.Float(string='ASM — Min Personal Retrieval Rate (%)', digits=(5, 2), default=70.0)
+    b34_top_mgmt_min_sales_attainment = fields.Float(string='Top Management — Min Sales Attainment (%)', digits=(5, 2), default=75.0, help='Min attainment to unlock commission at full strength; distinct from entry floor Sec H')
+    b35_top_mgmt_min_retrieval_rate = fields.Float(string='Top Management — Min Retrieval Rate (%)', digits=(5, 2), default=80.0)
+    b36_rsm_min_territory_sales_attainment = fields.Float(string='RSM — Min Territory Sales Attainment (%)', digits=(5, 2), default=80.0)
+    b37_rsm_min_territory_retrieval_rate = fields.Float(string='RSM — Min Territory Retrieval Rate (%)', digits=(5, 2), default=80.0)
+    b38_asm_min_personal_sales_attainment = fields.Float(string='ASM — Min Personal Sales Attainment (%)', digits=(5, 2), default=80.0)
+    b39_asm_min_personal_retrieval_rate = fields.Float(string='ASM — Min Personal Retrieval Rate (%)', digits=(5, 2), default=85.0)
 
     # -- Section D: AIP & Deferred Parameters --
     aip_eligibility_threshold = fields.Float(string='AIP Eligibility Threshold (%)',
                                              digits=(5, 2))
     senior_mgmt_deferred_rate = fields.Float(string='Senior Mgmt Deferred Rate (%)',
-                                             digits=(5, 4), default=20.0)
+                                             digits=(5, 4), default=15.0)
     tier1_deferred_rate = fields.Float(string='Tier 1 Deferred Rate (%)',
-                                       digits=(5, 4), default=20.0)
+                                       digits=(5, 4), default=15.0)
     tier2_deferred_rate = fields.Float(string='Tier 2 Deferred Rate (%)',
-                                       digits=(5, 4), default=20.0)
+                                       digits=(5, 4), default=10.0)
     aip_deferred_rate_param = fields.Float(string='AIP Deferred Rate (%)',
                                            digits=(5, 4))
     minimum_floor = fields.Float(string='MIN floor - Hygiene/Security(₦)', digits='Product Price')
@@ -442,6 +437,14 @@ class BonusParameter(models.Model):
                 * (rec.profitability_gate_factor or 0.0)
                 * (rec.gmp_gate_factor or 0.0))
 
+    @api.depends('gm_poolshare_rate', 'national_sm_pool', 'head_technical_poolshare',
+                 'rsm_pool_share', 'asm_pool_share')
+    def _compute_pool_share_total(self):
+        for rec in self:
+            rec.pool_share_total = ((rec.gm_poolshare_rate or 0.0) + (rec.national_sm_pool or 0.0)
+                                    + (rec.head_technical_poolshare or 0.0)
+                                    + (rec.rsm_pool_share or 0.0) + (rec.asm_pool_share or 0.0))
+
     @api.depends('l4_opm_share_pct')
     def _compute_l4_sup_share(self):
         for rec in self:
@@ -452,6 +455,15 @@ class BonusParameter(models.Model):
         for rec in self:
             rec.l5_ops_support_share_pct = 100.0 - (rec.senior_mgmt_share_pct or 0.0)
 
+    @api.onchange('aip_annual_rate', 'aip_deferral_rate')
+    def _onchange_aip_rates(self):
+        # Accept whole percentages (20) and store the workbook fraction (0.20).
+        for rec in self:
+            for fname in ('aip_annual_rate', 'aip_deferral_rate'):
+                val = rec[fname]
+                if val and val > 1.0:
+                    rec[fname] = val / 100.0
+
     _sql_constraints = [
         ('period_unique', 'UNIQUE(period_id)',
          'Only one parameter set allowed per period!'),
@@ -461,7 +473,9 @@ class BonusParameter(models.Model):
                     'max_pool_rate', 'aip_annual_rate', 'aip_deferral_rate',
                     'revenue_weight', 'ebitda_weight', 'gmp_weight',
                     'extended_kpi_weight', 'ebitda_scaling_start',
-                    'ebitda_max_rate_threshold')
+                    'ebitda_max_rate_threshold', 'gm_poolshare_rate', 'national_sm_pool',
+                    'head_technical_poolshare', 'rsm_pool_share', 'asm_pool_share',
+                    'rsm_asm_dual_factor')
     def _check_bounds(self):
         field_pairs = [
             ('min_pool_rate', 'min_pool_rate_min', 'min_pool_rate_max'),
@@ -481,12 +495,10 @@ class BonusParameter(models.Model):
             ('sales_commission_rate', 'sales_commission_rate_min', 'sales_commission_rate_max'),
             ('retrieval_commission_rate', 'retrieval_commission_min', 'retrieval_commission_max'),
             ('rsm_pool_share', 'rsm_pool_min', 'rsm_pool_rate_max'),
-            ('rsm_asm_commission_rate', 'rsm_asm_commission_rate_min', 'rsm_asm_commission_rate_max'),
+            ('asm_pool_share', 'asm_pool_share_min', 'asm_pool_share_max'),
             ('national_sm_pool', 'national_sm_poolshare_min', 'national_sm_poolshare_max'),
             ('head_technical_poolshare', 'head_technical_poolshare_min', 'head_technical_poolshare_max'),
             ('gm_poolshare_rate', 'gm_poolshare_rate_min', 'gm_poolshare_rate_max'),
-            ('product_pool_share_pct', 'product_pool_share_pct_min', 'product_pool_share_pct_max'),
-            ('commission_share_pct', 'commission_share_pct_min', 'commission_share_pct_max'),
             ('rsm_asm_dual_factor', 'rsm_asm_dual_factor_min', 'rsm_asm_dual_factor_max'),
         ]
         for rec in self:
@@ -725,9 +737,10 @@ class BonusParameter(models.Model):
     def _sync_role_table(self):
         for rec in self:
             rows = {
-                'rsm_asm': (rec.k3_dual_sales_floor, rec.k1_dual_min_sales, rec.k4_dual_retrieval_floor, rec.k2_dual_min_retrieval, False),
+                'rsm_asm': (rec.k3_dual_sales_floor, rec.k1_dual_min_sales, rec.k4_dual_retrieval_floor, rec.k2_dual_min_retrieval,
+                           ((rec.rsm_pool_share or 0.0) + (rec.asm_pool_share or 0.0)) * (rec.rsm_asm_dual_factor or 0.0) / 100.0),
                 'rsm': (rec.h2_rsm_sales_floor, rec.b36_rsm_min_territory_sales_attainment, rec.h5_rsm_retrieval_floor, rec.b37_rsm_min_territory_retrieval_rate, rec.rsm_pool_share),
-                'asm': (rec.h3_asm_sales_floor, rec.b38_asm_min_personal_sales_attainment, rec.h6_asm_retrieval_floor, rec.b39_asm_min_personal_retrieval_rate, False),
+                'asm': (rec.h3_asm_sales_floor, rec.b38_asm_min_personal_sales_attainment, rec.h6_asm_retrieval_floor, rec.b39_asm_min_personal_retrieval_rate, rec.asm_pool_share),
                 'gm': (rec.h1_top_mgmt_sales_floor, rec.b34_top_mgmt_min_sales_attainment, rec.h4_top_mgmt_retrieval_floor, rec.b35_top_mgmt_min_retrieval_rate, rec.gm_poolshare_rate),
                 'nsm': (rec.h1_top_mgmt_sales_floor, rec.b34_top_mgmt_min_sales_attainment, rec.h4_top_mgmt_retrieval_floor, rec.b35_top_mgmt_min_retrieval_rate, rec.national_sm_pool),
                 'headtech': (rec.h1_top_mgmt_sales_floor, rec.b34_top_mgmt_min_sales_attainment, rec.h4_top_mgmt_retrieval_floor, rec.b35_top_mgmt_min_retrieval_rate, rec.head_technical_poolshare),

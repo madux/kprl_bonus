@@ -250,7 +250,7 @@ def main():
             upsert("kprl.role.share.lines",
                    [("role_share_line_id", "=", eng_id), ("role_id", "=", roles[key].id), ("period_id", "=", pid)],
                    {"role_share_line_id": eng_id, "period_id": pid, "role_id": roles[key].id,
-                    "share_rate": share, "dual_factor": data["params"].get("rsm_asm_dual_factor") or 0.55},
+                    "share_rate": share, "dual_factor": (data["params"].get("rsm_asm_dual_factor") or 55.0) / 100.0},
                    "share %s %s" % (PERIOD_NAME, key))
         for key in ("SW1", "NORTH", "SW2", "SE/SS", "NATIONAL"):
             terr = terrs.get(key)

@@ -105,8 +105,8 @@
                                     </group>
                                 </group>
                                 <group string="AIP Parameters (%)">
-                                    <field name="aip_annual_rate"/>
-                                    <field name="aip_deferral_rate"/>
+                                    <field name="aip_annual_rate" string="AIP Pool Rate (0.002 = 0.2%)"/>
+                                    <field name="aip_deferral_rate" string="AIP Deferral Rate (0.200 = 20%)"/>
                                 </group>
                             </group>
                             <!-- CEO-only: Governance Bounds -->
@@ -143,6 +143,24 @@
                                     <field name="senior_mgmt_share_pct_max" string="Senior-Mgmt - Upper Bound"/>
                                     <field name="senior_mgmt_share_pct_approver"/>
                                 </group>
+                                <group string="Sales Commission Bounds (%)">
+                                    <field name="sales_commission_rate_min" string="Sales Commission — Lower Bound"/>
+                                    <field name="sales_commission_rate_max" string="Sales Commission — Upper Bound"/>
+                                    <field name="retrieval_commission_min" string="Retrieval Commission — Lower Bound"/>
+                                    <field name="retrieval_commission_max" string="Retrieval Commission — Upper Bound"/>
+                                    <field name="gm_poolshare_rate_min" string="GM Pool Share — Lower Bound"/>
+                                    <field name="gm_poolshare_rate_max" string="GM Pool Share — Upper Bound"/>
+                                    <field name="national_sm_poolshare_min" string="NSM Pool Share — Lower Bound"/>
+                                    <field name="national_sm_poolshare_max" string="NSM Pool Share — Upper Bound"/>
+                                    <field name="head_technical_poolshare_min" string="Head Tech Pool Share — Lower Bound"/>
+                                    <field name="head_technical_poolshare_max" string="Head Tech Pool Share — Upper Bound"/>
+                                    <field name="rsm_pool_min" string="RSM Pool Share — Lower Bound"/>
+                                    <field name="rsm_pool_rate_max" string="RSM Pool Share — Upper Bound"/>
+                                    <field name="asm_pool_share_min" string="ASM Pool Share — Lower Bound"/>
+                                    <field name="asm_pool_share_max" string="ASM Pool Share — Upper Bound"/>
+                                    <field name="rsm_asm_dual_factor_min" string="Dual Factor (%) — Lower Bound"/>
+                                    <field name="rsm_asm_dual_factor_max" string="Dual Factor (%) — Upper Bound"/>
+                                </group>
                                 <group string="AIP &amp; KPI Bounds (%)">
                                     <field name="aip_annual_rate_min" string="AIP Annual — Lower Bound"/>
                                     <field name="aip_annual_rate_max" string="AIP Annual — Upper Bound"/>
@@ -169,12 +187,19 @@
                                 <field name="sales_commission_rate_approver"/>
                                 <field name="retrieval_commission_rate"/>
                                 <field name="retrieval_commission_rate_approver"/>
-                                <field name="rsm_asm_commission_rate"/>
-                                <field name="rsm_asm_commission_rate_approver"/>
-                                <field name="product_pool_share_pct"/>
-                                <field name="product_pool_share_pct_approver"/>
-                                <field name="commission_share_pct"/>
-                                <field name="commission_share_pct_approver"/>
+                                <field name="gm_poolshare_rate"/>
+                                <field name="gm_poolshare_rate_approver"/>
+                                <field name="national_sm_pool"/>
+                                <field name="national_sm_poolshare_approver"/>
+                                <field name="head_technical_poolshare"/>
+                                <field name="head_technical_poolshare_approver"/>
+                                <field name="rsm_pool_share"/>
+                                <field name="rsm_pool_rate_approver" string="RSM Pool Share Approver"/>
+                                <field name="asm_pool_share"/>
+                                <field name="asm_pool_share_approver"/>
+                                <field name="pool_share_total" readonly="1"
+                                       decoration-danger="pool_share_total != 100"
+                                       decoration-success="pool_share_total == 100"/>
                                 <field name="rsm_asm_dual_factor"/>
                                 <field name="rsm_asm_dual_factor_approver"/>
                             </group>
