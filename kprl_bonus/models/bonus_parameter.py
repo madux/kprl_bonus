@@ -711,7 +711,28 @@ class BonusParameter(models.Model):
         if not self.env.user.has_group('kprl_bonus.group_kprl_ceo'):
             raise AccessError(_('Only the CEO / Superadmin may %s bonus configuration.') % action)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._normalize_dual_factor(vals)
+        return super().create(vals_list)
+
+    @staticmethod
+    def _normalize_dual_factor(vals):
+        # Dual factor is a whole percent (55 = 55%); accept the workbook fraction (0.55).
+        val = vals.get('rsm_asm_dual_factor')
+        if val and 0.0 < val <= 1.0:
+            vals['rsm_asm_dual_factor'] = val * 100.0
+        return vals
+
+    @api.onchange('rsm_asm_dual_factor')
+    def _onchange_rsm_asm_dual_factor(self):
+        for rec in self:
+            if rec.rsm_asm_dual_factor and 0.0 < rec.rsm_asm_dual_factor <= 1.0:
+                rec.rsm_asm_dual_factor = rec.rsm_asm_dual_factor * 100.0
+
     def write(self, vals):
+        self._normalize_dual_factor(vals)
         # Approved (locked) configuration can only be changed by the CEO.
         if (not self.env.user.has_group('kprl_bonus.group_kprl_ceo')
                 and not self.env.su
