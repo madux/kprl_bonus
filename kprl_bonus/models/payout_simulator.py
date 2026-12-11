@@ -136,6 +136,12 @@ class PayoutSimulator(models.TransientModel):
             if v not in (None, False):
                 v = float(v)
                 return v / 100.0 * 25.0 if v > 25.0 else v
+        # PMS potential + current assessment, averaged into Behaviour /25
+        pot = float(getattr(perf, "potential_assessment_score", 0.0) or 0.0)
+        cur = float(getattr(perf, "current_assessment_score", 0.0) or 0.0)
+        if pot or cur:
+            total = (pot + cur) / 2.0
+            return total / 100.0 * 25.0 if total > 25.0 else total
         return None
 
     def _kpi_01(self, value):

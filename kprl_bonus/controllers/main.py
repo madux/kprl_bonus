@@ -1038,16 +1038,24 @@ class KprlPayoutSheet(http.Controller):
 
     @http.route('/kprl/payouts/xlsx', type='http', auth='user',
                 methods=['GET'], csrf=False)
-    def payouts_xlsx(self, ids=None, period_id=None, **kw):
+    def payouts_xlsx(self, ids=None, period_id=None, domain=None, **kw):
         if not request.env.user.has_group('kprl_bonus.group_kprl_finance'):
             raise AccessError('Staff payout export is restricted to Finance / CEO.')
         Payout = request.env['kprl.bonus.payout']
-        domain = []
+        search_domain = []
+        if domain:
+            try:
+                parsed = json.loads(domain)
+                if isinstance(parsed, list):
+                    search_domain = parsed
+            except ValueError:
+                search_domain = []
         if ids:
-            domain.append(('id', 'in', [int(i) for i in ids.split(',') if i.isdigit()]))
+            search_domain.append(('id', 'in', [int(i) for i in ids.split(',') if i.isdigit()]))
         if period_id and str(period_id).isdigit():
-            domain.append(('period_id', '=', int(period_id)))
-        payouts = Payout.search(domain, order='period_id, employee_id')
+            search_domain.append(('period_id', '=', int(period_id)))
+        # no limit: the whole filtered list, not just the 80 rows shown on a page
+        payouts = Payout.search(search_domain, order='period_id, employee_id')
         states = dict(Payout._fields['state']._description_selection(request.env))
         money = lambda v: float(v or 0.0)
         rows = []

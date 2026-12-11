@@ -440,16 +440,15 @@ class Employee(models.Model):
             vals["department_id"] = kprl_dep
         if rec.get("job_title"):
             vals["job_title"] = rec["job_title"]
-        if rec.get("grade_code") or rec.get("grade_name"):
-            grade = store_model._resolve_grade(rec.get("grade_code"), rec.get("grade_name"))
-            if not grade:
-                raise ValidationError(
-                    "Staff %s: PMS grade code=%r name=%r not found in Odoo grades. "
-                    "Update PMS grade_name/grade_code, then re-sync." % (
-                        self.staff_id, rec.get("grade_code"), rec.get("grade_name")))
+        grade = store_model._grade_from_pms_record(rec)
+        if grade:
             vals["grade_id"] = grade.id
+        elif rec.get("grade_code") or rec.get("grade_name"):
+            _logger.warning(
+                "KPRL Employee %s: PMS grade code=%r name=%r not found in Odoo grades; grade left unchanged.",
+                self.staff_id, rec.get("grade_code"), rec.get("grade_name"))
         if rec.get("manager_staff_number"):
-            mgr = store_model._resolve_manager(rec.get("manager_staff_number"), self.id)
+            mgr = store_model._ensure_manager(rec.get("manager_staff_number"), self.id, batch=data)
             if mgr:
                 vals["manager_id"] = mgr.id
             else:

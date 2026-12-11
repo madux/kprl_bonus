@@ -54,6 +54,10 @@
                             string="Reset"
                             type="object"
                             invisible="state != 'completed'"/>
+                    <button name="action_download_raw"
+                            string="Download PMS JSON"
+                            type="object"
+                            invisible="not raw_attachment_id"/>
                     <field name="state"
                            widget="statusbar"
                            statusbar_visible="draft,completed"/>
@@ -91,6 +95,9 @@
                         </page>
                         <page string="Raw Response"
                               name="raw">
+                            <field name="pms_overview" readonly="1"
+                                   placeholder="A summary of the PMS response appears here after a fetch..."/>
+                            <field name="raw_attachment_id" invisible="1"/>
                             <field name="raw_result"
                                    readonly="1"
                                    placeholder="API response will appear here..."/>

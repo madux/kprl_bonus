@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+     <record id="view_kprl_payout_export_wizard_form" model="ir.ui.view">
+        <field name="name">kprl.payout.export.wizard.form</field>
+        <field name="model">kprl.payout.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Download Staff Payouts">
+                <group>
+                    <field name="period_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="staff_count" readonly="1"/>
+                </group>
+                <footer>
+                    <button name="action_download" type="object" string="Download Excel"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
      <record id="action_kprl_bonus_payout" model="ir.actions.act_window">
         <field name="name">Staff Payouts</field>
         <field name="res_model">kprl.bonus.payout</field>
@@ -15,7 +32,7 @@
                             string="Download Excel" class="btn-primary"
                             display="always"
                             groups="kprl_bonus.group_kprl_finance"
-                            help="Download all staff payouts (or only the selected rows) as an Excel sheet."/>
+                            help="Choose a quarter and download every staff payout in it as an Excel sheet."/>
                 </header>
                 <field name="period_id"/>
                 <field name="employee_id"/>

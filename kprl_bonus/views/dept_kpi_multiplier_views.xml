@@ -5,9 +5,16 @@
         <field name="model">kprl.dept.kpi.multiplier</field>
         <field name="arch" type="xml">
             <tree>
+                <header>
+                    <button name="action_refresh_from_staff" type="object" display="always"
+                            string="Compute from Staff KPI" class="btn-primary"
+                            help="Set each department's KPI to the average of its staff KPIs (manual scores are kept)."/>
+                </header>
                 <field name="department_id"/>
                 <field name="period_id"/>
                 <field name="kpi_score"/>
+                <field name="staff_count"/>
+                <field name="kpi_manual" optional="show"/>
                 <field name="multiplier"/>
                 <field name="def_factor"/>
                 <field name="gmp_status" widget="badge"/>
@@ -26,6 +33,8 @@
                         <field name="department_id"/>
                         <field name="period_id"/>
                         <field name="kpi_score"/>
+                        <field name="kpi_manual"/>
+                        <field name="staff_count"/>
                         <field name="multiplier"/>
                         <field name="gmp_status"/>
                         <field name="def_factor"/>

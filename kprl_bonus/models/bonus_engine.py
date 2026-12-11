@@ -635,6 +635,8 @@ class BonusEngine(models.Model):
         """Button entry point: compute, then explain the outcome so a zero
         payout is never silent."""
         self.ensure_one()
+        # Department KPI = average of the staff KPIs; refresh before computing
+        self.env['kprl.dept.kpi.multiplier'].refresh_from_staff(self.period_id)
         self.action_compute()
         payouts = self.env['kprl.bonus.payout'].search(
             [('period_id', '=', self.period_id.id)])

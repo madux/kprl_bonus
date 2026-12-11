@@ -13,6 +13,13 @@ class DeptKpiMultiplier(models.Model):
                                 required=True)
     kpi_score = fields.Float(string='KPI Score (%)', digits=(5, 2))
     kpi_score_max = fields.Float(string='KPI Score Max', default=100.0)
+    kpi_manual = fields.Boolean(
+        string='Manual KPI', default=False,
+        help='Ticked when the KPI score was typed in by hand. The automatic refresh '
+             'leaves manual scores alone; untick (or use Use Staff Average) to hand the '
+             'score back to the system.')
+    staff_count = fields.Integer(string='Staff Counted', readonly=True,
+                                 help='Staff with an appraisal score that went into the average.')
 
     multiplier = fields.Float(string='KPI Multiplier', digits=(5, 4), default=1.0, compute='_compute_multiplier', store=True)
     gmp_status = fields.Selection([
@@ -69,7 +76,59 @@ class DeptKpiMultiplier(models.Model):
                     % (rec.department_id.name if rec.department_id else 'department', e))
 
     @api.model
+    def refresh_from_staff(self, periods=None, departments=None):
+        """Department KPI = average of the staff KPIs (appraisal scores) of that
+        department in the period. Set by the system, not by PMS. Staff without a
+        score are ignored so they do not drag the average to zero; manual scores
+        are left alone."""
+        Perf = self.env['kprl.performance.input'].sudo()
+        domain = [('appraisal_score', '>', 0), ('department_id', '!=', False)]
+        if periods:
+            domain.append(('period_id', 'in', periods.ids))
+        if departments:
+            domain.append(('department_id', 'in', departments.ids))
+        groups = Perf.read_group(
+            domain, ['appraisal_score:avg'], ['period_id', 'department_id'], lazy=False)
+        Dept = self.sudo().with_context(kprl_auto_dept_kpi=True)
+        touched = 0
+        for g in groups:
+            if not g.get('period_id') or not g.get('department_id'):
+                continue
+            pid, did = g['period_id'][0], g['department_id'][0]
+            avg = round(g.get('appraisal_score') or 0.0, 2)
+            rec = Dept.search([('period_id', '=', pid), ('department_id', '=', did)], limit=1)
+            vals = {'kpi_score': avg, 'kpi_score_max': 100.0,
+                    'staff_count': g.get('__count', 0)}
+            if rec:
+                if rec.kpi_manual:
+                    continue
+                rec.write(vals)
+            else:
+                Dept.create(dict(vals, period_id=pid, department_id=did))
+            touched += 1
+        return touched
+
+    def action_refresh_from_staff(self):
+        """List/form button: recompute from staff KPIs, then reload."""
+        recs = self.filtered('kpi_manual')
+        if recs:
+            recs.with_context(kprl_auto_dept_kpi=True).write({'kpi_manual': False})
+        self.env['kprl.dept.kpi.multiplier'].refresh_from_staff(
+            self.mapped('period_id') if self else None,
+            self.mapped('department_id') if self else None)
+        return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+    def write(self, vals):
+        if 'kpi_score' in vals and 'kpi_manual' not in vals \
+                and not self.env.context.get('kprl_auto_dept_kpi'):
+            vals = dict(vals, kpi_manual=True)
+        return super().write(vals)
+
+    @api.model
     def create(self, vals):
+        if 'kpi_score' in vals and 'kpi_manual' not in vals \
+                and not self.env.context.get('kprl_auto_dept_kpi'):
+            vals = dict(vals, kpi_manual=True)
         if 'gmp_status' not in vals and vals.get('department_id'):
             dept = self.env['kprl.department'].browse(vals['department_id'])
             if dept.exists():

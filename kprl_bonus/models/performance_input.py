@@ -109,6 +109,26 @@ class PerformanceInput(models.Model):
     )
     note = fields.Text(string='Notes')
 
+    def _refresh_dept_kpi(self):
+        if self.env.context.get('skip_dept_kpi_refresh'):
+            return
+        recs = self.filtered('department_id')
+        if recs:
+            self.env['kprl.dept.kpi.multiplier'].refresh_from_staff(
+                recs.mapped('period_id'), recs.mapped('department_id'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        recs = super().create(vals_list)
+        recs._refresh_dept_kpi()
+        return recs
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {'appraisal_score', 'employee_id', 'period_id'} & set(vals):
+            self._refresh_dept_kpi()
+        return res
+
     _sql_constraints = [
         ('employee_period_unique', 'UNIQUE(employee_id, period_id)',
          'An employee can only have one performance record per period!'),

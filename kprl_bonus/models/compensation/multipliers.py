@@ -144,7 +144,7 @@ BLOCKING_REASONS = {
     "no_record": "No performance record for this period and employee - add a Performance Inputs row, then press Calculate",
     "appraisal": "Appraisal is missing for this period - enter it in Performance Inputs (Appraisal % column), then press Calculate",
     "behaviour": "Behaviour is missing for this period - enter it in Performance Inputs (Behaviour /25 column), then press Calculate",
-    "dept_kpi": "Department KPI is unavailable - set the score in Dept KPI Multipliers for the department, then press Calculate",
+    "dept_kpi": "Department KPI is unavailable - it is the average of the department's staff appraisal scores; enter staff appraisals in Performance Inputs (or set a manual score in Dept KPI Multipliers), then press Calculate",
     "pool": "Pool value/point is unavailable for this period - open Bonus Engine for the period and Run Computation, then press Calculate",
     "sales_role": "Sales role is missing - set it on the employee record (sales track)",
     "sales_kpi": "Sales KPI inputs are incomplete - enter all four sales KPIs in Performance Inputs, then press Calculate",
