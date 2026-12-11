@@ -54,10 +54,6 @@
                             string="Reset"
                             type="object"
                             invisible="state != 'completed'"/>
-                    <button name="action_download_raw"
-                            string="Download PMS JSON"
-                            type="object"
-                            invisible="not raw_attachment_id"/>
                     <field name="state"
                            widget="statusbar"
                            statusbar_visible="draft,completed"/>
