@@ -366,7 +366,7 @@ class KprlApi(KprlSimAccessMixin, http.Controller):
     def api_territories(self, period_id):
         territories = request.env['kprl.territory'].search_read(
             [], ['id', 'name', 'rsm_id', 'rsm_target', 'team_target',
-                 'effective_target', 'source']
+                 'effective_target', 'target_source']
         )
         payouts = request.env['kprl.territory.payout'].search_read([
             ('period_id', '=', period_id),

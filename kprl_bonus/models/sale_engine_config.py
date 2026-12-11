@@ -22,6 +22,10 @@ class SaleTerritoryConfig(models.Model):
         index=True,
     )
 
+    override = fields.Boolean(
+        string='Override Control Panel', default=False,
+        help='Off: accelerator, caps and lead premium come from the period Control Panel (workbook B77, B78, B94-B97). On: use this row.')
+
     # Defaults = workbook CONTROL PANEL I1-I4, B77, B78 (global there).
     accel_kick_in = fields.Float(
         string='Acceleration Kick-In',

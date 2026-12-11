@@ -9,14 +9,15 @@ class Rsm(models.Model):
     employee_id = fields.Many2one('kprl.employee', string='RSM',
                                   help='Any employee can be chosen.',
                                   required=True)
-    territory_ids = fields.One2many('kprl.territory', 'rsm_id', string='Territories')
+    territory_ids = fields.Many2many('kprl.territory', string='Territories',
+                                     compute='_compute_territories')
     total_target = fields.Float(string='Total Target', digits='Product Price',
-                                compute='_compute_total_target', store=True)
+                                compute='_compute_territories')
     is_active = fields.Boolean(string='Active', default=True)
 
-    @api.depends('territory_ids.rsm_target')
-    def _compute_total_target(self):
+    def _compute_territories(self):
+        Payout = self.env['kprl.territory.payout'].sudo()
         for rec in self:
-            rec.total_target = sum(
-                t.rsm_target for t in rec.territory_ids if t.rsm_target
-            )
+            terrs = Payout.search([('rsm_id', '=', rec.employee_id.id)]).mapped('territory_id')
+            rec.territory_ids = terrs
+            rec.total_target = sum(t.rsm_target for t in terrs)

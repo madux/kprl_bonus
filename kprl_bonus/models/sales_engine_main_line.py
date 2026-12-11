@@ -218,6 +218,72 @@ class KprlTerritoryEngineLines(models.Model):
             total += (perf.own_target or 0.0) if perf else line_targets.get(employee_id, 0.0)
         return total
 
+    def action_refresh_inputs(self):
+        """Pull role/territory from the Employee Master and the period's
+        Performance Input (target, sales, retrieval, KPI scores) - workbook
+        SALES ENGINE F-H, T-W via SUMIFS on PERFORMANCE INPUT."""
+        Perf = self.env['kprl.performance.input']
+        for line in self:
+            emp = line.employee_id
+            if not emp:
+                continue
+            vals = line._master_vals()
+            perf = Perf.search([('employee_id', '=', emp.id),
+                                ('period_id', '=', line.territory_engine_id.period_id.id)],
+                               limit=1)
+            if perf:
+                vals.update({
+                    'own_sales': perf.own_sales,
+                    'own_retrival': perf.own_retrievals,
+                    'own_target': perf.own_target,
+                    'call_rep': perf.call_rep,
+                    'coverage': perf.coverage,
+                    'new_cust': perf.new_cust,
+                    'prod_know': perf.prod_know,
+                    'call_report_compliance': perf.call_report_compliance,
+                    'customer_coverage_rate': perf.customer_coverage_rate,
+                    'product_knowledge_score': perf.product_knowledge_score,
+                    'new_customer_acquisition': perf.new_customer_acquisition,
+                })
+            changed = {k: v for k, v in vals.items() if line[k] != v}
+            if changed:
+                line.with_context(kprl_skip_payout_refresh=True).write(changed)
+        return True
+
+    def _master_vals(self):
+        """role_id / territory_id from the Employee Master when not set."""
+        self.ensure_one()
+        vals = {}
+        emp = self.employee_id
+        if emp and emp.sales_role and not self.role_id:
+            role = self.env['kprl.role.parameter'].search(
+                [('role', '=', emp.sales_role)], limit=1)
+            if role:
+                vals['role_id'] = role.id
+        if emp and emp.territory_id and not self.territory_id:
+            vals['territory_id'] = emp.territory_id.id
+        return vals
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        for line in lines:
+            vals = line._master_vals()
+            if vals:
+                line.write(vals)
+        lines.action_refresh_inputs()
+        lines.mapped('territory_engine_id').action_refresh_territory_payouts()
+        return lines
+
+    def write(self, vals):
+        res = super().write(vals)
+        if not self.env.context.get('kprl_skip_payout_refresh') and (
+                {'employee_id', 'role_id', 'territory_id', 'own_sales',
+                 'own_retrival', 'own_target'} & set(vals)):
+            self.mapped('territory_engine_id').with_context(
+                kprl_skip_payout_refresh=True).action_refresh_territory_payouts()
+        return res
+
     @api.onchange("employee_id")
     def onchange_employee(self):
         self.updateEmployee()
@@ -272,6 +338,9 @@ class KprlTerritoryEngineLines(models.Model):
                 '%s has no sales region assigned.'
                 % self.employee_id.display_name
             )
+
+        # Make sure role/territory of the engine lines are filled from the Employee Master.
+        self.territory_engine_id.kprl_employee_engine_line_ids.action_refresh_inputs()
 
         asm_lines = self.territory_engine_id.kprl_employee_engine_line_ids.filtered(
             lambda line: line.territory_id == self.territory_id
@@ -433,6 +502,8 @@ class KprlTerritoryEngineLines(models.Model):
         'own_target',
         'territory_sales',
         'territory_id',
+        'territory_id.target_source',
+        'territory_engine_id.kprl_employee_engine_line_ids.own_target',
         'territory_engine_id.national_actual_sales',
         'territory_engine_id.national_sales_target',
     )
@@ -465,7 +536,8 @@ class KprlTerritoryEngineLines(models.Model):
             # RSM / RSM + ASM
             elif role in ('rsm', 'rsm_asm'):
                 territory_target = (
-                    line.territory_id.effective_target
+                    line.territory_id._effective_target_for(
+                        line.territory_engine_id)
                     if line.territory_id
                     else 0.0
                 )
@@ -695,83 +767,30 @@ class KprlTerritoryEngineLines(models.Model):
         'role_id',
         'role_id.role',
         'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.rsm_pool_share',
+        'territory_engine_id.period_id.parameter_ids.asm_pool_share',
+        'territory_engine_id.period_id.parameter_ids.gm_poolshare_rate',
+        'territory_engine_id.period_id.parameter_ids.national_sm_pool',
+        'territory_engine_id.period_id.parameter_ids.head_technical_poolshare',
+        'territory_engine_id.period_id.parameter_ids.rsm_asm_dual_factor',
+        'territory_engine_id.kprl_role_share_line_ids.share_rate',
+        'territory_engine_id.kprl_role_share_line_ids.dual_factor',
+        'territory_engine_id.kprl_role_share_line_ids.role_id',
     )
     def _compute_eff_pool_share(self):
-        RoleShareLine = self.env['kprl.role.share.lines']
-
+        """SALES ENGINE col O: role share; RSM+ASM = (RSM+ASM) x DualFactor."""
         for line in self:
             line.eff_pool_share = 0.0
-
-            if not line.employee_id:
-                continue
-
-            if not line.territory_engine_id:
-                continue
-
-            period = line.territory_engine_id.period_id
-
-            if not period:
-                continue
-
+            engine = line.territory_engine_id
             role = line.role_id.role if line.role_id else False
-
-            if not role:
+            if not line.employee_id or not engine or not engine.period_id or not role:
                 continue
-
-            # Get the configured share for the current period and role
-            def get_share(role_code):
-                share_line = RoleShareLine.search([
-                    ('period_id', '=', period.id),
-                    ('role_id.role', '=', role_code),
-                ], limit=1)
-
-                return share_line.share_rate if share_line else 0.0
-
-            # GM
-            if role == 'gm':
-                line.eff_pool_share = get_share('gm')
-
-            # NSM
-            elif role == 'nsm':
-                line.eff_pool_share = get_share('nsm')
-
-            # Head Tech
-            elif role == 'headtech':
-                line.eff_pool_share = get_share('headtech')
-
-            # RSM
-            elif role == 'rsm':
-                line.eff_pool_share = get_share('rsm')
-
-            # ASM
-            elif role == 'asm':
-                line.eff_pool_share = get_share('asm')
-
-            # RSM + ASM
-            elif role == 'rsm_asm':
-                rsm_share = get_share('rsm')
-                asm_share = get_share('asm')
-
-                # DualFactor comes from configuration
-                dual_factor_line = RoleShareLine.search([
-                    ('period_id', '=', period.id),
-                ], limit=1)
-
-                dual_factor = (
-                    dual_factor_line.dual_factor
-                    if dual_factor_line
-                    else 1.0
-                )
-
+            shares, dual = engine._sales_shares()
+            if role == 'rsm_asm':
                 line.eff_pool_share = (
-                    (rsm_share + asm_share) * dual_factor
-                )
-
-            # Update parent engine helper/total field
-            if line.territory_engine_id:
-                line.territory_engine_id.total_eff_pool_share = (
-                    line.eff_pool_share
-                )
+                    (shares.get('rsm', 0.0) + shares.get('asm', 0.0)) * dual)
+            else:
+                line.eff_pool_share = shares.get(role, 0.0)
 
     commission_sales = fields.Float(
         string='Commission Sales',
@@ -788,6 +807,15 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_engine_id.national_actual_sales',
         'territory_engine_id.sales_commission_rate',
         'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.rsm_pool_share',
+        'territory_engine_id.period_id.parameter_ids.asm_pool_share',
+        'territory_engine_id.period_id.parameter_ids.gm_poolshare_rate',
+        'territory_engine_id.period_id.parameter_ids.national_sm_pool',
+        'territory_engine_id.period_id.parameter_ids.head_technical_poolshare',
+        'territory_engine_id.period_id.parameter_ids.rsm_asm_dual_factor',
+        'territory_engine_id.kprl_role_share_line_ids.share_rate',
+        'territory_engine_id.kprl_role_share_line_ids.dual_factor',
+        'territory_engine_id.kprl_role_share_line_ids.role_id',
     )
     def _compute_commission_sales(self):
         RoleShareLine = self.env['kprl.role.share.lines']
@@ -800,23 +828,8 @@ class KprlTerritoryEngineLines(models.Model):
                     line.commission_sales = 0.0
                 continue
 
-            # Get role share configuration for this bonus period
-            share_lines = RoleShareLine.search([
-                ('period_id', '=', engine.period_id.id),
-            ])
-
-            shares = {
-                share.role_id.role: share.share_rate
-                for share in share_lines
-                if share.role_id
-            }
-
-            # Dual factor
-            dual_factor = (
-                share_lines[:1].dual_factor
-                if share_lines
-                else 1.0
-            )
+            # Shares + dual factor: Control Panel (Section B), overridable
+            shares, dual_factor = engine._sales_shares()
 
             national_sales = engine.national_actual_sales or 0.0
             raw_sales_rate = engine.sales_commission_rate or 0.0
@@ -889,6 +902,15 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_engine_id.national_actual_retrivals',
         'territory_engine_id.retrival_commission_rate',
         'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.rsm_pool_share',
+        'territory_engine_id.period_id.parameter_ids.asm_pool_share',
+        'territory_engine_id.period_id.parameter_ids.gm_poolshare_rate',
+        'territory_engine_id.period_id.parameter_ids.national_sm_pool',
+        'territory_engine_id.period_id.parameter_ids.head_technical_poolshare',
+        'territory_engine_id.period_id.parameter_ids.rsm_asm_dual_factor',
+        'territory_engine_id.kprl_role_share_line_ids.share_rate',
+        'territory_engine_id.kprl_role_share_line_ids.dual_factor',
+        'territory_engine_id.kprl_role_share_line_ids.role_id',
     )
     def _compute_commission_retrival(self):
         RoleShareLine = self.env['kprl.role.share.lines']
@@ -901,18 +923,7 @@ class KprlTerritoryEngineLines(models.Model):
                     line.commission_retrival = 0.0
                 continue
 
-            # Load share configuration once for this period
-            share_lines = RoleShareLine.search([
-                ('period_id', '=', engine.period_id.id)
-            ])
-
-            shares = {
-                share.role_id.role: share.share_rate
-                for share in share_lines
-                if share.role_id
-            }
-
-            dual_factor = share_lines[:1].dual_factor if share_lines else 1.0
+            shares, dual_factor = engine._sales_shares()
 
             national_retrival = engine.national_actual_retrivals or 0.0
             raw_retr_rate = engine.retrival_commission_rate or 0.0
@@ -1130,12 +1141,19 @@ class KprlTerritoryEngineLines(models.Model):
         'sub_base',
 
         # Territory configuration
+        'territory_engine_id.period_id.parameter_ids.i1_accelerator_kick_in',
+        'territory_engine_id.period_id.parameter_ids.i2_accelerator_ceiling',
+        'territory_engine_id.period_id.parameter_ids.i3_accelerator_boost',
+        'territory_engine_id.period_id.parameter_ids.i4_stretch_individual_cap',
+        'territory_engine_id.period_id.parameter_ids.g_individual_quarterly_cap',
+        'territory_engine_id.period_id.parameter_ids.g_leadership_premium',
         'territory_engine_id.sale_territory_config_ids',
         'territory_engine_id.sale_territory_config_ids.territory_id',
         'territory_engine_id.sale_territory_config_ids.accel_kick_in',
         'territory_engine_id.sale_territory_config_ids.cap_stretch',
         'territory_engine_id.sale_territory_config_ids.cap_indiv_max',
         'territory_engine_id.sale_territory_config_ids.lead_premium',
+        'territory_engine_id.sale_territory_config_ids.override',
 
         # Required for MAXIFS equivalent
         'territory_engine_id.kprl_employee_engine_line_ids.territory_id',
@@ -1156,9 +1174,7 @@ class KprlTerritoryEngineLines(models.Model):
                 # ---------------------------------------------------------
                 # Find configuration for this employee's territory
                 # ---------------------------------------------------------
-                config = engine.sale_territory_config_ids.filtered(
-                    lambda c: c.territory_id == line.territory_id
-                )[:1]
+                config = engine._territory_limits(line.territory_id)
 
                 if not config:
                     continue
@@ -1278,6 +1294,12 @@ class KprlTerritoryEngineLines(models.Model):
         'kpi_mult',
         'tenure_mult',
         'territory_id',
+        'territory_engine_id.period_id.parameter_ids.i1_accelerator_kick_in',
+        'territory_engine_id.period_id.parameter_ids.i2_accelerator_ceiling',
+        'territory_engine_id.period_id.parameter_ids.i3_accelerator_boost',
+        'territory_engine_id.period_id.parameter_ids.i4_stretch_individual_cap',
+        'territory_engine_id.period_id.parameter_ids.g_individual_quarterly_cap',
+        'territory_engine_id.period_id.parameter_ids.g_leadership_premium',
         'territory_engine_id.sale_territory_config_ids',
         'territory_engine_id.sale_territory_config_ids.territory_id',
         'territory_engine_id.sale_territory_config_ids.cap_indiv_max',
@@ -1297,9 +1319,7 @@ class KprlTerritoryEngineLines(models.Model):
                 continue
 
             # Get configuration for this employee's territory
-            config = line.territory_engine_id.sale_territory_config_ids.filtered(
-                lambda c: c.territory_id == line.territory_id
-            )[:1]
+            config = line.territory_engine_id._territory_limits(line.territory_id)
 
             if not config:
                 continue
@@ -1344,6 +1364,12 @@ class KprlTerritoryEngineLines(models.Model):
         'employee_id',
         'sales_attain',
         'territory_id',
+        'territory_engine_id.period_id.parameter_ids.i1_accelerator_kick_in',
+        'territory_engine_id.period_id.parameter_ids.i2_accelerator_ceiling',
+        'territory_engine_id.period_id.parameter_ids.i3_accelerator_boost',
+        'territory_engine_id.period_id.parameter_ids.i4_stretch_individual_cap',
+        'territory_engine_id.period_id.parameter_ids.g_individual_quarterly_cap',
+        'territory_engine_id.period_id.parameter_ids.g_leadership_premium',
         'territory_engine_id.sale_territory_config_ids',
         'territory_engine_id.sale_territory_config_ids.territory_id',
         'territory_engine_id.sale_territory_config_ids.accel_boost',
@@ -1357,9 +1383,7 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.employee_id:
                 continue
 
-            config = line.territory_engine_id.sale_territory_config_ids.filtered(
-                lambda c: c.territory_id == line.territory_id
-            )[:1]
+            config = line.territory_engine_id._territory_limits(line.territory_id)
 
             if not config:
                 continue

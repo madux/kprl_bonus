@@ -1,127 +1,110 @@
-# from odoo import models, fields, api
-
-
-# class Territory(models.Model):
-#     _name = 'kprl.territory'
-#     _description = 'Sales Territory'
-#     _order = 'name'
-
-#     name = fields.Char(string='Territory Name', required=True)
-#     code = fields.Char(string='Code')
-#     rsm_id = fields.Many2one('kprl.employee', string='RSM',
-#                              help='Any employee can be chosen. The territory head normally has Sales Role RSM or RSM + ASM on the employee record.')
-#     rsm_target = fields.Float(string='RSM Target', digits='Product Price')
-#     team_target = fields.Float(string='Team Target', digits='Product Price')
-#     source = fields.Char(string='Source')
-#     effective_target = fields.Float(string='Effective Target', digits='Product Price')
-#     achieve_pct = fields.Float(string='Achievement (%)', digits=(5, 2),
-#                                compute='_compute_achieve_pct', store=True)
-#     is_active = fields.Boolean(string='Active', default=True)
-
-#     @api.depends('effective_target', 'rsm_target', 'team_target')
-#     def _compute_achieve_pct(self):
-#         for rec in self:
-#             base = rec.effective_target or rec.rsm_target or rec.team_target or 1.0
-#             
-#             rec.achieve_pct = 0.0
-
 from odoo import models, fields, api
 
 
 class Territory(models.Model):
+    """Workbook DASHBOARD "TERRITORY PERFORMANCE": only the territory name,
+    the Source selector (Team / RSM) and Active are inputs. RSM, RSM Target,
+    Team Targets, Effective Target and Achievement are derived from the
+    engine lines (Performance Inputs) of the latest period."""
     _name = 'kprl.territory'
     _description = 'Sales Territory'
     _order = 'name'
 
     name = fields.Char(string='Territory Name', required=True)
-    rsm_id = fields.Many2one('kprl.employee', string='RSM',
-                             help='Any employee can be chosen. The territory head normally has Sales Role RSM or RSM + ASM on the employee record.')
-    rsm_target = fields.Float(string='RSM Target', digits='Product Price')
-    team_target = fields.Float(string='Team Target', digits='Product Price')
-    source = fields.Char(string='Source')
-    target_source = fields.Selection([('rsm', 'RSM Target'), ('team', 'Team Target')], string='Effective Target Source', default='rsm')
-    effective_target = fields.Float(string='Effective Target', digits='Product Price', compute='_compute_effective_target', store=True, readonly=False)
-    achieve_pct = fields.Float(string='Achievement (%)', digits=(5, 2),
-                               compute='_compute_achieve_pct', store=True)
+    target_source = fields.Selection(
+        [('team', 'Team Targets'), ('rsm', 'RSM Target')],
+        string='Source', default='team',
+        help='Workbook DASHBOARD L: Eff. Target = RSM Target if Source is RSM, '
+             'otherwise the sum of the team members\' own targets.')
     is_active = fields.Boolean(string='Active', default=True)
 
-    # ── New fields for dashboard ───────────────────────────────
     payout_ids = fields.One2many('kprl.territory.payout', 'territory_id',
                                  string='Payouts')
-    payout_count = fields.Integer(string='Payout Records',
-                                  compute='_compute_payout_stats')
+    latest_payout_id = fields.Many2one('kprl.territory.payout',
+                                       compute='_compute_latest')
+    latest_line_ids = fields.One2many(related='latest_payout_id.line_ids',
+                                      string='RSM / ASM Payouts')
+    rsm_id = fields.Many2one('kprl.employee', string='RSM',
+                             compute='_compute_latest')
+    rsm_target = fields.Float(string='RSM Target', digits='Product Price',
+                              compute='_compute_latest')
+    team_target = fields.Float(string='Team Targets', digits='Product Price',
+                               compute='_compute_latest')
+    effective_target = fields.Float(string='Eff. Target', digits='Product Price',
+                                    compute='_compute_latest')
+    territory_sales = fields.Float(string='Territory Sales',
+                                   digits='Product Price',
+                                   compute='_compute_latest')
+    achieve_pct = fields.Float(string='Achieve %', digits=(5, 2),
+                               compute='_compute_latest')
+    latest_achievement = fields.Float(string='Achievement', digits=(5, 2),
+                                      compute='_compute_latest')
+    retrieval_rate = fields.Float(string='Retrieval Rate (%)', digits=(5, 2),
+                                  compute='_compute_latest')
     total_commission = fields.Float(string='Total Commission',
-                                    compute='_compute_payout_stats',
-                                    digits='Product Price')
-    total_target = fields.Float(string='Total Target',
-                                compute='_compute_payout_stats',
-                                digits='Product Price')
-    latest_achievement = fields.Float(string='Latest Achievement',
-                                      compute='_compute_payout_stats',
-                                      digits=(5, 2))
-    gate_status = fields.Char(string='Gate Status',
-                              compute='_compute_payout_stats')
-    retrieval_rate = fields.Float(string='Retrieval Rate',
-                                  compute='_compute_payout_stats',
-                                  digits=(5, 2))
+                                    digits='Product Price',
+                                    compute='_compute_latest')
+    rsm_payout = fields.Float(string='RSM Payout', digits='Product Price',
+                              compute='_compute_latest')
+    asm_payout = fields.Float(string='ASM Payouts', digits='Product Price',
+                              compute='_compute_latest')
+    total_target = fields.Float(string='Total Target', digits='Product Price',
+                                compute='_compute_latest')
+    payout_count = fields.Integer(string='Payout Records',
+                                  compute='_compute_latest')
+    gate_status = fields.Selection(
+        [('pass', 'PASS'), ('review', 'REVIEW'), ('nodata', 'NO DATA')],
+        string='Gate Status', compute='_compute_latest')
     latest_period = fields.Char(string='Latest Period',
-                                compute='_compute_payout_stats')
-
-    @api.depends('rsm_target', 'team_target', 'target_source')
-    def _compute_effective_target(self):
-        for rec in self:
-            if rec.target_source == 'team':
-                rec.effective_target = rec.team_target or 0.0
-            else:
-                rec.effective_target = rec.rsm_target or rec.team_target or 0.0
-
-    @api.depends('effective_target', 'rsm_target', 'team_target')
-    def _compute_achieve_pct(self):
-        """DASHBOARD N: team sales ÷ effective target, from the latest
-        territory-engine lines (falls back to territory payouts)."""
-        Line = self.env['kprl.territory.engine.lines']
-        for rec in self:
-            base = rec.effective_target or rec.rsm_target or rec.team_target or 0.0
-            attained = 0.0
-            latest_line = Line.search([('territory_id', '=', rec.id)], order='id desc', limit=1)
-            if latest_line and latest_line.territory_engine_id:
-                peers = latest_line.territory_engine_id.kprl_employee_engine_line_ids.filtered(
-                    lambda l: l.territory_id == rec)
-                attained = sum(peers.mapped('own_sales'))
-                if not base:
-                    engine = latest_line.territory_engine_id
-                    base = sum(engine.kprl_employee_engine_line_ids.filtered(
-                        lambda l: l.territory_id == rec).mapped('own_target'))
-            elif rec.payout_ids:
-                attained = sum(rec.payout_ids.mapped('commission_payable'))
-                if not base:
-                    base = rec.payout_ids[-1].effective_target or 0.0
-            rec.achieve_pct = (attained / base * 100.0) if base else 0.0
+                                compute='_compute_latest')
+    asm_count = fields.Integer(string='ASMs', compute='_compute_latest')
 
     @api.depends('payout_ids', 'payout_ids.commission_payable',
-                 'payout_ids.achievement_pct', 'payout_ids.effective_target')
-    def _compute_payout_stats(self):
+                 'payout_ids.achievement_pct', 'payout_ids.effective_target',
+                 'payout_ids.rsm_payout', 'payout_ids.asm_payout',
+                 'payout_ids.gate_status')
+    def _compute_latest(self):
         for rec in self:
-            payouts = rec.payout_ids
+            payouts = rec.payout_ids.sorted(
+                lambda p: (p.period_id.date_start or p.period_id.id, p.id))
+            latest = payouts[-1:] if payouts else payouts
+            rec.latest_payout_id = latest.id if latest else False
             rec.payout_count = len(payouts)
-            rec.total_commission = sum(p.commission_payable for p in payouts)
-            rec.total_target = sum(p.effective_target for p in payouts)
-            if payouts:
-                latest = payouts[-1]
-                rec.latest_achievement = latest.achievement_pct
-                rec.gate_status = 'PASS' if latest.achievement_pct >= 100 else 'REVIEW'
-                rec.retrieval_rate = min(latest.achievement_pct, 100.0)
-                rec.latest_period = latest.period_id.name if latest.period_id else '—'
-            else:
-                rec.latest_achievement = 0.0
-                rec.gate_status = 'NO DATA'
-                rec.retrieval_rate = 0.0
-                rec.latest_period = '—'
+            rec.total_commission = sum(payouts.mapped('commission_payable'))
+            rec.total_target = sum(payouts.mapped('effective_target'))
+            rec.rsm_id = latest.rsm_id if latest else False
+            rec.rsm_target = latest.rsm_target if latest else 0.0
+            rec.team_target = latest.team_target if latest else 0.0
+            rec.effective_target = latest.effective_target if latest else 0.0
+            rec.territory_sales = latest.territory_sales if latest else 0.0
+            rec.achieve_pct = latest.achievement_pct if latest else 0.0
+            rec.latest_achievement = rec.achieve_pct
+            rec.retrieval_rate = (
+                latest.territory_retrival / latest.territory_sales * 100.0
+                if latest and latest.territory_sales else 0.0)
+            rec.rsm_payout = latest.rsm_payout if latest else 0.0
+            rec.asm_payout = latest.asm_payout if latest else 0.0
+            rec.gate_status = latest.gate_status if latest else 'nodata'
+            rec.latest_period = latest.period_id.name if latest else '—'
+            rec.asm_count = len(latest.line_ids.filtered(
+                lambda l: l.role == 'asm')) if latest else 0
+
+    def _effective_target_for(self, engine):
+        """DASHBOARD M for one engine/period: RSM's own target when Source is
+        RSM, else the sum of the team's own targets."""
+        self.ensure_one()
+        lines = engine.kprl_employee_engine_line_ids.filtered(
+            lambda l: l.territory_id == self and l.employee_id)
+        if self.target_source == 'rsm':
+            rsm = lines.filtered(lambda l: l.sales_role in ('rsm', 'rsm_asm'))[:1]
+            return rsm.own_target if rsm else 0.0
+        return sum(lines.mapped('own_target'))
+
     def action_view_payouts(self):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': f'Payouts - {self.name}',
+            'name': 'Payouts - %s' % self.name,
             'res_model': 'kprl.territory.payout',
             'view_mode': 'tree,form',
             'domain': [('territory_id', '=', self.id)],

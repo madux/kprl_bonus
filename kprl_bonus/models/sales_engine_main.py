@@ -51,11 +51,15 @@ class KprlTerritoryEngine(models.Model):
     )
 
     total_sales_attain = fields.Float(
-        string='Total Sales Attain'
+        string='National Sales Attainment',
+        compute='_compute_engine_totals', store=True, digits=(8, 4),
+        help='National actual sales / national sales target (SALES ENGINE K for GM/NSM).'
     )
 
     total_retrival_rate = fields.Float(
-        string='Total Retrival Rate'
+        string='National Retrieval Rate',
+        compute='_compute_engine_totals', store=True, digits=(8, 4),
+        help='National retrievals / national sales (SALES ENGINE L for GM/NSM).'
     )
 
     total_sales_gate = fields.Float(
@@ -203,6 +207,12 @@ class KprlTerritoryEngine(models.Model):
             record.national_actual_sales = sum(lines.mapped('own_sales'))
             record.national_actual_retrivals = sum(lines.mapped('own_retrival'))
             record.national_sales_target = sum(lines.mapped('own_target'))
+            record.total_sales_attain = (
+                record.national_actual_sales / record.national_sales_target
+                if record.national_sales_target else 0.0)
+            record.total_retrival_rate = (
+                record.national_actual_retrivals / record.national_actual_sales
+                if record.national_actual_sales else 0.0)
             record.total_gross_commission = sum(
                 lines.mapped('gross_commission')
             )
@@ -218,6 +228,13 @@ class KprlTerritoryEngine(models.Model):
             record.total_commission_retrival = sum(
                 lines.mapped('commission_retrival')
             )
+    show_overrides = fields.Boolean(string='Show Overrides', default=False)
+
+    def action_toggle_overrides(self):
+        for rec in self:
+            rec.show_overrides = not rec.show_overrides
+        return True
+
     missing_role_shares = fields.Boolean(compute='_compute_missing_config')
     missing_territory_config = fields.Boolean(compute='_compute_missing_config')
     missing_performance = fields.Boolean(compute='_compute_missing_config')
@@ -233,8 +250,9 @@ class KprlTerritoryEngine(models.Model):
             lines = rec.kprl_employee_engine_line_ids
             terr = lines.mapped('territory_id')
             configured = rec.sale_territory_config_ids.mapped('territory_id')
-            rec.missing_role_shares = not rec.kprl_role_share_line_ids
-            rec.missing_territory_config = bool(terr - configured)
+            # Control Panel is the source; override rows are optional.
+            rec.missing_role_shares = not (rec.period_id and rec.period_id.parameter_ids)
+            rec.missing_territory_config = False
             rec.missing_performance = bool(rec.period_id) and not (
                 Perf.search_count([('period_id', '=', rec.period_id.id)]))
             rec.has_missing_config = (rec.missing_role_shares
@@ -243,20 +261,85 @@ class KprlTerritoryEngine(models.Model):
 
     @api.onchange('period_id')
     def _onchange_period_rates(self):
+        if self.period_id:
+            existing = self.search([('period_id', '=', self.period_id.id),
+                                    ('id', '!=', self._origin.id)], limit=1)
+            if existing:
+                return {'warning': {
+                    'title': 'Sales Engine already exists',
+                    'message': 'A Sales Engine for %s already exists. Do not create '
+                               'a new one: go back to the list and open it (any '
+                               'button you press here would try to save a duplicate '
+                               'and fail).' % self.period_id.display_name}}
+        params_period = self.period_id
         params = self.period_id.parameter_ids[:1] if self.period_id else False
         if params:
             self.sales_commission_rate = params.sales_commission_rate
             self.retrival_commission_rate = params.retrieval_commission_rate
 
+    def _control_panel_shares(self):
+        """Role pool shares (fractions) and dual factor from the period's
+        Control Panel (Section B, B26-B31). Single source of truth."""
+        self.ensure_one()
+        p = self.period_id.parameter_ids[:1] if self.period_id else False
+        if not p:
+            return {}, 1.0
+        shares = {
+            'gm': (p.gm_poolshare_rate or 0.0) / 100.0,
+            'nsm': (p.national_sm_pool or 0.0) / 100.0,
+            'headtech': (p.head_technical_poolshare or 0.0) / 100.0,
+            'rsm': (p.rsm_pool_share or 0.0) / 100.0,
+            'asm': (p.asm_pool_share or 0.0) / 100.0,
+        }
+        dual = p.rsm_asm_dual_factor or 0.0
+        dual = dual / 100.0 if dual > 1.0 else dual
+        return shares, (dual or 1.0)
+
+    def _territory_limits(self, territory):
+        """Accelerator, caps and lead premium: the period's Control Panel
+        (B77, B78, B94-B97) unless the territory row is explicitly overridden."""
+        from types import SimpleNamespace
+        self.ensure_one()
+        row = self.sale_territory_config_ids.filtered(
+            lambda c: c.territory_id == territory)[:1]
+        if row and row.override:
+            return row
+        p = self.period_id.parameter_ids[:1] if self.period_id else False
+        if not p:
+            return row or SimpleNamespace(
+                accel_kick_in=1.0, accel_max=1.5, accel_boost=0.5,
+                cap_stretch=5000000.0, cap_indiv_max=2000000.0,
+                lead_premium=1.2)
+        return SimpleNamespace(
+            accel_kick_in=(p.i1_accelerator_kick_in or 0.0) / 100.0,
+            accel_max=(p.i2_accelerator_ceiling or 0.0) / 100.0,
+            accel_boost=(p.i3_accelerator_boost or 0.0) / 100.0,
+            cap_stretch=p.i4_stretch_individual_cap or 0.0,
+            cap_indiv_max=p.g_individual_quarterly_cap or 0.0,
+            lead_premium=p.g_leadership_premium or 0.0)
+
+    def _sales_shares(self):
+        """(shares, dual_factor): Control Panel values, overridden per role by
+        any Role Share line explicitly entered on this engine."""
+        self.ensure_one()
+        shares, dual = self._control_panel_shares()
+        for sl in self.kprl_role_share_line_ids:
+            if sl.role_id and sl.role_id.role in shares:
+                shares[sl.role_id.role] = sl.share_rate
+        rd = self.kprl_role_share_line_ids.filtered(
+            lambda s: s.role_id.role == 'rsm_asm')[:1]
+        if rd and rd.dual_factor:
+            dual = rd.dual_factor / 100.0 if rd.dual_factor > 1.0 else rd.dual_factor
+        return shares, dual
+
     def action_load_role_shares(self):
-        """Create the workbook role shares (CONTROL PANEL B26-B31) for this
-        engine's period where missing. RSM+ASM = (RSM+ASM share) x dual factor."""
+        """Create/refresh role share lines from the period's Control Panel
+        (CONTROL PANEL B26-B31). RSM+ASM = (RSM+ASM share) x dual factor."""
         self.ensure_one()
         Role = self.env['kprl.role.parameter']
-        defaults = {'gm': 0.09, 'nsm': 0.08, 'headtech': 0.05,
-                    'rsm': 0.22, 'asm': 0.56}
+        shares, dual = self._control_panel_shares()
         existing = self.kprl_role_share_line_ids.mapped('role_id.role')
-        for code, share in defaults.items():
+        for code, share in shares.items():
             if code in existing:
                 continue
             role = Role.search([('role', '=', code)], limit=1)
@@ -266,8 +349,55 @@ class KprlTerritoryEngine(models.Model):
                     'role_share_line_id': self.id,
                     'role_id': role.id,
                     'share_rate': share,
-                    'dual_factor': 0.55,
+                    'dual_factor': dual,
                 })
+        return True
+
+    def action_load_sales_staff(self):
+        """One line per sales employee (workbook SALES ENGINE rows): role and
+        territory come from the Employee Master; inputs from Performance Inputs."""
+        self.ensure_one()
+        self._sync_rates()
+        Emp = self.env['kprl.employee'].with_context(active_test=False)
+        Line = self.env['kprl.territory.engine.lines']
+        have = self.kprl_employee_engine_line_ids.mapped('employee_id')
+        emps = Emp.search(['|', '|', ('sales_role', '!=', False),
+                           ('pool_type', '=', 'SALES'),
+                           ('track', 'in', ('sales', 'both'))])
+        for emp in emps - have:
+            if not emp.sales_role:
+                continue
+            Line.create({'territory_engine_id': self.id, 'employee_id': emp.id})
+        self.kprl_employee_engine_line_ids.action_refresh_inputs()
+        self.action_refresh_territory_payouts()
+        return True
+
+    def _sync_rates(self):
+        """Commission rates come from the period's Control Panel (B24, B25)."""
+        for engine in self:
+            p = engine.period_id.parameter_ids[:1] if engine.period_id else False
+            if p:
+                engine.write({
+                    'sales_commission_rate': p.sales_commission_rate,
+                    'retrival_commission_rate': p.retrieval_commission_rate,
+                })
+
+    def action_refresh_inputs(self):
+        self._sync_rates()
+        self.mapped('kprl_employee_engine_line_ids').action_refresh_inputs()
+        self.action_refresh_territory_payouts()
+        return True
+
+    def action_refresh_territory_payouts(self):
+        """Create/refresh the computed Territory Payout rows (DASHBOARD
+        territory table + RSM/ASM payouts) for this engine's period."""
+        Payout = self.env['kprl.territory.payout']
+        for engine in self:
+            if not engine.period_id:
+                continue
+            terrs = engine.kprl_employee_engine_line_ids.mapped('territory_id')
+            for terr in terrs:
+                Payout._refresh_for(engine, terr)
         return True
 
     def action_load_territories(self):

@@ -4,12 +4,20 @@
         <field name="name">kprl.territory.payout.tree</field>
         <field name="model">kprl.territory.payout</field>
         <field name="arch" type="xml">
-            <tree>
+            <tree create="0" delete="0" decoration-muted="state == 'draft'">
                 <field name="territory_id"/>
                 <field name="period_id"/>
-                <field name="effective_target" widget="monetary"/>
-                <field name="achievement_pct"/>
-                <field name="commission_payable" widget="monetary"/>
+                <field name="rsm_id"/>
+                <field name="effective_target" widget="monetary" sum="Total"/>
+                <field name="territory_sales" widget="monetary" sum="Total"/>
+                <field name="achievement_pct" widget="progressbar"/>
+                <field name="rsm_payout" widget="monetary" sum="Total"/>
+                <field name="asm_payout" widget="monetary" sum="Total"/>
+                <field name="commission_payable" widget="monetary" sum="Total"/>
+                <field name="gate_status" widget="badge"
+                       decoration-success="gate_status == 'pass'"
+                       decoration-warning="gate_status == 'review'"
+                       decoration-danger="gate_status == 'nodata'"/>
                 <field name="state" widget="badge"/>
             </tree>
         </field>
@@ -19,18 +27,87 @@
         <field name="name">kprl.territory.payout.form</field>
         <field name="model">kprl.territory.payout</field>
         <field name="arch" type="xml">
-            <form>
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_approve" type="object" string="Approve"
+                            class="btn-primary" invisible="state not in ('draft','computed')"
+                            groups="kprl_bonus.group_kprl_finance"/>
+                    <button name="action_mark_paid" type="object" string="Mark Paid"
+                            invisible="state != 'approved'" groups="kprl_bonus.group_kprl_finance"/>
+                    <button name="action_reset" type="object" string="Reset"
+                            invisible="state not in ('approved',)" groups="kprl_bonus.group_kprl_finance"/>
+                    <field name="state" widget="statusbar" statusbar_visible="computed,approved,paid"/>
+                </header>
                 <sheet>
+                    <div class="territory_card_container">
+                        <div class="card_btn"><div class="o_stat_info">
+                            <span class="o_stat_value"><field name="effective_target" widget="monetary"/></span>
+                            <span class="o_stat_text">Eff. Target</span></div></div>
+                        <div class="card_btn"><div class="o_stat_info">
+                            <span class="o_stat_value"><field name="territory_sales" widget="monetary"/></span>
+                            <span class="o_stat_text">Territory Sales</span></div></div>
+                        <div class="card_btn"><div class="o_stat_info">
+                            <span class="o_stat_value"><field name="achievement_pct" widget="progressbar"/></span>
+                            <span class="o_stat_text">Achieve %</span></div></div>
+                        <div class="card_btn"><div class="o_stat_info">
+                            <span class="o_stat_value"><field name="gate_status" widget="badge"
+                                decoration-success="gate_status == 'pass'"
+                                decoration-warning="gate_status == 'review'"
+                                decoration-danger="gate_status == 'nodata'"/></span>
+                            <span class="o_stat_text">Gate Status</span></div></div>
+                        <div class="card_btn"><div class="o_stat_info">
+                            <span class="o_stat_value"><field name="commission_payable" widget="monetary"/></span>
+                            <span class="o_stat_text">Total Commission</span></div></div>
+                    </div>
                     <group>
-                        <field name="territory_id"/>
-                        <field name="period_id"/>
-                        <field name="effective_target" widget="monetary"/>
-                        <field name="achievement_pct"/>
-                        <field name="commission_payable" widget="monetary"/>
-                        <field name="state"/>
+                        <group>
+                            <field name="territory_id"/>
+                            <field name="period_id"/>
+                            <field name="rsm_id"/>
+                            <field name="target_source"/>
+                        </group>
+                        <group>
+                            <field name="rsm_target" widget="monetary"/>
+                            <field name="team_target" widget="monetary"/>
+                            <field name="rsm_payout" widget="monetary"/>
+                            <field name="asm_payout" widget="monetary"/>
+                        </group>
                     </group>
+                    <notebook>
+                        <page string="RSM &amp; ASM Payouts" name="team">
+                            <field name="line_ids" readonly="1">
+                                <tree decoration-bf="role in ('rsm','rsm_asm')"
+                                      decoration-info="role in ('rsm','rsm_asm')">
+                                    <field name="role" widget="badge"/>
+                                    <field name="employee_id"/>
+                                    <field name="own_target" widget="monetary"/>
+                                    <field name="own_sales" widget="monetary" sum="Sales"/>
+                                    <field name="attainment_pct" widget="progressbar"/>
+                                    <field name="sales_gate"/>
+                                    <field name="commission" widget="monetary" sum="Total"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
+        </field>
+    </record>
+
+    <record id="view_kprl_territory_payout_search" model="ir.ui.view">
+        <field name="name">kprl.territory.payout.search</field>
+        <field name="model">kprl.territory.payout</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="territory_id"/>
+                <field name="period_id"/>
+                <field name="rsm_id"/>
+                <group expand="0" string="Group By">
+                    <filter string="Period" name="g_period" context="{'group_by': 'period_id'}"/>
+                    <filter string="Territory" name="g_terr" context="{'group_by': 'territory_id'}"/>
+                    <filter string="Status" name="g_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
         </field>
     </record>
 
@@ -38,5 +115,6 @@
         <field name="name">Territory Payouts</field>
         <field name="res_model">kprl.territory.payout</field>
         <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_g_period': 1}</field>
     </record>
 </odoo>
