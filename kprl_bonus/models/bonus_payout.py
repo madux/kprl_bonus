@@ -402,6 +402,8 @@ class BonusPayout(models.Model):
         for rec in self:
             if not rec.employee_id or not rec.period_id:
                 continue
+            if rec.state in ('approved', 'paid'):
+                continue  # frozen: auto/batch runs never change approved or paid
             payload = rec._engine_payload()
             dept_gmp, malus_pct, fixed, qa_relief = rec._governance_overlay()
             vals = payout_vals_from_payload(payload, dept_gmp, malus_pct, fixed,

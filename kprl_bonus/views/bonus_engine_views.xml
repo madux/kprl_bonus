@@ -87,6 +87,7 @@
                         <group>
                             <group>
                                 <field name="period_id"/>
+                                <field name="auto_compute"/>
                                 <field name="state" invisible="1"/>
                             </group>
                             <group>

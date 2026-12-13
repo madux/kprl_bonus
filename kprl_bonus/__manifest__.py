@@ -25,6 +25,7 @@
         'views/dashboard_action.xml',
         'data/subpool_data.xml',
         'data/role_data.xml',
+        'data/cron.xml',
         'views/templates.xml',
         'views/web_meta.xml',
         'views/bonus_period_views.xml',

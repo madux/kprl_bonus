@@ -18,6 +18,12 @@ class BonusEngine(models.Model):
 
     period_id = fields.Many2one('kprl.bonus.period', string='Period',
                                 required=True)
+    auto_compute = fields.Boolean(
+        string='Automatic Calculation', default=True,
+        help='When on, a scheduled job regenerates and recalculates every '
+             "employee's bonus for this period (sales and ops) until the run "
+             'is Finalized. Approved or paid payouts are never changed. The '
+             'manual Calculate button on each staff payout always works too.')
     state = fields.Selection([
         ('draft', 'Draft'),
         ('computed', 'Computed'),
@@ -675,6 +681,31 @@ class BonusEngine(models.Model):
                        # reflect the new state
                        'next': {'type': 'ir.actions.act_window_close'}},
         }
+
+    @api.model
+    def _cron_auto_compute(self):
+        """Scheduled job: for every open run with Automatic Calculation on,
+        refresh the sales engine, department KPI, create missing payouts and
+        recalculate all non-approved payouts. Failures are logged per run."""
+        import logging
+        log = logging.getLogger(__name__)
+        for eng in self.search([('auto_compute', '=', True),
+                                ('state', '!=', 'finalized')]):
+            if not eng.period_id or not eng.period_id.parameter_ids:
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    se = self.env['kprl.territory.engine'].search(
+                        [('period_id', '=', eng.period_id.id)], limit=1)
+                    if se:
+                        se.action_load_sales_staff()
+                    self.env['kprl.dept.kpi.multiplier'].refresh_from_staff(
+                        eng.period_id)
+                    eng.action_compute()
+            except Exception:
+                log.exception('Auto bonus calculation failed for %s',
+                              eng.period_id.display_name)
+        return True
 
     def action_finalize(self):
         self.action_compute()
