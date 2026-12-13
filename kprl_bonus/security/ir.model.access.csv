@@ -139,3 +139,8 @@ access_kprl_territory_payout_line_user,kprl.territory.payout.line.user,model_kpr
 access_kprl_territory_payout_line_finance,kprl.territory.payout.line.finance,model_kprl_territory_payout_line,group_kprl_finance,1,1,1,1
 access_kprl_territory_payout_line_exec_director,kprl.territory.payout.line.exec_director,model_kprl_territory_payout_line,group_kprl_exec_director,1,1,1,1
 access_kprl_territory_payout_line_ceo,kprl.territory.payout.line.ceo,model_kprl_territory_payout_line,group_kprl_ceo,1,1,1,1
+access_kprl_territory_performance_user,kprl.territory.performance.user,model_kprl_territory_performance,group_kprl_user,1,0,0,0
+access_kprl_territory_performance_hr,kprl.territory.performance.hr,model_kprl_territory_performance,group_kprl_hr,1,1,1,0
+access_kprl_territory_performance_admin,kprl.territory.performance.admin,model_kprl_territory_performance,group_kprl_admin,1,1,1,0
+access_kprl_territory_performance_finance,kprl.territory.performance.finance,model_kprl_territory_performance,group_kprl_finance,1,1,1,1
+access_kprl_territory_performance_ceo,kprl.territory.performance.ceo,model_kprl_territory_performance,group_kprl_ceo,1,1,1,1

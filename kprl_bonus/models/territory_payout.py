@@ -84,6 +84,12 @@ class TerritoryPayout(models.Model):
         effective = rsm_target if source == 'rsm' else team_target
         sales = sum(lines.mapped('own_sales'))
         retr = sum(lines.mapped('own_retrival'))
+        perf = territory._performance_for(engine.period_id)
+        if perf:
+            # Regional report figures (Target / Sales / Cash Collection) win.
+            effective = perf.target or 0.0
+            sales = perf.sales or 0.0
+            retr = perf.cash_collection or 0.0
         attain = (sales / effective * 100.0) if effective else 0.0
         rsm_pay = sum(rsm_lines.mapped('sales_payout'))
         asm_pay = sum(asm_lines.mapped('sales_payout'))

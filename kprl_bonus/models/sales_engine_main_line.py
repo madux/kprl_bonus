@@ -81,6 +81,9 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_id',
         'own_sales',
         'own_retrival',
+        'territory_id.performance_ids.sales',
+        'territory_id.performance_ids.cash_collection',
+        'territory_id.performance_ids.period_id',
         'territory_engine_id.kprl_employee_engine_line_ids',
         'territory_engine_id.period_id.performance_ids.employee_id',
         'territory_engine_id.period_id.performance_ids.own_sales',
@@ -107,6 +110,10 @@ class KprlTerritoryEngineLines(models.Model):
                 )
 
     def _territory_actuals(self, engine, territory):
+        perf = territory._performance_for(engine.period_id)
+        if perf:
+            # Regional report (Sales, Cash Collection) wins over the roll-up.
+            return perf.sales or 0.0, perf.cash_collection or 0.0
         territory_lines = engine.kprl_employee_engine_line_ids.filtered(
             lambda line: line.territory_id == territory
         )
@@ -503,6 +510,8 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_sales',
         'territory_id',
         'territory_id.target_source',
+        'territory_id.performance_ids.target',
+        'territory_id.performance_ids.period_id',
         'territory_engine_id.kprl_employee_engine_line_ids.own_target',
         'territory_engine_id.national_actual_sales',
         'territory_engine_id.national_sales_target',

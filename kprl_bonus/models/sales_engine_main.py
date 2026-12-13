@@ -199,6 +199,9 @@ class KprlTerritoryEngine(models.Model):
         'kprl_employee_engine_line_ids.sales_payout',
         'kprl_employee_engine_line_ids.commission_sales',
         'kprl_employee_engine_line_ids.commission_retrival',
+        'period_id.territory_performance_ids.sales',
+        'period_id.territory_performance_ids.cash_collection',
+        'period_id.territory_performance_ids.target',
     )
     def _compute_engine_totals(self):
         for record in self:
@@ -207,6 +210,12 @@ class KprlTerritoryEngine(models.Model):
             record.national_actual_sales = sum(lines.mapped('own_sales'))
             record.national_actual_retrivals = sum(lines.mapped('own_retrival'))
             record.national_sales_target = sum(lines.mapped('own_target'))
+            regional = record.period_id.territory_performance_ids
+            if regional:
+                # Regional report TOTAL row (incl. OFFICE) drives the national roles.
+                record.national_actual_sales = sum(regional.mapped('sales'))
+                record.national_actual_retrivals = sum(regional.mapped('cash_collection'))
+                record.national_sales_target = sum(regional.mapped('target'))
             record.total_sales_attain = (
                 record.national_actual_sales / record.national_sales_target
                 if record.national_sales_target else 0.0)

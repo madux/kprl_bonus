@@ -83,6 +83,8 @@ class BonusPeriod(models.Model):
     # National sales targets and actuals for sales commission calculations
     national_sales_target = fields.Float(string='National Quarterly Sales Target', digits='Product Price')
     national_retrieval_target = fields.Float(string='National Quarterly Retrieval Target', digits='Product Price')
+    territory_performance_ids = fields.One2many(
+        'kprl.territory.performance', 'period_id', string='Regional Performance')
     national_actual_sales = fields.Float(string='National Actual Sales', digits='Product Price',
                                         compute='_compute_national_actuals', store=True)
     national_actual_retrievals = fields.Float(string='National Actual Retrievals', digits='Product Price',
@@ -124,9 +126,17 @@ class BonusPeriod(models.Model):
             else:
                 rec.sla_status = 'ON TRACK'
 
-    @api.depends('performance_ids.own_sales', 'performance_ids.own_retrievals')
+    @api.depends('performance_ids.own_sales', 'performance_ids.own_retrievals',
+                 'territory_performance_ids.sales',
+                 'territory_performance_ids.cash_collection')
     def _compute_national_actuals(self):
         for rec in self:
+            if rec.territory_performance_ids:
+                # Regional report TOTAL row (includes OFFICE).
+                rec.national_actual_sales = sum(rec.territory_performance_ids.mapped('sales'))
+                rec.national_actual_retrievals = sum(
+                    rec.territory_performance_ids.mapped('cash_collection'))
+                continue
             # Sum of all sales staff's own sales and retrievals
             sales_staff_perfs = rec.performance_ids.filtered(
                 lambda p: p.employee_id.is_sales and p.employee_id.sales_role != 'none'

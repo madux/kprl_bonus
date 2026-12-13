@@ -85,6 +85,13 @@
               action="action_kprl_territory"
               sequence="55"/>
 
+    <menuitem id="menu_kprl_territory_performance"
+              groups="kprl_bonus.group_kprl_hr"
+              name="Regional Performance"
+              parent="menu_kprl_config"
+              action="action_kprl_territory_performance"
+              sequence="56"/>
+
     <menuitem id="menu_kprl_kpi_store"
               groups="kprl_bonus.group_kprl_hr"
               name="Fetch Latest Employee"

@@ -20,6 +20,8 @@ class Territory(models.Model):
 
     payout_ids = fields.One2many('kprl.territory.payout', 'territory_id',
                                  string='Payouts')
+    performance_ids = fields.One2many('kprl.territory.performance', 'territory_id',
+                                      string='Quarterly Performance')
     latest_payout_id = fields.Many2one('kprl.territory.payout',
                                        compute='_compute_latest')
     latest_line_ids = fields.One2many(related='latest_payout_id.line_ids',
@@ -93,12 +95,23 @@ class Territory(models.Model):
         """DASHBOARD M for one engine/period: RSM's own target when Source is
         RSM, else the sum of the team's own targets."""
         self.ensure_one()
+        perf = self._performance_for(engine.period_id)
+        if perf:
+            # Regional report figure (Target) wins over the people roll-up.
+            return perf.target or 0.0
         lines = engine.kprl_employee_engine_line_ids.filtered(
             lambda l: l.territory_id == self and l.employee_id)
         if self.target_source == 'rsm':
             rsm = lines.filtered(lambda l: l.sales_role in ('rsm', 'rsm_asm'))[:1]
             return rsm.own_target if rsm else 0.0
         return sum(lines.mapped('own_target'))
+
+    def _performance_for(self, period):
+        """Regional Target/Sales/Cash row of this period, if entered."""
+        self.ensure_one()
+        if not period:
+            return self.env['kprl.territory.performance']
+        return self.performance_ids.filtered(lambda p: p.period_id == period)[:1]
 
     def action_view_payouts(self):
         self.ensure_one()
