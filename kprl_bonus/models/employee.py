@@ -180,12 +180,15 @@ class Employee(models.Model):
     def _compute_subpool_from_grade(self):
         Subpool = self.env['kprl.subpool']
         codes = {}
-        for code in ('OPM', 'SENMGT', 'OPSSUP', 'SALES'):
-            codes[code] = Subpool.search([('code', '=', code)], limit=1)
+        for sp in Subpool.search([]):
+            codes.setdefault(sp.pool_key(), sp)
+        for code in ('OPM', 'SENMGT', 'OPSSUP'):
+            codes.setdefault(code, Subpool)
         for rec in self:
             pool = rec.pool_type or 'OPM'
             if pool == 'SALES':
-                rec.subpool_id = codes['SALES'].id if codes['SALES'] else False
+                # Workbook has no Sales sub-pool (STAFF PAYOUT col W: OPM / SEN-MGT / OPS-SUP only).
+                rec.subpool_id = False
             elif pool == 'SUP':
                 if rec._is_senior_grade(rec.grade_id):
                     rec.subpool_id = codes['SENMGT'].id if codes['SENMGT'] else False
@@ -235,7 +238,7 @@ class Employee(models.Model):
         help='Ops, Sales, or both (GM-NSM dual leg).')
     subpool_id = fields.Many2one('kprl.subpool', string='Sub-Pool',
         compute='_compute_subpool_from_grade', store=True, readonly=True,
-        help='Derived: OPM-OPM, SUP-senior-SENMGT, SUP-other-OPSSUP, SALES-SALES.')
+        help='Derived: OPM-OPM, SUP-senior-SENMGT, SUP-other-OPSSUP, SALES-none.')
     employment_date = fields.Date(string='Employment Date',
         help='Synced automatically from the PMS API (employment_date, YYYY-MM-DD). Not entered by hand.')
     tenure_years = fields.Float(string='Tenure (Years)', compute='_compute_tenure',
@@ -298,7 +301,6 @@ class Employee(models.Model):
 
     # ── Grade-related (related from grade_id) ──
     subpool_name = fields.Char(related='subpool_id.name', string='Sub-Pool', store=True)
-    subpool_code = fields.Char(related='subpool_id.code', string='Sub-Pool Code', store=True)
     base_grade_points = fields.Float(related='grade_id.yp_points', string='Base Grade Points', store=True)
     skill_premium_pts = fields.Float(string='Skill Premium (pts)', digits=(5, 1), default=0.0,
         help='Manual per-employee skill points (sheet EM Skill). Adds to Base at the subpool rate; never capped.')

@@ -53,7 +53,7 @@ for p in lines.sorted(key=lambda x: (x.employee_id.staff_id or "~")):
     sid = (p.employee_id.staff_id or "?") if p.employee_id else "?"
     seen.add(sid)
     x = xl.get(sid)
-    scode = ((p.subpool_id.code or "?") if p.subpool_id else "?").replace("-", "")
+    scode = (p.subpool_id.pool_key() if p.subpool_id else "?")
     if not x:
         print("EXTRA %s sub=%s pts=%s gross=%s net=%s" % (
             sid, scode, p.total_points,
@@ -85,7 +85,7 @@ for dm in env["kprl.dept.kpi.multiplier"].search([("period_id", "=", period.id)]
     print("DEPT %s score=%s mult=%s pts=%s" % (dm.department_id.name, dm.kpi_score, dm.multiplier, pts))
 opm_rows = []
 for p in lines:
-    code = (p.subpool_id.code or "?") if p.subpool_id else "?"
+    code = p.subpool_id.pool_key() if p.subpool_id else "?"
     if code == "OPM":
         sid = (p.employee_id.staff_id or "?") if p.employee_id else "?"
         opm_rows.append((sid, p.total_points or 0.0))

@@ -277,7 +277,7 @@ class PayoutSimulator(models.TransientModel):
             eng = self.env["kprl.bonus.engine"].search(
                 [("period_id", "=", self.period_id.id)], limit=1, order="create_date desc")
             if eng and eng.computed_on:
-                code = (self.employee_id.subpool_id.code or "OPM") if self.employee_id.subpool_id else "OPM"
+                code = self.employee_id.subpool_id.pool_key() if self.employee_id.subpool_id else ("OPSSUP" if self.employee_id.pool_type == "SALES" else "OPM")
                 # Workbook STAFF PAYOUT I6/W6: any non-OPM, non-senior
                 # employee (incl. SALES pool) is valued on the OPS-SUP pool.
                 field = {"SENMGT": "senior_mgt_value_point",

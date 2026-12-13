@@ -15,7 +15,7 @@ payouts = env["kprl.bonus.payout"].search([("period_id", "=", period.id)])
 print("payout lines: %d" % len(payouts))
 subs = {}
 for p in payouts:
-    code = (p.subpool_id.code or "?") if p.subpool_id else "?"
+    code = p.subpool_id.pool_key() if p.subpool_id else "?"
     subs[code] = subs.get(code, 0.0) + (p.total_points or 0.0)
 print("points by subpool: %s (excel OPM=57 SEN=93 OPSSUP=17)" % subs)
 for p in payouts.sorted(key=lambda r: (r.employee_id.staff_id or "")):

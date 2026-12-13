@@ -579,9 +579,9 @@ class BonusEngine(models.Model):
             pools = {'OPM': self.opm_pool, 'SENMGT': self.senior_management_pool, 'OPSSUP': self.ops_sub_pool}
             totals = {}
             for pp in to_push:
-                code = (pp.subpool_id.code or 'OPM')
+                code = pp.subpool_id.pool_key() if pp.subpool_id else 'OPM'
                 # Workbook BONUS ENGINE B54: SALES-pool staff sit in OPS-SUP.
-                if code == 'SALES':
+                if not pp.subpool_id and pp.employee_id.pool_type == 'SALES':
                     code = 'OPSSUP'
                 # Workbook STAFF PAYOUT col H: total points = base pts + skill
                 # premium (clamped by grade skill max). Never fall back to the

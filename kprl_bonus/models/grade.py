@@ -71,7 +71,7 @@ class Grade(models.Model):
             if not vals:
                 continue
             old_yp = rec.yp_points or 0.0
-            sub = self.env['kprl.subpool'].search([('code', '=', vals['subpool'])], limit=1)
+            sub = self.env['kprl.subpool'].search([]).filtered(lambda s: s.pool_key() == vals['subpool'])[:1]
             rec.write({
                 'name': vals['name'],
                 'sequence': vals['seq'],

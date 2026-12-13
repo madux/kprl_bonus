@@ -6,7 +6,6 @@
         <field name="arch" type="xml">
             <tree>
                 <field name="name"/>
-                <field name="code"/>
                 <field name="pool_share_pct"/>
                 <field name="min_share_pct"/>
                 <field name="max_share_pct"/>
@@ -24,7 +23,6 @@
                     <group>
                         <group>
                             <field name="name"/>
-                            <field name="code"/>
                             <field name="is_active"/>
                         </group>
                         <group>

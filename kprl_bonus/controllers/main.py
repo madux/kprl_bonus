@@ -899,7 +899,7 @@ class KprlPages(KprlSimAccessMixin, http.Controller):
                 value_per_point = 0
                 base_eligible = 0
                 if engine:
-                    code = (emp.grade_id.subpool_id.code or 'OPM') if emp.grade_id and emp.grade_id.subpool_id else 'OPM'
+                    code = emp.subpool_id.pool_key() if emp.subpool_id else ('OPSSUP' if emp.pool_type == 'SALES' else 'OPM')
                     mapping = {'SENMGT': 'senior_mgt_value_point', 'OPM': 'opm_value_point', 'OPSSUP': 'ops_sup_value_point'}
                     field = mapping.get(code, 'opm_value_point')
                     value_per_point = getattr(engine, field) or 0
