@@ -13,19 +13,31 @@ from dataclasses import dataclass
 # Workbook reference defaults, used ONLY for validation/repair comparison
 # and as explicit fallbacks when a grade record is missing. Live values
 # always come from the kprl.grade row.
+def norm_grade_name(name):
+    """Workbook grade key: the Grade / Level name, case/dash/space-insensitive."""
+    import re
+    return re.sub(r'[^a-z0-9]+', ' ', (name or '').lower()).strip()
+
+
 REFERENCE_DEFAULTS = {
-    "SENMGT": {"base_points": 10.0, "skill_max": 2.0, "aip": True, "senior": True, "deferral": 0.15},
-    "TIER1": {"base_points": 8.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.15},
-    "TIER2": {"base_points": 7.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.10},
-    "TIER3": {"base_points": 6.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "LEAD1": {"base_points": 5.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "ALEAD": {"base_points": 4.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "MGR": {"base_points": 3.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "ASMGR": {"base_points": 2.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "SUP1": {"base_points": 2.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "SUP2": {"base_points": 1.5, "skill_max": 0.0, "aip": False, "senior": False},
-    "JUNIOR": {"base_points": 1.0, "skill_max": 0.0, "aip": False, "senior": False},
-    "HYGIENE": {"base_points": 0.5, "skill_max": 0.0, "aip": False, "senior": False},
+    "senior management": {"base_points": 10.0, "skill_max": 2.0, "aip": True, "senior": True, "deferral": 0.15},
+    "senior managers tier 1": {"base_points": 8.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.15},
+    "senior managers tier 2": {"base_points": 7.0, "skill_max": 1.0, "aip": True, "senior": True, "deferral": 0.10},
+    "senior managers tier 3": {"base_points": 6.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "team leads tier 1": {"base_points": 5.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "ast team leads": {"base_points": 4.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "manager": {"base_points": 3.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "asst manager": {"base_points": 2.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "1st level supervisor": {"base_points": 2.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "2nd level supervisor": {"base_points": 1.5, "skill_max": 0.0, "aip": False, "senior": False},
+    "junior staff": {"base_points": 1.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "hygiene staff": {"base_points": 0.5, "skill_max": 0.0, "aip": False, "senior": False},
+    "gm sales marketing": {"base_points": 0.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "national sales manager": {"base_points": 0.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "head technical team": {"base_points": 0.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "rsm": {"base_points": 0.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "rsm asm": {"base_points": 0.0, "skill_max": 0.0, "aip": False, "senior": False},
+    "asm": {"base_points": 0.0, "skill_max": 0.0, "aip": False, "senior": False},
 }
 
 SENIOR_DEFERRAL_RATE = 0.15  # workbook: Senior Mgmt / Tier 1 15%, Tier 2 10%
@@ -52,8 +64,8 @@ def from_grade_record(grade, warnings=None):
     warns = list(warnings or [])
     if grade is None or (hasattr(grade, "exists") and not grade.exists()):
         return None, warns + ["grade record is missing"]
-    code = (getattr(grade, "code", "") or "").strip().upper()
-    ref = REFERENCE_DEFAULTS.get(code, {})
+    code = (getattr(grade, "name", "") or "").strip()
+    ref = REFERENCE_DEFAULTS.get(norm_grade_name(code), {})
     base = getattr(grade, "yp_points", None)
     if base is None:
         base = ref.get("base_points", 0.0)

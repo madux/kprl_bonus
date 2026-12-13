@@ -92,8 +92,8 @@ def main():
     Grade = env["kprl.grade"]
     Dept = env["kprl.department"]
     grades = {}
-    for code in ("SENMGT", "TIER1", "TIER2", "TIER3", "LEAD1", "ALEAD", "ASMGR", "MGR", "SUP1", "SUP2", "JUNIOR", "HYGIENE"):
-        g = Grade.search([("code", "=", code)], limit=1)
+    for code in ("Senior Management", "Senior Managers - Tier 1", "Senior Managers - Tier 2", "Senior Managers - Tier 3", "Team Leads - Tier 1", "Ast. Team Leads", "Asst. Manager", "Manager", "1st Level Supervisor", "2nd Level Supervisor", "Junior Staff", "Hygiene Staff"):
+        g = Grade.search([("name", "=", code)], limit=1)
         if not g:
             note("skip", "grade " + code, "missing - seed data first")
         grades[code] = g
@@ -135,14 +135,10 @@ def main():
         if not t:
             t = Terr.search([("name", "=", code)], limit=1)
         terrs[code] = t
-    sales_grade = Grade.search([("code", "=", "SALES")], limit=1)
-    if not sales_grade and MODE == "apply":
-        sub = env["kprl.subpool"].search([("code", "=", "SALES")], limit=1)
-        sales_grade = Grade.create({"name": "Sales (Field Force)", "code": "SALES", "sequence": 200, "yp_points": 0.0, "skill_max": 0.0, "aip_eligible": False, "is_senior_mgmt_tier": False, "deferral_rate": 0.0, "subpool_id": sub.id if sub else False})
-        note("fill", "grade SALES", "created zero-point role grade")
-    elif not sales_grade:
-        note("fill", "grade SALES", "to create")
-    grades["SALES"] = sales_grade
+    # Sales-role grades are in the workbook grade list (REFERENCE TABLES J18:J23),
+    # seeded by data/grade_data.xml.
+    for code in ("GM SALES & MARKETING", "NATIONAL SALES MANAGER", "HEAD TECHNICAL TEAM", "RSM", "RSM+ASM", "ASM"):
+        grades[code] = Grade.search([("name", "=", code)], limit=1)
     Emp = env["kprl.employee"]
     emps = {}
     for e in data["employees"]:
@@ -160,7 +156,7 @@ def main():
         if existent and existent.grade_id:
             cur = existent.grade_id
             cur_id = cur.id if hasattr(cur, "id") else cur
-            cur_code = cur.code if hasattr(cur, "code") else cur
+            cur_code = cur.name if hasattr(cur, "name") else cur
             if want_grade and cur_id != want_grade:
                 note("skip", "grade " + e["staff_id"], "kept app grade %s vs excel %s" % (cur_code, e["grade_code"]))
         elif want_grade:

@@ -3,6 +3,7 @@ import logging
 _logger = logging.getLogger(__name__)
 
 from odoo import models, fields, api
+from .compensation.grade_policy import norm_grade_name
 
 
 class Grade(models.Model):
@@ -11,7 +12,6 @@ class Grade(models.Model):
     _order = 'sequence'
 
     name = fields.Char(string='Grade Name', required=True)
-    code = fields.Char(string='Grade Code', required=True)
     sequence = fields.Integer(string='Sequence', default=10)
     yp_points = fields.Float(string='Base Points (Base Premium)', digits=(5, 1),
                              help='Base grade points for bonus calculation')
@@ -34,7 +34,6 @@ class Grade(models.Model):
     appraisal_base_score = fields.Float(string='Appraisal Pass Mark (%)', default =65, help="each grade should have an appraisal park mark")
 
     _sql_constraints = [
-        ('code_unique', 'UNIQUE(code)', 'Grade code must be unique!'),
     ]
 
     @api.depends('yp_points')
@@ -42,27 +41,33 @@ class Grade(models.Model):
         for rec in self:
             rec.total_points = rec.yp_points or 0.0
 
-    # Workbook GradePtsTbl truth (REFERENCE TABLES cols A-E, by grade code).
+    # Workbook GradePtsTbl truth (REFERENCE TABLES cols A-E, by grade name).
     # The system owns these values; hand edits are repaired via action_reset_to_workbook.
     # Skill Max ships 0.0 until the col-C numbers arrive; never enforced.
     GRADE_DEFAULTS = {
-        'SENMGT': {'name': 'Senior Management', 'yp': 10.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 10, 'skill': 2.0, 'deferral': 15.0},
-        'TIER1': {'name': 'Senior Managers - Tier 1', 'yp': 8.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 20, 'skill': 1.0, 'deferral': 15.0},
-        'TIER2': {'name': 'Senior Managers - Tier 2', 'yp': 7.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 30, 'skill': 1.0, 'deferral': 10.0},
-        'TIER3': {'name': 'Senior Managers - Tier 3', 'yp': 6.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 40},
-        'LEAD1': {'name': 'Team Leads - Tier 1', 'yp': 5.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 50},
-        'ALEAD': {'name': 'Ast. Team Leads', 'yp': 4.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 60},
-        'ASMGR': {'name': 'Asst. Manager', 'yp': 2.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 70},
-        'MGR': {'name': 'Manager', 'yp': 3.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 80},
-        'SUP1': {'name': '1st Level Supervisor', 'yp': 2.0, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 90},
-        'SUP2': {'name': '2nd Level Supervisor', 'yp': 1.5, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 100},
-        'JUNIOR': {'name': 'Junior Staff', 'yp': 1.0, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 110},
-        'HYGIENE': {'name': 'Hygiene Staff', 'yp': 0.5, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 120},
+        'senior management': {'name': 'Senior Management', 'yp': 10.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 10, 'skill': 2.0, 'deferral': 15.0},
+        'senior managers tier 1': {'name': 'Senior Managers - Tier 1', 'yp': 8.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 20, 'skill': 1.0, 'deferral': 15.0},
+        'senior managers tier 2': {'name': 'Senior Managers - Tier 2', 'yp': 7.0, 'aip': True, 'subpool': 'SENMGT', 'senior': True, 'seq': 30, 'skill': 1.0, 'deferral': 10.0},
+        'senior managers tier 3': {'name': 'Senior Managers - Tier 3', 'yp': 6.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 40},
+        'team leads tier 1': {'name': 'Team Leads - Tier 1', 'yp': 5.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 50},
+        'ast team leads': {'name': 'Ast. Team Leads', 'yp': 4.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 60},
+        'asst manager': {'name': 'Asst. Manager', 'yp': 2.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 70},
+        'manager': {'name': 'Manager', 'yp': 3.0, 'aip': False, 'subpool': 'OPM', 'senior': False, 'seq': 80},
+        '1st level supervisor': {'name': '1st Level Supervisor', 'yp': 2.0, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 90},
+        '2nd level supervisor': {'name': '2nd Level Supervisor', 'yp': 1.5, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 100},
+        'junior staff': {'name': 'Junior Staff', 'yp': 1.0, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 110},
+        'hygiene staff': {'name': 'Hygiene Staff', 'yp': 0.5, 'aip': False, 'subpool': 'OPSSUP', 'senior': False, 'seq': 120},
+        'gm sales marketing': {'name': 'GM SALES & MARKETING', 'yp': 0.0, 'aip': False, 'subpool': 'SALES', 'senior': False, 'seq': 200},
+        'national sales manager': {'name': 'NATIONAL SALES MANAGER', 'yp': 0.0, 'aip': False, 'subpool': 'SALES', 'senior': False, 'seq': 210},
+        'head technical team': {'name': 'HEAD TECHNICAL TEAM', 'yp': 0.0, 'aip': False, 'subpool': 'SALES', 'senior': False, 'seq': 220},
+        'rsm': {'name': 'RSM', 'yp': 0.0, 'aip': False, 'subpool': 'SALES', 'senior': False, 'seq': 230},
+        'rsm asm': {'name': 'RSM+ASM', 'yp': 0.0, 'aip': False, 'subpool': 'SALES', 'senior': False, 'seq': 240},
+        'asm': {'name': 'ASM', 'yp': 0.0, 'aip': False, 'subpool': 'SALES', 'senior': False, 'seq': 250},
     }
 
     def action_reset_to_workbook(self):
         for rec in self:
-            vals = self.GRADE_DEFAULTS.get((rec.code or '').strip().upper())
+            vals = self.GRADE_DEFAULTS.get(norm_grade_name(rec.name))
             if not vals:
                 continue
             old_yp = rec.yp_points or 0.0
@@ -79,10 +84,10 @@ class Grade(models.Model):
             })
             try:
                 self.env['kprl.audit.trail'].sudo().create({
-                    'name': 'Grade reset: %s base %s -> %s' % (rec.code or '', old_yp, vals['yp']),
+                    'name': 'Grade reset: %s base %s -> %s' % (rec.name or '', old_yp, vals['yp']),
                     'detail': 'Workbook-defaults repair (GradePtsTbl truth).',
                     'category': 'system',
                 })
             except Exception as exc:
-                _logger.warning('Grade reset audit skipped for %s: %s', rec.code, exc)
+                _logger.warning('Grade reset audit skipped for %s: %s', rec.name, exc)
         return True

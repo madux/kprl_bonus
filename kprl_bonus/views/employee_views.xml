@@ -67,7 +67,6 @@
                     <field name="floor_check" invisible="1"/>
                     <field name="gmp_factor" invisible="1"/>
                     <field name="tenure_years" invisible="1"/>
-                    <field name="grade_code" invisible="1"/>
                     <field name="grade_name" invisible="1"/>
                     <field name="subpool_name" invisible="1"/>
                     <field name="base_grade_points" invisible="1"/>
@@ -171,7 +170,7 @@
                                     </div>
                                     <div class="o_emp_info_row">
                                         <span class="o_emp_info_label">Grade</span>
-                                        <span class="o_emp_info_value"><field name="grade_code"/> — <field name="grade_name"/></span>
+                                        <span class="o_emp_info_value"><field name="grade_name"/></span>
                                     </div>
                                     <div class="o_emp_info_row">
                                         <span class="o_emp_info_label">Grade (set)</span>
@@ -207,10 +206,6 @@
                                     <div><h2>Grade &amp; Compensation Parameters</h2></div>
                                 </div>
                                 <div class="o_emp_params">
-                                    <div class="o_emp_param_row">
-                                        <span class="o_emp_param_label">Grade Code</span>
-                                        <span class="o_emp_param_value"><field name="grade_code"/></span>
-                                    </div>
                                     <div class="o_emp_param_row">
                                         <span class="o_emp_param_label">Sub-Pool</span>
                                         <span class="o_emp_param_value"><field name="subpool_name"/></span>
@@ -357,7 +352,7 @@
                                             <field name="pool_type"/>
                                             <field name="track"/>
                                             <field name="subpool_id" readonly="1"/>
-                                            <field name="grade_code"/>
+                                            <field name="grade_name"/>
                                             <field name="subpool_name"/>
                                             <field name="base_grade_points"/>
                                             <field name="skill_premium_pts"/>

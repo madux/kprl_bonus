@@ -21,7 +21,7 @@ print("points by subpool: %s (excel OPM=57 SEN=93 OPSSUP=17)" % subs)
 for p in payouts.sorted(key=lambda r: (r.employee_id.staff_id or "")):
     emp = p.employee_id
     print("ROW %s grade=%s pts=%s appr=%s gross=%s net=%s" % (
-        emp.staff_id, (emp.grade_id.code or "?") if emp.grade_id else "?",
+        emp.staff_id, (emp.grade_id.name or "?") if emp.grade_id else "?",
         p.total_points, p.appraisal_score,
         round(p.gross_payable or 0.0, 2), round(p.net_payable or 0.0, 2)))
 eng = env["kprl.territory.engine"].search([("period_id", "=", period.id)])

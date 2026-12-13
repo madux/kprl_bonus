@@ -81,13 +81,13 @@ def preview_payout(employee, performance, policy, pool_ctx=None):
     # --- classification (grade record is authoritative) ---
     from types import SimpleNamespace
     g = SimpleNamespace(
-        code=grade.get("code", ""), name=grade.get("name", ""),
+        name=grade.get("name", ""),
         yp_points=grade.get("yp_points"), skill_max=grade.get("skill_max"),
         aip_eligible=grade.get("aip_eligible", False),
         is_senior_mgmt_tier=grade.get("is_senior_mgmt_tier", False),
         exists=lambda: True,
     )
-    has_grade = grade.get("code") or grade.get("name")
+    has_grade = grade.get("name")
     if not has_grade:
         _add_blocking(blocking, M.missing_reason("no_grade"))
         contract, gw = None, ["grade record is missing"]
@@ -206,7 +206,7 @@ def preview_payout(employee, performance, policy, pool_ctx=None):
     employee_out = {
         "id": emp.get("id"), "name": emp.get("name"),
         "staff_id": emp.get("staff_id"),
-        "grade": grade.get("name"), "grade_code": grade.get("code"),
+        "grade": grade.get("name"),
         "department": (emp.get("department") or {}).get("name") if isinstance(emp.get("department"), dict) else emp.get("department"),
         "pool_type": emp.get("pool_type"), "track": emp.get("track"),
         "sales_role": emp.get("sales_role"),

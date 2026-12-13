@@ -202,7 +202,6 @@ class KprlApi(KprlSimAccessMixin, http.Controller):
             data['department_name'] = dept.name
         if data.get('grade_id'):
             grade = request.env['kprl.grade'].browse(data['grade_id'][0])
-            data['grade_code'] = grade.code
             data['grade_name'] = grade.name
             data['token_rate'] = grade.token_rate
             data['total_points'] = grade.total_points
@@ -570,7 +569,7 @@ class KprlApi(KprlSimAccessMixin, http.Controller):
             'staff_id': emp.staff_id,
             'department': emp.department_id.name if emp.department_id else '—',
             'grade': emp.grade_id.name if emp.grade_id else '—',
-            'grade_code': emp.grade_id.code if emp.grade_id else '—',
+            'grade_name': emp.grade_id.name if emp.grade_id else '—',
             'job_title': emp.job_title or '—',
             'is_sales': emp.is_sales,
             'sales_role': emp.sales_role or '—',

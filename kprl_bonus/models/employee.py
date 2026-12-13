@@ -153,7 +153,8 @@ class Employee(models.Model):
                 raise ValidationError(
                     'Staff ID %s is already used by %s.' % (rec.staff_id, dup.name))
 
-    SENIOR_GRADE_CODES = ('SENMGT', 'TIER1', 'TIER2')
+    SENIOR_GRADE_NAMES = ('senior management', 'senior managers tier 1',
+                          'senior managers tier 2')
 
     @api.constrains('grade_id', 'status')
     def _check_grade_required_on_active(self):
@@ -172,9 +173,10 @@ class Employee(models.Model):
             return False
         if grade.is_senior_mgmt_tier:
             return True
-        return (grade.code or '') in self.SENIOR_GRADE_CODES
+        from .compensation.grade_policy import norm_grade_name
+        return norm_grade_name(grade.name) in self.SENIOR_GRADE_NAMES
 
-    @api.depends('pool_type', 'grade_id', 'grade_id.code', 'grade_id.is_senior_mgmt_tier')
+    @api.depends('pool_type', 'grade_id', 'grade_id.name', 'grade_id.is_senior_mgmt_tier')
     def _compute_subpool_from_grade(self):
         Subpool = self.env['kprl.subpool']
         codes = {}
@@ -295,7 +297,6 @@ class Employee(models.Model):
     initials = fields.Char(string='Initials', compute='_compute_initials', store=True)
 
     # ── Grade-related (related from grade_id) ──
-    grade_code = fields.Char(related='grade_id.code', string='Grade Code', store=True)
     subpool_name = fields.Char(related='subpool_id.name', string='Sub-Pool', store=True)
     subpool_code = fields.Char(related='subpool_id.code', string='Sub-Pool Code', store=True)
     base_grade_points = fields.Float(related='grade_id.yp_points', string='Base Grade Points', store=True)

@@ -111,7 +111,6 @@ class PayoutSimulator(models.TransientModel):
             "name": emp.name,
             "staff_id": emp.staff_id,
             "grade": {
-                "code": grade.code if grade else None,
                 "name": grade.name if grade else None,
                 "yp_points": grade.yp_points if grade else None,
                 "skill_max": grade.skill_max if grade else None,

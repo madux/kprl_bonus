@@ -21,7 +21,6 @@ class BonusPayoutReport(models.Model):
                                          related='employee_id.department_id', store=True)
     grade_id = fields.Many2one('kprl.grade', string='Grade / Role',
                                related='employee_id.grade_id', store=True)
-    grade_code = fields.Char(string='Grade Code', related='grade_id.code', store=True)
 
     # --- Compensation Track ---
     comp_track = fields.Selection([

@@ -260,16 +260,15 @@ class KpiStore(models.Model):
 
     @api.model
     def _resolve_grade(self, code, name):
-        """Match PMS grade to kprl.grade: code first (exact, upper), then
-        name (case-insensitive). Returns record or False (caller raises)."""
-        Grade = self.env['kprl.grade']
-        if code and str(code).strip():
-            grade = Grade.search([('code', '=', str(code).strip().upper())], limit=1)
-            if grade:
-                return grade
-        if name and str(name).strip():
-            grade = Grade.search([('name', '=ilike', str(name).strip())], limit=1)
-            if grade:
+        """Match a PMS grade to kprl.grade by the workbook Grade / Level name
+        (case, dash and spacing insensitive). `code` is only an alias for the
+        name some PMS payloads send. Returns record or False."""
+        from .compensation.grade_policy import norm_grade_name
+        wanted = [norm_grade_name(x) for x in (name, code) if x and str(x).strip()]
+        if not wanted:
+            return False
+        for grade in self.env['kprl.grade'].search([]):
+            if norm_grade_name(grade.name) in wanted:
                 return grade
         return False
 

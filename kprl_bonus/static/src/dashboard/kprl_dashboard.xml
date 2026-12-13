@@ -280,7 +280,7 @@
                                     <div class="kprl-owl-ss-meta">
                                         <span t-esc="state.employeePayout.job_title"/>
                                         <span class="kprl-owl-ss-sep">|</span>
-                                        <span t-esc="state.employeePayout.grade_code"/>
+                                        <span t-esc="state.employeePayout.grade_name"/>
                                         <span class="kprl-owl-ss-sep">|</span>
                                         <span t-esc="state.employeePayout.department"/>
                                     </div>

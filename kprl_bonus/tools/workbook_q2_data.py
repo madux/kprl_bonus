@@ -28,20 +28,20 @@ WORKBOOK_DEFAULT = str(
     / "KPRL_Bonus_Calculator_v31_working1.xlsx")
 
 GRADE_MAP = {
-    "Senior Management": "SENMGT",
-    "Senior Managers - Tier 1": "TIER1",
-    "Senior Managers - Tier 2": "TIER2",
-    "Senior Managers - Tier 3": "TIER3",
-    "Team Leads - Tier 1": "LEAD1",
-    "Ast. Team Leads": "ALEAD",
-    "Asst. Manager": "ASMGR",
-    "Manager": "MGR",
-    "1st Level Supervisor": "SUP1",
-    "2nd Level Supervisor": "SUP2",
-    "Junior Staff": "JUNIOR",
-    "Hygiene Staff": "HYGIENE",
-    "ASM": "SALES",
-    "RSM+ASM": "SALES",
+    "Senior Management": "Senior Management",
+    "Senior Managers - Tier 1": "Senior Managers - Tier 1",
+    "Senior Managers - Tier 2": "Senior Managers - Tier 2",
+    "Senior Managers - Tier 3": "Senior Managers - Tier 3",
+    "Team Leads - Tier 1": "Team Leads - Tier 1",
+    "Ast. Team Leads": "Ast. Team Leads",
+    "Asst. Manager": "Asst. Manager",
+    "Manager": "Manager",
+    "1st Level Supervisor": "1st Level Supervisor",
+    "2nd Level Supervisor": "2nd Level Supervisor",
+    "Junior Staff": "Junior Staff",
+    "Hygiene Staff": "Hygiene Staff",
+    "ASM": "ASM",
+    "RSM+ASM": "RSM+ASM",
 }
 
 DEPT_MAP = {
