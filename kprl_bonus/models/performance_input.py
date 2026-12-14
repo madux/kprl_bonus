@@ -158,9 +158,18 @@ class PerformanceInput(models.Model):
         team_terr = self.env.context.get('team_territory_id')
         recs = super().create(vals_list)
         if team_terr:
+            # Added from a region's Team Sheet: the person joins that region.
             for rec in recs:
-                if not rec.employee_id.territory_id:
-                    rec.employee_id.sudo().territory_id = team_terr
+                emp = rec.employee_id.sudo()
+                vals = {}
+                if emp.territory_id.id != team_terr:
+                    vals['territory_id'] = team_terr
+                if not emp.is_sales:
+                    vals['is_sales'] = True
+                if not emp.sales_role or emp.sales_role == 'none':
+                    vals['sales_role'] = 'asm'
+                if vals:
+                    emp.write(vals)
         recs._refresh_dept_kpi()
         recs._auto_refresh_sales()
         return recs

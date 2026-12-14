@@ -226,8 +226,7 @@
         <field name="arch" type="xml">
             <tree editable="bottom" default_order="period_end desc, sales_role">
                 <field name="period_id"/>
-                <field name="employee_id"
-                       domain="['|', ('territory_id', '=', context.get('team_territory_id')), ('territory_id', '=', False), ('is_sales', '=', True)]"/>
+                <field name="employee_id" options="{'no_create': True}"/>
                 <field name="sales_role" readonly="1"/>
                 <field name="own_target" sum="Target"/>
                 <field name="own_sales" sum="Sales"/>
