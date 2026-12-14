@@ -8,7 +8,7 @@ from . import employee
 from . import role_parameter
 from . import product
 from . import territory
-from . import territory_performance
+from . import territory_member_wizard
 from . import rsm
 from . import bonus_parameter
 from . import bonus_engine

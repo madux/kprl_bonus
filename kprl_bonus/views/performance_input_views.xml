@@ -14,13 +14,33 @@
                 <field name="period_id"/>
                 <field name="employee_id"/>
                 <field name="department_id"/>
+                <field name="territory_id" optional="show"/>
+                <field name="sales_role" optional="hide"/>
                 <field name="appraisal_score"/>
-                <field name="potential_assessment_score"/>
-                <field name="current_assessment_score"/>
                 <field name="team_pct"/>
-                <field name="own_target" widget="monetary"/>
-                <field name="own_sales" widget="monetary"/>
-                <field name="prod_pct"/>
+                <field name="own_target" widget="monetary" optional="show"/>
+                <field name="own_sales" widget="monetary" optional="show"/>
+                <field name="own_retrievals" widget="monetary" optional="show"/>
+                <field name="prod_know" optional="show"/>
+                <field name="call_rep" optional="show"/>
+                <field name="coverage" optional="show"/>
+                <field name="new_cust" optional="show"/>
+                <field name="potential_assessment_score" optional="hide"/>
+                <field name="current_assessment_score" optional="hide"/>
+                <!-- extra columns: HR / Finance / Admin switch them on from the column picker -->
+                <field name="retain_score" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="own_revenue" optional="hide" widget="monetary" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="prod_pct" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="call_pct" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="present_pct" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="product_knowledge_score" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="call_report_compliance" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="customer_coverage_rate" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="new_customer_acquisition" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="kpi_mult_floor" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="kpi_mult_range" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="pk_norm" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
+                <field name="note" optional="hide" groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin"/>
             </tree>
         </field>
     </record>
@@ -50,60 +70,84 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
-                    <group>
+                    <group string="Who">
                         <group>
                             <field name="period_id"/>
                             <field name="employee_id"/>
                             <field name="department_id"/>
                         </group>
-                        <group string="Scores">
-                            <field name="appraisal_score"/>
-                            <field name="retain_score"/>
-                            <field name="potential_assessment_score"/>
-                            <field name="current_assessment_score"/>
-                            <field name="team_pct"/>
+                        <group>
+                            <field name="territory_id"/>
+                            <field name="sales_role"/>
                         </group>
                     </group>
-                    <group string="Sales Performance">
+                    <group string="Scores - fed by Fetch Latest Employee > Push to Performance (PMS)">
+                        <group>
+                            <field name="appraisal_score"/>
+                            <field name="team_pct"/>
+                        </group>
+                        <group>
+                            <field name="potential_assessment_score"/>
+                            <field name="current_assessment_score"/>
+                        </group>
+                    </group>
+                    <group string="Sales - typed in the Regional Team Sheet (not from PMS)"
+                           invisible="not sales_role or sales_role == 'none'">
                         <group>
                             <field name="own_target" widget="monetary"/>
                             <field name="own_sales" widget="monetary"/>
                             <field name="own_retrievals" widget="monetary"/>
-                            <field name="own_revenue" widget="monetary"/>
                         </group>
                         <group>
-                            <field name="prod_pct"/>
-                            <field name="call_pct"/>
-                            <field name="present_pct"/>
-                            <field name="team_pct"/>
+                            <field name="sales_pct" widget="progressbar"/>
+                            <field name="retrieval_pct" widget="progressbar"/>
                         </group>
                     </group>
-                    <group string="Settings">
+                    <group string="Sales KPI scores (0-1)"
+                           invisible="not sales_role or sales_role == 'none'">
                         <group>
                             <field name="prod_know"/>
-                            <field name="kpi_mult_floor"/>
-                            <field name="kpi_mult_range"/>
                             <field name="call_rep"/>
                         </group>
                         <group>
                             <field name="coverage"/>
                             <field name="new_cust"/>
-                            <field name="pk_norm"/>
                         </group>
                     </group>
-                    <group string="Sales KPI">
-                        <group>
-                            <field name="product_knowledge_score"/>
-                            <field name="call_report_compliance"/>
-                            <field name="customer_coverage_rate"/>
-                            <field name="new_customer_acquisition"/>
-                        </group>
-                        <group>
-                            <field name="territory_sales"/>
-                            <field name="territory_retrievals"/>
-                            <field name="territory_target"/>
-                        </group>
-                    </group>
+                    <notebook groups="kprl_bonus.group_kprl_hr,kprl_bonus.group_kprl_finance,kprl_bonus.group_kprl_admin">
+                        <page string="Advanced / legacy (not in the workbook)">
+                            <div class="alert alert-info" role="alert">
+                                Kept so nothing breaks. The workbook has one value for all in the
+                                Control Panel (KPI floor/range, normalisation, caps, lead premium,
+                                accelerator) and derives region totals from the people.
+                            </div>
+                            <group>
+                                <group string="Duplicate KPI set">
+                                    <field name="product_knowledge_score"/>
+                                    <field name="call_report_compliance"/>
+                                    <field name="customer_coverage_rate"/>
+                                    <field name="new_customer_acquisition"/>
+                                </group>
+                                <group string="Control Panel owned">
+                                    <field name="kpi_mult_floor"/>
+                                    <field name="kpi_mult_range"/>
+                                    <field name="pk_norm"/>
+                                </group>
+                                <group string="Region roll-ups (derived)">
+                                    <field name="territory_sales" readonly="1"/>
+                                    <field name="territory_retrievals" readonly="1"/>
+                                    <field name="territory_target" readonly="1"/>
+                                </group>
+                                <group string="Other">
+                                    <field name="retain_score"/>
+                                    <field name="own_revenue" widget="monetary"/>
+                                    <field name="prod_pct"/>
+                                    <field name="call_pct"/>
+                                    <field name="present_pct"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
                     <group>
                         <field name="note"/>
                     </group>
@@ -120,9 +164,22 @@
                 <field name="employee_id"/>
                 <field name="period_id"/>
                 <field name="department_id"/>
+                <field name="territory_id"/>
+                <filter name="f_active_period" string="Active period"
+                        domain="[('period_id.state', '=', 'active')]"/>
+                <filter name="f_closed_period" string="Closed periods"
+                        domain="[('period_id.state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="f_sales" string="Sales staff"
+                        domain="[('sales_role', 'not in', (False, 'none'))]"/>
+                <filter name="f_ops" string="Ops staff"
+                        domain="[('sales_role', 'in', (False, 'none'))]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_period" string="Period" context="{'group_by': 'period_id'}"/>
+                    <filter name="group_region" string="Region" context="{'group_by': 'territory_id'}"/>
+                    <filter name="group_dept" string="Department" context="{'group_by': 'department_id'}"/>
+                </group>
             </search>
         </field>
     </record>
-
-    
 </odoo>

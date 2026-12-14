@@ -13,6 +13,14 @@ class PerformanceInput(models.Model):
     department_id = fields.Many2one(related='employee_id.department_id',
                                     string='Department', store=True)
     period_end = fields.Date(related='period_id.date_end', store=True, index=True)
+    territory_id = fields.Many2one(related='employee_id.territory_id',
+                                   string='Region', store=True, index=True)
+    sales_role = fields.Selection(related='employee_id.sales_role',
+                                  string='Sales Role', store=True)
+    sales_pct = fields.Float(string='Sales %', digits=(5, 2),
+                             compute='_compute_sales_pcts')
+    retrieval_pct = fields.Float(string='Retrieval %', digits=(5, 2),
+                                 compute='_compute_sales_pcts')
 
     appraisal_score = fields.Float(string='Appraisal Score', digits=(5, 2))
     retain_score = fields.Float(string='Retain Score', digits=(5, 2))
@@ -34,7 +42,8 @@ class PerformanceInput(models.Model):
         )
     kpi_mult_floor = fields.Float(
                 string='Multi Floor',
-                default=0.80
+                default=0.80,
+                help='Owned by the Control Panel (one value for all). Legacy per-person copy.'
             )
     kpi_mult_range = fields.Float(
                 string='Multi Range', 
@@ -74,7 +83,7 @@ class PerformanceInput(models.Model):
     
     # Territory data for RSM calculations
     territory_sales = fields.Float(string='Territory Sales', digits='Product Price',
-                                   help='Total territory sales for RSM calculations')
+                                   help='Derived from the region team (workbook SUMIF). Legacy; not typed.')
     territory_retrievals = fields.Float(string='Territory Retrievals', digits='Product Price',
                                         help='Total territory retrievals for RSM calculations')
     territory_target = fields.Float(string='Territory Target', digits='Product Price',
@@ -117,16 +126,51 @@ class PerformanceInput(models.Model):
             self.env['kprl.dept.kpi.multiplier'].refresh_from_staff(
                 recs.mapped('period_id'), recs.mapped('department_id'))
 
+    @api.depends('own_target', 'own_sales', 'own_retrievals')
+    def _compute_sales_pcts(self):
+        for rec in self:
+            rec.sales_pct = (rec.own_sales / rec.own_target * 100.0) if rec.own_target else 0.0
+            rec.retrieval_pct = (rec.own_retrievals / rec.own_sales * 100.0) if rec.own_sales else 0.0
+
+    _SALES_FIELDS = {'own_target', 'own_sales', 'own_retrievals', 'prod_know',
+                     'call_rep', 'coverage', 'new_cust', 'employee_id', 'period_id'}
+
+    def _auto_refresh_sales(self):
+        """Automatic payout: push the new inputs into the period's sales engine
+        lines and Territory Payouts (regions with auto-calculate on)."""
+        recs = self.filtered(lambda p: p.employee_id.sales_role in ('rsm', 'rsm_asm', 'asm')
+                             and p.employee_id.territory_id.auto_compute)
+        if not recs:
+            return
+        Engine = self.env['kprl.territory.engine'].sudo()
+        for period in recs.mapped('period_id'):
+            engine = Engine.search([('period_id', '=', period.id)], limit=1)
+            if not engine:
+                continue
+            emps = recs.filtered(lambda p: p.period_id == period).mapped('employee_id')
+            lines = engine.kprl_employee_engine_line_ids.filtered(
+                lambda l: l.employee_id in emps)
+            lines.with_context(kprl_auto_refresh=True).action_refresh_inputs()
+            engine.with_context(kprl_auto_refresh=True).action_refresh_territory_payouts()
+
     @api.model_create_multi
     def create(self, vals_list):
+        team_terr = self.env.context.get('team_territory_id')
         recs = super().create(vals_list)
+        if team_terr:
+            for rec in recs:
+                if not rec.employee_id.territory_id:
+                    rec.employee_id.sudo().territory_id = team_terr
         recs._refresh_dept_kpi()
+        recs._auto_refresh_sales()
         return recs
 
     def write(self, vals):
         res = super().write(vals)
         if {'appraisal_score', 'employee_id', 'period_id'} & set(vals):
             self._refresh_dept_kpi()
+        if self._SALES_FIELDS & set(vals):
+            self._auto_refresh_sales()
         return res
 
     _sql_constraints = [

@@ -1,4 +1,7 @@
+from markupsafe import Markup, escape
+
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 
 class TerritoryPayout(models.Model):
@@ -25,10 +28,15 @@ class TerritoryPayout(models.Model):
         [('rsm', 'RSM'), ('team', 'Team')], string='Source', readonly=True)
     effective_target = fields.Float(string='Effective Target',
                                     digits='Product Price', readonly=True)
+    # Typed only for a walk-in / OFFICE region (no sales staff); every other
+    # region's figures are written by the automatic calculation.
     territory_sales = fields.Float(string='Territory Sales',
-                                   digits='Product Price', readonly=True)
+                                   digits='Product Price')
     territory_retrival = fields.Float(string='Territory Retrieval',
-                                      digits='Product Price', readonly=True)
+                                      digits='Product Price')
+    is_walkin = fields.Boolean(related='territory_id.is_walkin')
+    auto_compute = fields.Boolean(related='territory_id.auto_compute',
+                                  string='Auto-calculate')
     achievement_pct = fields.Float(string='Achievement (%)', digits=(5, 2),
                                    readonly=True)
     rsm_payout = fields.Float(string='RSM Payout', digits='Product Price',
@@ -54,6 +62,149 @@ class TerritoryPayout(models.Model):
          'A territory can only have one payout per period!'),
     ]
 
+    # ── Team sheet (derived live from the people's Performance Inputs) ──
+    sheet_target = fields.Float(string='Region Target', digits='Product Price',
+                                compute='_compute_sheet')
+    sheet_sales = fields.Float(string='Sales', digits='Product Price',
+                               compute='_compute_sheet')
+    sheet_variance = fields.Float(string='Sales Variance (Shortfall)',
+                                  digits='Product Price', compute='_compute_sheet')
+    sheet_cash = fields.Float(string='Cash Collection', digits='Product Price',
+                              compute='_compute_sheet')
+    sheet_outstanding = fields.Float(string='Outstanding Receivables',
+                                     digits='Product Price', compute='_compute_sheet')
+    sheet_sales_pct = fields.Float(string='Sales % Achieved', digits=(5, 2),
+                                   compute='_compute_sheet')
+    sheet_retr_pct = fields.Float(string='Retrievals % Achieved', digits=(5, 2),
+                                  compute='_compute_sheet')
+    sheet_warning = fields.Char(string='Attention', compute='_compute_sheet')
+    team_html = fields.Html(string='Team', compute='_compute_sheet', sanitize=False)
+
+    @staticmethod
+    def _n(v):
+        return '{:,.0f}'.format(v or 0.0)
+
+    @api.depends('territory_id', 'period_id', 'territory_sales', 'territory_retrival',
+                 'engine_id', 'state', 'commission_payable', 'gate_status')
+    def _compute_sheet(self):
+        for rec in self:
+            terr, period = rec.territory_id, rec.period_id
+            if terr.is_walkin:
+                target, sales, cash = 0.0, rec.territory_sales, rec.territory_retrival
+                rows, warnings = [], []
+            else:
+                fig = terr._sheet_figures(period)
+                target, sales, cash = fig['target'], fig['sales'], fig['cash']
+                rows, warnings = fig['rows'], fig['warnings']
+            rec.sheet_target = target
+            rec.sheet_sales = sales
+            rec.sheet_variance = target - sales
+            rec.sheet_cash = cash
+            rec.sheet_outstanding = sales - cash
+            rec.sheet_sales_pct = (sales / target * 100.0) if target else 0.0
+            rec.sheet_retr_pct = (cash / sales * 100.0) if sales else 0.0
+            rec.sheet_warning = '; '.join(warnings)
+            rec.team_html = rec._render_team(rows, warnings)
+
+    def _gate_badge(self, gate):
+        if gate is None:
+            return Markup('<span class="kt-badge kt-none">NOT CALCULATED</span>')
+        if gate >= 1.0:
+            return Markup('<span class="kt-badge kt-ok">UNLOCKED</span>')
+        if gate > 0:
+            return Markup('<span class="kt-badge kt-mid">RAMPING %s%%</span>') % round(gate * 100)
+        return Markup('<span class="kt-badge kt-bad">LOCKED</span>')
+
+    def _render_team(self, rows, warnings):
+        n = self._n
+        out = Markup('<div class="kt-team">')
+        for w in warnings:
+            out += Markup('<div class="kt-warn">%s</div>') % w
+        rsm = [r for r in rows if r['role'] in ('rsm', 'rsm_asm')]
+        asm = [r for r in rows if r['role'] == 'asm']
+        for r in rsm:
+            label = 'RSM + ASM' if r['role'] == 'rsm_asm' else 'RSM'
+            comm = '' if r['commission'] is None else n(r['commission'])
+            out += Markup(
+                '<div class="kt-rsm"><div class="kt-head"><span class="kt-name">%s</span>'
+                '<span class="kt-role">%s</span>%s</div>'
+                '<div class="kt-stats"><div><b>%s</b><i>Target</i></div>'
+                '<div><b>%s</b><i>Sales</i></div><div><b>%s</b><i>Cash</i></div>'
+                '<div><b>%s%%</b><i>Sales %%</i></div><div><b>%s%%</b><i>Retr %%</i></div>'
+                '<div><b>%s</b><i>Commission</i></div></div></div>') % (
+                escape(r['emp'].name or ''), label, self._gate_badge(r['gate']),
+                n(r['target']), n(r['sales']), n(r['cash']),
+                round(r['sales_pct'], 1), round(r['retr_pct'], 1), comm or '-')
+        if asm:
+            out += Markup('<div class="kt-asm-wrap"><table class="kt-asm"><thead><tr><th>ASM</th><th>Target</th>'
+                          '<th>Sales</th><th>Cash</th><th>Sales %</th><th>Retr %</th>'
+                          '<th>Gate</th><th>Commission</th></tr></thead><tbody>')
+            for r in asm:
+                comm = '-' if r['commission'] is None else n(r['commission'])
+                pct = min(max(r['sales_pct'], 0.0), 100.0)
+                out += Markup(
+                    '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td>'
+                    '<td><div class="kt-bar"><span style="width:%s%%"></span></div>%s%%</td>'
+                    '<td>%s%%</td><td>%s</td><td>%s</td></tr>') % (
+                    escape(r['emp'].name or ''), n(r['target']), n(r['sales']),
+                    n(r['cash']), round(pct), round(r['sales_pct'], 1),
+                    round(r['retr_pct'], 1), self._gate_badge(r['gate']), comm)
+            out += Markup('</tbody></table></div>')
+        if not rows:
+            out += Markup('<div class="kt-empty">No sales staff in this region for the '
+                          'quarter. Set the region on the employee, then Prepare Quarter.</div>')
+        return out + Markup('</div>')
+
+    # ── manual calculation + team sheet buttons ────────────────
+    def action_recalculate(self):
+        """Manual calculation (works even when auto-calculate is off)."""
+        Engine = self.env['kprl.territory.engine'].sudo()
+        done = 0
+        for rec in self:
+            if rec.state in ('approved', 'paid'):
+                continue
+            if rec.is_walkin:
+                continue
+            engine = Engine.search([('period_id', '=', rec.period_id.id)], limit=1)
+            if not engine:
+                raise UserError('There is no Sales Engine for %s yet. Create it '
+                                'under Sales Engine (by Territory) first.'
+                                % rec.period_id.display_name)
+            engine = engine.with_context(force_refresh=True)
+            lines = engine.kprl_employee_engine_line_ids.filtered(
+                lambda l: l.territory_id == rec.territory_id)
+            emps = rec.territory_id._team_rows(rec.period_id)
+            missing = [r['emp'] for r in emps]
+            have = lines.mapped('employee_id')
+            for emp in [e for e in missing if e not in have]:
+                self.env['kprl.territory.engine.lines'].sudo().with_context(
+                    kprl_skip_payout_refresh=True).create(
+                    {'territory_engine_id': engine.id, 'employee_id': emp.id})
+            engine.kprl_employee_engine_line_ids.filtered(
+                lambda l: l.territory_id == rec.territory_id).action_refresh_inputs()
+            self.sudo()._refresh_for(engine, rec.territory_id)
+            done += 1
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'title': 'Recalculated', 'type': 'success',
+                       'message': '%s region payout(s) recalculated.' % done,
+                       'sticky': False},
+        }
+
+    def action_open_team_sheet(self):
+        self.ensure_one()
+        return self.territory_id.with_context(
+            team_period_id=self.period_id.id).action_open_team_sheet()
+
+    def action_prepare_quarter(self):
+        self.ensure_one()
+        return self.territory_id.with_context(
+            team_period_id=self.period_id.id).action_prepare_quarter()
+
+    def action_add_member(self):
+        self.ensure_one()
+        return self.territory_id.action_add_member()
+
     # ── workflow (the only manual step) ────────────────────────
     def action_approve(self):
         self.filtered(lambda p: p.state in ('draft', 'computed')).write(
@@ -71,6 +222,11 @@ class TerritoryPayout(models.Model):
         """Upsert the payout row of (territory, engine period) from the engine
         lines. Mirrors DASHBOARD H18:N22 and the SALES ENGINE payout column."""
         self = self.sudo()
+        if territory.is_walkin:
+            return False
+        if (self.env.context.get('kprl_auto_refresh') and not territory.auto_compute
+                and not self.env.context.get('force_refresh')):
+            return False
         lines = engine.kprl_employee_engine_line_ids.filtered(
             lambda l: l.territory_id == territory and l.employee_id)
         if not lines:
@@ -84,12 +240,6 @@ class TerritoryPayout(models.Model):
         effective = rsm_target if source == 'rsm' else team_target
         sales = sum(lines.mapped('own_sales'))
         retr = sum(lines.mapped('own_retrival'))
-        perf = territory._performance_for(engine.period_id)
-        if perf:
-            # Regional report figures (Target / Sales / Cash Collection) win.
-            effective = perf.target or 0.0
-            sales = perf.sales or 0.0
-            retr = perf.cash_collection or 0.0
         attain = (sales / effective * 100.0) if effective else 0.0
         rsm_pay = sum(rsm_lines.mapped('sales_payout'))
         asm_pay = sum(asm_lines.mapped('sales_payout'))

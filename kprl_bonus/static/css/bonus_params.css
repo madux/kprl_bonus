@@ -829,3 +829,35 @@
   padding-top: 10px;
   font-size: 0.9rem;
 }
+
+
+/* ---- Regional Teams (RSM + ASMs per region and quarter) - responsive ---- */
+.o_kprl_team_kanban.o_kanban_renderer,.o_kprl_team_kanban .o_kanban_renderer{display:flex !important;flex-flow:row wrap !important;gap:16px;padding:12px 16px;align-items:flex-start}
+.o_kprl_team_kanban .o_kanban_record{flex:1 1 400px !important;width:auto !important;min-width:min(100%,360px) !important;max-width:680px !important;margin:0 !important;padding:0 !important;background:transparent;border:0;box-sizing:border-box}
+.o_kprl_team_kanban .o_kanban_ghost{display:none !important}
+.o_kprl_team_kanban .kt-card{width:100%;box-sizing:border-box;background:#fff;border:1px solid #e3e6eb;border-radius:12px;box-shadow:0 2px 6px rgba(20,30,60,.06);padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.kt-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:10px;border-bottom:1px solid #eef0f3}
+.kt-region{font-size:1.1rem;display:block}.kt-period{display:block;margin-top:2px;color:#6c757d;font-size:.8rem}
+.kt-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.kt-totals div,.kt-stats div{background:#f6f7f9;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kt-totals b,.kt-stats b{font-size:.88rem;overflow-wrap:anywhere}.kt-totals i,.kt-stats i{font-size:.65rem;color:#6c757d;font-style:normal;text-transform:uppercase;letter-spacing:.03em}
+.kt-team{display:flex;flex-direction:column;gap:10px;min-width:0;width:100%}
+.kt-rsm{border:1px solid #cfd8ea;border-left:5px solid #3a5bd9;background:#f4f7ff;border-radius:10px;padding:10px 12px}
+.kt-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.kt-name{font-weight:700}.kt-role{font-size:.68rem;background:#3a5bd9;color:#fff;border-radius:10px;padding:2px 9px}
+.kt-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.kt-rsm .kt-stats div{background:#fff}
+.kt-asm-wrap{max-height:240px;overflow:auto;border:1px solid #eef0f3;border-radius:8px}
+.kt-asm{width:100%;font-size:.78rem;border-collapse:separate;border-spacing:0}
+.kt-asm th{position:sticky;top:0;background:#fafbfc;color:#6c757d;font-weight:600;border-bottom:1px solid #e3e6eb;padding:6px 8px;text-align:left;white-space:nowrap}
+.kt-asm td{padding:7px 8px;border-bottom:1px solid #f0f1f4;vertical-align:middle}
+.kt-asm tbody tr:last-child td{border-bottom:0}.kt-asm tbody tr:hover{background:#fafbfc}
+.kt-bar{height:5px;background:#e9ecef;border-radius:3px;overflow:hidden;margin-bottom:3px;min-width:50px}.kt-bar span{display:block;height:100%;background:#3a5bd9}
+.kt-badge{display:inline-block;font-size:.62rem;border-radius:10px;padding:2px 7px;font-weight:600;white-space:nowrap}
+.kt-ok{background:#d1f2dc;color:#146c2e}.kt-mid{background:#fff0c9;color:#8a6100}.kt-bad{background:#fadbd8;color:#a0261b}.kt-none{background:#e9ecef;color:#6c757d}
+.kt-warn{background:#fff3cd;border:1px solid #ffe08a;color:#7a5b00;border-radius:8px;padding:6px 10px;font-size:.78rem}
+.kt-empty{color:#6c757d;font-style:italic;padding:8px}
+.kt-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #eef0f3}
+@media (max-width: 576px){
+  .o_kprl_team_kanban .o_kanban_record{flex-basis:100% !important;max-width:none !important}
+}

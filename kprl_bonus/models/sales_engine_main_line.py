@@ -81,9 +81,6 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_id',
         'own_sales',
         'own_retrival',
-        'territory_id.performance_ids.sales',
-        'territory_id.performance_ids.cash_collection',
-        'territory_id.performance_ids.period_id',
         'territory_engine_id.kprl_employee_engine_line_ids',
         'territory_engine_id.period_id.performance_ids.employee_id',
         'territory_engine_id.period_id.performance_ids.own_sales',
@@ -110,10 +107,6 @@ class KprlTerritoryEngineLines(models.Model):
                 )
 
     def _territory_actuals(self, engine, territory):
-        perf = territory._performance_for(engine.period_id)
-        if perf:
-            # Regional report (Sales, Cash Collection) wins over the roll-up.
-            return perf.sales or 0.0, perf.cash_collection or 0.0
         territory_lines = engine.kprl_employee_engine_line_ids.filtered(
             lambda line: line.territory_id == territory
         )
@@ -279,7 +272,8 @@ class KprlTerritoryEngineLines(models.Model):
             if vals:
                 line.write(vals)
         lines.action_refresh_inputs()
-        lines.mapped('territory_engine_id').action_refresh_territory_payouts()
+        lines.mapped('territory_engine_id').with_context(
+            kprl_auto_refresh=True).action_refresh_territory_payouts()
         return lines
 
     def write(self, vals):
@@ -288,7 +282,8 @@ class KprlTerritoryEngineLines(models.Model):
                 {'employee_id', 'role_id', 'territory_id', 'own_sales',
                  'own_retrival', 'own_target'} & set(vals)):
             self.mapped('territory_engine_id').with_context(
-                kprl_skip_payout_refresh=True).action_refresh_territory_payouts()
+                kprl_skip_payout_refresh=True,
+                kprl_auto_refresh=True).action_refresh_territory_payouts()
         return res
 
     @api.onchange("employee_id")
@@ -510,8 +505,6 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_sales',
         'territory_id',
         'territory_id.target_source',
-        'territory_id.performance_ids.target',
-        'territory_id.performance_ids.period_id',
         'territory_engine_id.kprl_employee_engine_line_ids.own_target',
         'territory_engine_id.national_actual_sales',
         'territory_engine_id.national_sales_target',

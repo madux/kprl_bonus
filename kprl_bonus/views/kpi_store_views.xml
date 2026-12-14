@@ -86,6 +86,8 @@
                                     <field name="behaviour_25"/>
                                     <field name="score_max"/>
                                     <field name="appraisal_date"/>
+                                    <field name="appraisal_year" optional="show"/>
+                                    <field name="pms_note" optional="show"/>
                                 </tree>
                             </field>
                         </page>

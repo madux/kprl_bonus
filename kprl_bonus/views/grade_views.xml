@@ -27,7 +27,7 @@
             <form>
                 <header>
                     <button name="action_reset_to_workbook" type="object"
-                            string="Reset to Workbook Defaults"
+                            string="Reset to Defaults"
                             class="btn-secondary"
                             icon="fa-refresh"/>
                 </header>

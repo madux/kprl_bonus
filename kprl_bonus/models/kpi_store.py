@@ -501,123 +501,140 @@ class KpiStore(models.Model):
         return problems
 
     def _sync_employee_record(self, rec, period=False, link_manager=True, perf_rec='same'):
-        """Find-or-create hr + kprl employee from one API record dict.
+        """Compatibility wrapper: see _apply_pms. Returns the kprl.employee."""
+        perf_src = rec if (isinstance(perf_rec, str) and perf_rec == 'same') else perf_rec
+        employee, _changes, _warnings = self._apply_pms(
+            rec, perf_src, period, link_manager=link_manager)
+        return employee
 
-        Matches kprl.employee by staff_id only (names may differ in
-        spelling between systems). Updates master fields on match.
-        Optionally upserts the period performance input. One bad record
-        raises ValidationError so the caller can isolate it."""
-        from .kprl_math import normalize_staff_id, check_staff_id
-        staff_id = normalize_staff_id((rec or {}).get('employee_number'))
+    _SYNC_LABELS = {
+        'name': 'Name', 'work_email': 'Email', 'phone': 'Phone',
+        'job_title': 'Job title', 'grade_id': 'Grade',
+        'employment_date': 'Employment date', 'department_id': 'Department',
+        'manager_id': 'Manager',
+    }
+
+    @api.model
+    def _apply_pms(self, profile, perf_rec, period=False, link_manager=True):
+        """THE one PMS sync (Fetch, Push to Performance and the employee's
+        Sync Records all call this). PMS is the source of truth, keyed by Staff ID:
+        a PMS value overwrites Odoo, a blank PMS value never erases Odoo data.
+
+        profile  - PMS record richest in master data (name, department, grade...).
+        perf_rec - the PMS record that belongs to `period` (scores), or None.
+        Returns (kprl.employee, changes, warnings); the same lists are stored on
+        the employee (pms_last_sync / pms_sync_note). Never touches Own Target,
+        Own Sales, Own Retr or the KPI scores (typed in the Team Sheet)."""
+        from .kprl_math import normalize_staff_id, check_staff_id, parse_pms_employment_date
+        rec = profile or {}
+        staff_id = normalize_staff_id(rec.get('employee_number'))
         if not staff_id:
             raise ValidationError('API record without employee_number; skipped.')
         try:
             check_staff_id(staff_id)
         except ValueError as exc:
             raise ValidationError(
-                'PMS sent an invalid staff ID %r: %s' % (
-                    (rec or {}).get('employee_number'), exc))
-        employee_name = rec.get('employee_name') or staff_id
-        work_email = rec.get('work_email')
-        department_name = rec.get('department_name')
-        phone = rec.get('phone')
-        # --------------------------------------------------
-        # HR EMPLOYEE
-        # --------------------------------------------------
-        hr_employee = self.env['hr.employee'].search(
-            self._staff_domain(staff_id), limit=1)
+                'PMS sent an invalid staff ID %r: %s' % (rec.get('employee_number'), exc))
+        changes, warnings = [], []
+        employee_name = rec.get('employee_name')
+        # HR employee (matched by Staff ID)
+        hr_employee = self.env['hr.employee'].search(self._staff_domain(staff_id), limit=1)
         if not hr_employee:
-            hr_employee = self.env['hr.employee'].create({
-                'name': employee_name,
-                'staff_id': staff_id,
-            })
-        # --------------------------------------------------
-        # KPRL EMPLOYEE (match by Staff ID only)
-        # --------------------------------------------------
+            hr_employee = self.env['hr.employee'].create(
+                {'name': employee_name or staff_id, 'staff_id': staff_id})
         kprl_employee = self._find_kprl_employee(staff_id)
-        emp_update_vals = []
-
-        kprl_vals = {
-            'name': employee_name,
-            'employee_id': hr_employee.id,
-        }
-        if work_email:
-            kprl_vals['work_email'] = work_email
-        if phone:
-            kprl_vals['phone'] = phone
+        incoming = {}
+        if employee_name:
+            incoming['name'] = employee_name
+        if rec.get('work_email'):
+            incoming['work_email'] = rec['work_email']
+        if rec.get('phone'):
+            incoming['phone'] = rec['phone']
         if rec.get('job_title'):
-            kprl_vals['job_title'] = rec['job_title']
-        grade = self._grade_from_pms_record(rec)
-        if grade:
-            kprl_vals['grade_id'] = grade.id
-        elif rec.get('grade_code') or rec.get('grade_name'):
-            _logger.warning(
-                "KPRL KPI Store: staff %s: PMS grade code=%r name=%r not found in Odoo "
-                "grades; grade left unchanged.", staff_id,
-                rec.get('grade_code'), rec.get('grade_name'))
-        from .kprl_math import parse_pms_employment_date
+            incoming['job_title'] = rec['job_title']
+        if rec.get('department_name'):
+            _hr_dep, kprl_dep = self.get_department(rec['department_name'])
+            incoming['department_id'] = kprl_dep
         hired = parse_pms_employment_date(rec.get('employment_date'))
         if hired:
-            kprl_vals['employment_date'] = hired
+            incoming['employment_date'] = hired
         elif rec.get('employment_date') not in (None, '', False):
-            _logger.warning(
-                "KPRL KPI Store: staff %s sent unparseable employment_date=%r; kept existing.",
-                staff_id, rec.get('employment_date'))
-        if department_name:
-            _hr_dep, kprl_dep = self.get_department(department_name)
-            kprl_vals['department_id'] = kprl_dep
-        if not kprl_employee:
-            kprl_employee = self.env['kprl.employee'].create(dict(
-                kprl_vals, staff_id=staff_id,
-            ))
+            warnings.append('unparseable employment date %r kept existing' % rec.get('employment_date'))
+        grade = self._grade_from_pms_record(rec)
+        raw_grade = rec.get('grade_name') or rec.get('grade_code') or rec.get('grade') or rec.get('grade_level')
+        if grade:
+            incoming['grade_id'] = grade.id
+        elif raw_grade:
+            warnings.append('PMS grade %r does not match a workbook grade; grade unchanged' % raw_grade)
+        # write / create the employee, recording what changed
+        if kprl_employee:
+            for fname, value in incoming.items():
+                cur = kprl_employee[fname]
+                cur_val = cur.id if hasattr(cur, 'id') else cur
+                if cur_val != value and (cur_val or value):
+                    label = self._SYNC_LABELS.get(fname, fname)
+                    old = (cur.display_name if hasattr(cur, 'display_name') else cur) or 'empty'
+                    changes.append('%s: %s -> %s' % (label, old, self._pretty(fname, value)))
+            vals = dict(incoming, employee_id=hr_employee.id)
+            kprl_employee.write(vals)
         else:
-            kprl_employee.write(kprl_vals)
+            kprl_employee = self.env['kprl.employee'].create(dict(
+                incoming, name=incoming.get('name') or staff_id,
+                employee_id=hr_employee.id, staff_id=staff_id))
+            changes.append('Employee created from PMS')
+        if not kprl_employee.grade_id:
+            warnings.append('PMS sent no grade and the employee has none - grade '
+                            'drives commission, fix it in PMS')
+        # manager (PMS reporting line)
+        emp_update_vals = []
         if rec.get('manager_staff_number') and link_manager:
-            emp_manager = self._ensure_manager(
-                rec.get('manager_staff_number'), kprl_employee.id)
+            emp_manager = self._ensure_manager(rec.get('manager_staff_number'), kprl_employee.id)
             if emp_manager:
                 emp_update_vals.append({'manager_id': emp_manager.id, 'employee_id': kprl_employee.id})
-            # if not mgr:
-            #     _logger.warning(
-            #         "KPRL KPI Store: staff %s: manager %r not found; "
-            #         "manager left unchanged (set manually).",
-            #         staff_id, rec.get('manager_staff_number'))
-            # elif (kprl_employee.manager_id.id or False) != mgr.id:
-            #     kprl_employee.write({'manager_id': mgr.id})
-        # --------------------------------------------------
-        # PERFORMANCE INPUT
-        # --------------------------------------------------
-        # perf_rec: 'same' = this record; a dict = the PMS record that belongs to
-        # this period; None = PMS has no record for this period (write nothing).
-        perf_src = rec if (isinstance(perf_rec, str) and perf_rec == 'same') else perf_rec
-        if period and perf_src is not None:
+        # performance input of the period (PMS scores only)
+        if period and perf_rec is not None:
             performance_input = self.env['kprl.performance.input'].search([
                 ('employee_id', '=', kprl_employee.id),
                 ('period_id', '=', period.id),
             ], limit=1)
-            _pot, _cur, _behav25 = self._behaviour_scores_from_pms(perf_src)
+            _pot, _cur, _behav25 = self._behaviour_scores_from_pms(perf_rec)
             vals = {
                 'period_id': period.id,
                 'employee_id': kprl_employee.id,
-                # API average_aggregate mapped to appraisal score
-                'appraisal_score': perf_src.get('average_aggregate', 0.0),
-                'retain_score': perf_src.get('overall_score', 0.0),
-                # PMS behavioural duo averaged into Behaviour (/25)
+                'appraisal_score': perf_rec.get('average_aggregate', 0.0),
+                'retain_score': perf_rec.get('overall_score', 0.0),
                 'potential_assessment_score': _pot,
                 'current_assessment_score': _cur,
                 'team_pct': _behav25,
             }
-            perf_model = self.env['kprl.performance.input'].with_context(
-                skip_dept_kpi_refresh=True)
             if performance_input:
                 performance_input.with_context(skip_dept_kpi_refresh=True).write(vals)
+                changes.append('Performance input %s updated' % period.name)
             else:
-                perf_model.create(vals)
+                self.env['kprl.performance.input'].with_context(
+                    skip_dept_kpi_refresh=True).create(vals)
+                changes.append('Performance input %s created' % period.name)
+        elif period:
+            warnings.append('PMS has no appraisal record for %s' % period.name)
         for emp_vals in emp_update_vals:
-            _logger.info(f"Updating employee {emp_vals['employee_id']} manager to {emp_vals['manager_id']}")
             emp = self.env['kprl.employee'].browse(emp_vals['employee_id'])
-            emp.write({'manager_id': emp_vals['manager_id']})          
-        return kprl_employee
+            if emp.manager_id.id != emp_vals['manager_id']:
+                changes.append('Manager updated')
+            emp.write({'manager_id': emp_vals['manager_id']})
+        kprl_employee.write({
+            'pms_last_sync': fields.Datetime.now(),
+            'pms_sync_note': '\n'.join(
+                (['Changed:'] + ['  ' + c for c in changes] if changes else ['No changes from PMS.'])
+                + (['Attention:'] + ['  ' + w for w in warnings] if warnings else [])),
+        })
+        return kprl_employee, changes, warnings
+
+    def _pretty(self, fname, value):
+        if fname == 'grade_id':
+            return self.env['kprl.grade'].browse(value).name
+        if fname == 'department_id':
+            return self.env['kprl.department'].browse(value).name
+        return value
 
     def get_api_response_value(self):
         self.ensure_one()
@@ -661,9 +678,7 @@ class KpiStore(models.Model):
         from .kprl_math import normalize_staff_id
         groups = {}
         quarter_counts = {}
-        _logger.info("FUCK DATA %s ====>", data)
         for rec in data:
-            _logger.info("KPRL KPI Store: processing PMS record for %s %s", rec.get('employee_number') if isinstance(rec, dict) else '?', data)
             if not isinstance(rec, dict):
                 skipped += 1
                 continue
@@ -678,8 +693,8 @@ class KpiStore(models.Model):
             if period and perf_rec is None:
                 no_period_record += 1
             try:
-                kprl_employee = self._sync_employee_record(
-                    rec, period, link_manager=False, perf_rec=perf_rec)
+                kprl_employee, _chg, _warn = self._apply_pms(
+                    rec, perf_rec, period, link_manager=False)
                 synced.append((kprl_employee, rec))
                 score_rec = perf_rec if perf_rec is not None else {}
                 _pot, _cur, _behav25 = self._behaviour_scores_from_pms(score_rec)
@@ -693,6 +708,10 @@ class KpiStore(models.Model):
                     'potential_assessment_score': _pot,
                     'current_assessment_score': _cur,
                     'behaviour_25': _behav25,
+                    'appraisal_year': (perf_rec or {}).get('appraisal_year') or False,
+                    'pms_profile_json': json.dumps(rec, default=str),
+                    'pms_period_json': json.dumps(perf_rec, default=str) if perf_rec else False,
+                    'pms_note': '\n'.join(_chg + ['! ' + w for w in _warn]),
                 })
                 ok += 1
                 stats['appraisal'] += 1 if float(score_rec.get('average_aggregate') or 0.0) > 0 else 0
@@ -808,6 +827,8 @@ class KpiStore(models.Model):
                 'There are no KPI Store lines. Fetch the data first.')
         created = updated = 0
         skipped = []   # lines without an employee
+        filled = []    # employees whose missing data PMS filled
+        no_grade = []  # still without a grade after the push
         failed = []    # (staff, reason)
         for line in self.kpi_store_line_ids:
             period = line.period_id or self.period_id
@@ -816,29 +837,56 @@ class KpiStore(models.Model):
                     'Set a Target Period on the KPI Store record before '
                     'pushing to performance inputs.'
                 )
-            if not line.employee_id:
-                skipped.append(line.staff_id or '?')
+            if not line.employee_id and not line.staff_id:
+                skipped.append('?')
                 continue
-            push_vals = {
-                'appraisal_score': line.appraisal_score,
-                'potential_assessment_score': line.potential_assessment_score,
-                'current_assessment_score': line.current_assessment_score,
-                'team_pct': line.behaviour_25,
-            }
             try:
                 with self.env.cr.savepoint():
-                    existing = perf_model.search([
-                        ('employee_id', '=', line.employee_id.id),
-                        ('period_id', '=', period.id),
-                    ], limit=1)
-                    if existing:
-                        existing.write(push_vals)
-                        updated += 1
+                    profile = json.loads(line.pms_profile_json) if line.pms_profile_json else None
+                    if profile:
+                        # Staff ID is the key: re-apply the PMS profile + the period's
+                        # appraisal, filling any employee data that is still missing.
+                        period_rec = (json.loads(line.pms_period_json)
+                                      if line.pms_period_json else None)
+                        had_input = bool(perf_model.search_count([
+                            ('employee_id', '=', line.employee_id.id),
+                            ('period_id', '=', period.id)])) if line.employee_id else False
+                        emp, chg, warn = self._apply_pms(
+                            profile, period_rec, period, link_manager=True)
+                        if line.employee_id != emp:
+                            line.employee_id = emp.id
+                        if period_rec is not None:
+                            if had_input:
+                                updated += 1
+                            else:
+                                created += 1
+                        fills = [c for c in chg if not c.startswith('Performance input')]
+                        if fills:
+                            filled.append('%s (%d field(s))' % (emp.staff_id or emp.name, len(fills)))
+                        if not emp.grade_id:
+                            no_grade.append(emp.staff_id or emp.name)
                     else:
-                        perf_model.create(dict(
-                            push_vals, employee_id=line.employee_id.id,
-                            period_id=period.id))
-                        created += 1
+                        # Older line without a stored PMS payload: scores only, found by Staff ID.
+                        emp = line.employee_id or self._find_kprl_employee(line.staff_id)
+                        if not emp:
+                            skipped.append(line.staff_id or '?')
+                            continue
+                        push_vals = {
+                            'appraisal_score': line.appraisal_score,
+                            'potential_assessment_score': line.potential_assessment_score,
+                            'current_assessment_score': line.current_assessment_score,
+                            'team_pct': line.behaviour_25,
+                        }
+                        existing = perf_model.search([
+                            ('employee_id', '=', emp.id),
+                            ('period_id', '=', period.id)], limit=1)
+                        if existing:
+                            existing.write(push_vals)
+                            updated += 1
+                        else:
+                            perf_model.create(dict(push_vals, employee_id=emp.id,
+                                                   period_id=period.id))
+                            created += 1
                     pushed_periods |= period
             except Exception as exc:
                 failed.append('%s: %s' % (
@@ -851,11 +899,16 @@ class KpiStore(models.Model):
             msg += '; %d skipped (no matching employee: %s)' % (
                 len(skipped), ', '.join(skipped[:10]) + (
                     '...' if len(skipped) > 10 else ''))
+        if filled:
+            msg += '; employee data updated from PMS for %d staff' % len(filled)
+        if no_grade:
+            msg += '; NO GRADE in PMS or Odoo for: %s' % (', '.join(no_grade[:10]) + (
+                '...' if len(no_grade) > 10 else ''))
         if failed:
             msg += '; %d failed: %s' % (len(failed), ' | '.join(failed[:5]))
         if failed:
             kind, title = 'danger', 'Push to Performance finished with errors'
-        elif skipped:
+        elif skipped or no_grade:
             kind, title = 'warning', 'Pushed to Performance with warnings'
         else:
             kind, title = 'success', 'Pushed to Performance'
@@ -908,3 +961,7 @@ class KpiStoreLine(models.Model):
         'kprl.bonus.period', string='Period',
         related='kpi_store_id.period_id', store=True,
     )
+    appraisal_year = fields.Char(string='PMS Quarter')
+    pms_profile_json = fields.Text(string='PMS Profile (JSON)')
+    pms_period_json = fields.Text(string='PMS Period Record (JSON)')
+    pms_note = fields.Text(string='Sync Note')

@@ -85,12 +85,12 @@
               action="action_kprl_territory"
               sequence="55"/>
 
-    <menuitem id="menu_kprl_territory_performance"
-              groups="kprl_bonus.group_kprl_hr"
-              name="Regional Performance"
-              parent="menu_kprl_config"
-              action="action_kprl_territory_performance"
-              sequence="56"/>
+    <menuitem id="menu_kprl_regional_teams"
+              groups="kprl_bonus.group_kprl_user"
+              name="Regional Teams"
+              parent="menu_kprl_ops"
+              action="action_kprl_territory_team"
+              sequence="18"/>
 
     <menuitem id="menu_kprl_kpi_store"
               groups="kprl_bonus.group_kprl_hr"

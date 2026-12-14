@@ -206,6 +206,8 @@ class Employee(models.Model):
     @api.onchange('is_sales', 'sales_role')
     def _onchange_suggest_track(self):
         for rec in self:
+            if rec.sales_role and rec.sales_role != 'none':
+                rec.is_sales = True
             if rec.is_sales and rec.sales_role and rec.sales_role != 'none':
                 rec.track = rec.track or 'sales'
             else:
@@ -251,7 +253,9 @@ class Employee(models.Model):
         ('inactive', 'Inactive'),
         ('draft', 'Draft'),
     ], string='Status', default='active', required=True)
-    is_sales = fields.Boolean(string='Sales Role', default=False)
+    is_sales = fields.Boolean(string='Sales Staff', default=False)
+    pms_last_sync = fields.Datetime(string='Last PMS Sync', readonly=True, copy=False)
+    pms_sync_note = fields.Text(string='PMS Sync Note', readonly=True, copy=False)
     sales_role = fields.Selection([
         ('gm', 'GM'),
         ('nsm', 'NSM'),
@@ -427,78 +431,36 @@ class Employee(models.Model):
                 + store_model._numbering_hint(
                     store_model._numbering_sample(data))
             )
-        _logger.info(
-            "KPRL Employee %s: API record=%s",
-            self.staff_id, json.dumps(rec, default=str)[:3000],
-        )
-        vals = {}
-        if rec.get("employee_name"):
-            vals["name"] = rec["employee_name"]
-        if rec.get("work_email"):
-            vals["work_email"] = rec["work_email"]
-        if rec.get("phone"):
-            vals["phone"] = rec["phone"]
-        if rec.get("department_name"):
-            _hr_dep, kprl_dep = store_model.get_department(rec["department_name"])
-            vals["department_id"] = kprl_dep
-        if rec.get("job_title"):
-            vals["job_title"] = rec["job_title"]
-        grade = store_model._grade_from_pms_record(rec)
-        if grade:
-            vals["grade_id"] = grade.id
-        elif rec.get("grade_code") or rec.get("grade_name"):
-            _logger.warning(
-                "KPRL Employee %s: PMS grade code=%r name=%r not found in Odoo grades; grade left unchanged.",
-                self.staff_id, rec.get("grade_code"), rec.get("grade_name"))
-        if rec.get("manager_staff_number"):
-            mgr = store_model._ensure_manager(rec.get("manager_staff_number"), self.id, batch=data)
-            if mgr:
-                vals["manager_id"] = mgr.id
-            else:
-                _logger.warning(
-                    "KPRL Employee %s: manager %r not found; manager left unchanged (set manually).",
-                    self.staff_id, rec.get("manager_staff_number"))
-        from .kprl_math import parse_pms_employment_date
-        hired = parse_pms_employment_date(rec.get("employment_date"))
-        if hired:
-            vals["employment_date"] = hired
-        elif rec.get("employment_date") not in (None, "", False):
-            _logger.warning(
-                "KPRL Employee %s: unparseable employment_date=%r; kept existing.",
-                self.staff_id, rec.get("employment_date"))
-        if vals:
-            self.write(vals)
+        # PMS returns one record per quarter: the profile comes from the record richest
+        # in master data, the scores only from the record of the target period.
+        recs = [r for r in data if isinstance(r, dict)
+                and store_model._numbers_equal(r.get("employee_number"), self.staff_id)]
+        if not recs and len(data) == 1:
+            recs = [rec]
+        profile = store_model._profile_record(recs)
         period = self.env['kprl.bonus.period'].search(
             [('state', '=', 'active')], limit=1)
+        perf_rec = store_model._pick_period_record(recs, period) if period else None
+        _emp, changes, warnings = store_model._apply_pms(
+            dict(profile, employee_number=profile.get('employee_number') or self.staff_id),
+            perf_rec, period, link_manager=True)
+        msg = f'{self.staff_id} synced from PMS'
         if period:
-            perf = self.env['kprl.performance.input'].search([
-                ('employee_id', '=', self.id),
-                ('period_id', '=', period.id),
-            ], limit=1)
-            _pot, _cur, _behav25 = store_model._behaviour_scores_from_pms(rec)
-            score_vals = {
-                'period_id': period.id,
-                'employee_id': self.id,
-                'appraisal_score': rec.get('average_aggregate', 0.0),
-                'retain_score': rec.get('overall_score', 0.0),
-                'potential_assessment_score': _pot,
-                'current_assessment_score': _cur,
-                'team_pct': _behav25,
-            }
-            if perf:
-                perf.write(score_vals)
-            else:
-                self.env['kprl.performance.input'].create(score_vals)
-            msg = f'{self.staff_id} synced; score pushed to {period.name}.'
+            msg += (f'; scores of {period.name} updated.' if perf_rec is not None
+                    else f'; PMS has no record for {period.name}.')
         else:
-            msg = f'{self.staff_id} synced; no active period, score skipped.'
+            msg += '; no active period, scores skipped.'
+        if changes:
+            msg += ' ' + '; '.join(changes[:6])
+        if warnings:
+            msg += ' | ' + '; '.join(warnings[:3])
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': 'Sync Records',
                 'message': msg,
-                'type': 'success',
+                'type': 'warning' if warnings else 'success',
                 'sticky': False,
                 'next': {
                     'type': 'ir.actions.act_window',

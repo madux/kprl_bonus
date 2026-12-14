@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 
 class Territory(models.Model):
@@ -17,11 +18,19 @@ class Territory(models.Model):
         help='Workbook DASHBOARD L: Eff. Target = RSM Target if Source is RSM, '
              'otherwise the sum of the team members\' own targets.')
     is_active = fields.Boolean(string='Active', default=True)
+    auto_compute = fields.Boolean(
+        string='Auto-calculate payouts', default=True,
+        help='On: saving a Performance Input or the hourly job refreshes this '
+             "region's engine lines and Territory Payout. Off: only the manual "
+             'Recalculate button does (freeze a region while Finance reviews).')
+    is_walkin = fields.Boolean(
+        string='Walk-in / Office (no sales staff)',
+        help='Customers who buy directly (the OFFICE row of the regional report). '
+             'Has no RSM/ASM and no target; sales and cash are typed on its '
+             'quarterly row and are excluded from commission.')
 
     payout_ids = fields.One2many('kprl.territory.payout', 'territory_id',
                                  string='Payouts')
-    performance_ids = fields.One2many('kprl.territory.performance', 'territory_id',
-                                      string='Quarterly Performance')
     latest_payout_id = fields.Many2one('kprl.territory.payout',
                                        compute='_compute_latest')
     latest_line_ids = fields.One2many(related='latest_payout_id.line_ids',
@@ -95,10 +104,6 @@ class Territory(models.Model):
         """DASHBOARD M for one engine/period: RSM's own target when Source is
         RSM, else the sum of the team's own targets."""
         self.ensure_one()
-        perf = self._performance_for(engine.period_id)
-        if perf:
-            # Regional report figure (Target) wins over the people roll-up.
-            return perf.target or 0.0
         lines = engine.kprl_employee_engine_line_ids.filtered(
             lambda l: l.territory_id == self and l.employee_id)
         if self.target_source == 'rsm':
@@ -106,12 +111,162 @@ class Territory(models.Model):
             return rsm.own_target if rsm else 0.0
         return sum(lines.mapped('own_target'))
 
-    def _performance_for(self, period):
-        """Regional Target/Sales/Cash row of this period, if entered."""
+    # ── Team Sheet helpers ─────────────────────────────────────
+    @api.model
+    def _default_team_period(self):
+        Period = self.env['kprl.bonus.period']
+        return (Period.search([('state', '=', 'active')], limit=1)
+                or Period.search([], limit=1))
+
+    def _team_rows(self, period):
+        """RSM first, then ASMs: one dict per sales person of the region for
+        the period (Performance Input) with the engine line's gate/commission."""
         self.ensure_one()
+        Emp = self.env['kprl.employee']
+        Perf = self.env['kprl.performance.input']
+        perfs = Perf.search([('period_id', '=', period.id),
+                             ('employee_id.territory_id', '=', self.id)])
+        emps = Emp.search([('territory_id', '=', self.id),
+                           ('sales_role', 'in', ('rsm', 'rsm_asm', 'asm')),
+                           ('is_active', '=', True)]) | perfs.mapped('employee_id').filtered(
+            lambda e: e.sales_role in ('rsm', 'rsm_asm', 'asm'))
+        pmap = {p.employee_id.id: p for p in perfs}
+        engine = self.env['kprl.territory.engine'].sudo().search(
+            [('period_id', '=', period.id)], limit=1)
+        lmap = {}
+        if engine:
+            for l in engine.kprl_employee_engine_line_ids:
+                lmap[l.employee_id.id] = l
+        order = {'rsm': 0, 'rsm_asm': 0, 'asm': 1}
+        rows = []
+        for emp in emps.sorted(lambda e: (order.get(e.sales_role, 2), e.name or '')):
+            p = pmap.get(emp.id)
+            line = lmap.get(emp.id)
+            target = p.own_target if p else 0.0
+            sales = p.own_sales if p else 0.0
+            cash = p.own_retrievals if p else 0.0
+            rows.append({
+                'emp': emp, 'role': emp.sales_role,
+                'has_input': bool(p), 'perf_id': p.id if p else False,
+                'target': target, 'sales': sales, 'cash': cash,
+                'sales_pct': (sales / target * 100.0) if target else 0.0,
+                'retr_pct': (cash / sales * 100.0) if sales else 0.0,
+                'gate': line.sales_gate if line else None,
+                'commission': line.sales_payout if line else None,
+            })
+        return rows
+
+    def _sheet_figures(self, period):
+        """Region totals derived from its people (workbook DASHBOARD H18:N22)."""
+        self.ensure_one()
+        rows = self._team_rows(period)
+        if self.target_source == 'rsm':
+            rsm = [r for r in rows if r['role'] in ('rsm', 'rsm_asm')][:1]
+            target = rsm[0]['target'] if rsm else 0.0
+        else:
+            target = sum(r['target'] for r in rows)
+        sales = sum(r['sales'] for r in rows)
+        cash = sum(r['cash'] for r in rows)
+        rsm_count = len([r for r in rows if r['role'] in ('rsm', 'rsm_asm')])
+        warnings = []
+        if not self.is_walkin:
+            if not rsm_count:
+                warnings.append('No RSM assigned to this region - click Add RSM / ASM')
+            elif rsm_count > 1:
+                warnings.append('More than one RSM in this region')
+            missing = [r['emp'].name for r in rows if not r['has_input']]
+            if missing:
+                warnings.append('No Performance Input yet: %s' % ', '.join(missing))
+            no_target = [r['emp'].name for r in rows if r['has_input'] and not r['target']]
+            if no_target:
+                warnings.append('No target set: %s' % ', '.join(no_target))
+        return {'rows': rows, 'target': target, 'sales': sales, 'cash': cash,
+                'warnings': warnings}
+
+    def action_open_team_sheet(self):
+        """Editable Performance Input list of this region for the period."""
+        self.ensure_one()
+        period = (self.env['kprl.bonus.period'].browse(
+            self.env.context.get('team_period_id'))
+            or self._default_team_period())
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Team Sheet - %s' % self.name,
+            'res_model': 'kprl.performance.input',
+            'view_mode': 'tree,form',
+            'views': [(self.env.ref('kprl_bonus.view_kprl_team_sheet_tree').id, 'tree'),
+                      (False, 'form')],
+            'domain': [('employee_id.territory_id', '=', self.id)],
+            'context': {'default_period_id': period.id if period else False,
+                        'team_territory_id': self.id,
+                        'search_default_group_period': 0},
+        }
+
+    def action_prepare_quarter(self):
+        """One Performance Input row per sales person of the region for the
+        quarter (last quarter's target copied), plus the team's payout row."""
+        Perf = self.env['kprl.performance.input']
+        Payout = self.env['kprl.territory.payout'].sudo()
+        period = (self.env['kprl.bonus.period'].browse(
+            self.env.context.get('team_period_id'))
+            or self._default_team_period())
         if not period:
-            return self.env['kprl.territory.performance']
-        return self.performance_ids.filtered(lambda p: p.period_id == period)[:1]
+            raise UserError('There is no bonus period yet. Create one first.')
+        created = filled = existing_n = 0
+        empty_regions = []
+        for terr in self:
+            emps = self.env['kprl.employee'].search([
+                ('territory_id', '=', terr.id),
+                ('sales_role', 'in', ('rsm', 'rsm_asm', 'asm')),
+                ('is_active', '=', True)])
+            if not emps and not terr.is_walkin:
+                empty_regions.append(terr.name)
+            for emp in emps:
+                # 'Push to Performance' (PMS) may already have created the row
+                # with only Appraisal / Behaviour; never touch those, just add
+                # the sales target when it is still empty.
+                existing = Perf.search([('employee_id', '=', emp.id),
+                                        ('period_id', '=', period.id)], limit=1)
+                prev = Perf.search([('employee_id', '=', emp.id),
+                                    ('period_end', '<', period.date_end)],
+                                   order='period_end desc', limit=1)
+                if existing:
+                    existing_n += 1
+                    if not existing.own_target and prev.own_target:
+                        existing.own_target = prev.own_target
+                        filled += 1
+                    continue
+                Perf.create({'employee_id': emp.id, 'period_id': period.id,
+                             'own_target': prev.own_target if prev else 0.0})
+                created += 1
+            if not Payout.search_count([('territory_id', '=', terr.id),
+                                        ('period_id', '=', period.id)]):
+                Payout.create({'territory_id': terr.id, 'period_id': period.id})
+        if empty_regions:
+            kind = 'warning'
+            msg = ('No sales staff in %s. Use "Add RSM / ASM" on the region to '
+                   'assign people (region + sales role), then Prepare Quarter again.'
+                   % ', '.join(empty_regions))
+        else:
+            kind = 'success'
+            msg = '%s: %d row(s) created, %d already existed%s.' % (
+                period.name, created, existing_n,
+                ', %d target(s) copied from last quarter' % filled if filled else '')
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'title': 'Prepare Quarter', 'message': msg, 'type': kind,
+                       'sticky': kind == 'warning',
+                       'next': {'type': 'ir.actions.client', 'tag': 'reload'}},
+        }
+
+    def action_add_member(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window', 'name': 'Add RSM / ASM - %s' % self.name,
+            'res_model': 'kprl.territory.add.member', 'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_territory_id': self.id},
+        }
 
     def action_view_payouts(self):
         self.ensure_one()
