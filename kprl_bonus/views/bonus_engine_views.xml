@@ -147,6 +147,9 @@
                         </group>
                     </div>
     
+                    <div class="alert alert-warning" role="alert" invisible="not scorecard_warning">
+                        <i class="fa fa-exclamation-triangle"/> <field name="scorecard_warning" readonly="1" nolabel="1" class="d-inline"/>
+                    </div>
                     <!-- Gates & KPI -->
                     <div class="o_payout_card">
                         <div class="o_payout_card_head">

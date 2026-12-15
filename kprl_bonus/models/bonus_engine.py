@@ -88,6 +88,7 @@ class BonusEngine(models.Model):
 
     company_kpi_score = fields.Float(string='Company KPI Score (%)', digits=(5, 2),
                                      compute='_compute_company_kpi_score', store=True)
+    scorecard_warning = fields.Char(string='Scorecard Warning', compute='_compute_scorecard_warning')
     effective_pool = fields.Float(string='EFFECTIVE POOL (₦)',
                                   digits='Product Price', help="Workbook formula: MIN(base pool × profitability gate × company GMP factor × (60% × company scorecard multiplier + 40% × points-weighted department multiplier), EBITDA cap).")
     proration_factor = fields.Float(string='Proration Factor', digits=(5, 2),
@@ -390,6 +391,26 @@ class BonusEngine(models.Model):
             params = rec.period_id.parameter_ids[:1] if rec.period_id else False
             rec.company_kpi_score = round(
                 (params.company_scorecard_total or 0.0) * 100.0, 2) if params else 0.0
+
+    @api.depends('period_id.parameter_ids.company_scorecard_total',
+                 'period_id.parameter_ids.l_score_rev_score',
+                 'period_id.parameter_ids.l_score_gmp_score',
+                 'period_id.parameter_ids.l_score_people_score')
+    def _compute_scorecard_warning(self):
+        for rec in self:
+            p = rec.period_id.parameter_ids[:1] if rec.period_id else False
+            missing = []
+            if p:
+                if (p.l_score_rev_weight or 0) and not p.l_score_rev_score:
+                    missing.append('Revenue')
+                if (p.l_score_gmp_weight or 0) and not p.l_score_gmp_score:
+                    missing.append('GMP & Quality')
+                if (p.l_score_people_weight or 0) and not p.l_score_people_score:
+                    missing.append('People')
+            rec.scorecard_warning = (
+                'Company scorecard incomplete: no score entered for %s. Enter them in '
+                'Control Panel, Section L, or the company multiplier is understated.'
+                % ', '.join(missing)) if missing else False
 
     @api.depends('period_id.parameter_ids.company_scorecard_total')
     def _compute_company_performance_multiplier(self):

@@ -32,7 +32,8 @@ class BonusPeriod(models.Model):
     ebitda_data_complete = fields.Boolean(
         string='EBITDA Data Complete', compute='_compute_ebitda_margin', store=True,
         help='True when revenue > 0 and EBITDA amount is set.')
-    company_kpi = fields.Float(string='Company KPI Score (%)', digits=(5, 2))
+    company_kpi = fields.Float(string='Company KPI Score for AIP (%)', digits=(5, 2),
+                              help='Workbook PERFORMANCE INPUT "Company KPI Score (AIP)". Used by the AIP pool only; the bonus-engine scorecard is set in the Control Panel, Section L.')
     description = fields.Text(string='Notes')
     sla_results_date = fields.Date(
         string='SLA Results Date', readonly=True, copy=False,
