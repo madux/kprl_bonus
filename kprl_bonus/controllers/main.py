@@ -1099,6 +1099,13 @@ TERRITORY_SHEET_COLUMNS = [
 ]
 TERRITORY_SHEET_AMOUNT_COLS = (5, 6, 7, 8, 9, 12, 13, 14)
 
+TERRITORY_DETAIL_COLUMNS = [
+    ("No", 6), ("Period", 16), ("Region", 24), ("Role", 12), ("Staff ID", 14),
+    ("Name", 28), ("Target", 18), ("Sales", 18), ("Attainment %", 12),
+    ("Sales Gate", 12), ("Commission Payout", 18),
+]
+TERRITORY_DETAIL_AMOUNT_COLS = (6, 7, 10)
+
 
 class KprlTerritoryPayoutSheet(http.Controller):
     """Territory Payouts Excel export for one quarter. Finance and above."""
@@ -1134,6 +1141,23 @@ class KprlTerritoryPayoutSheet(http.Controller):
                 gates.get(po.gate_status, '') if po.gate_status else '',
                 states.get(po.state, po.state or ''),
             ))
+        # Sheet 2: every RSM / ASM of every region with their own payout
+        role_label = dict(request.env['kprl.territory.payout.line']._fields['role']
+                          ._description_selection(request.env))
+        role_order = {'rsm': 0, 'rsm_asm': 0, 'asm': 1}
+        detail = []
+        n = 0
+        for po in payouts:
+            for ln in po.line_ids.sorted(lambda l: (role_order.get(l.role, 2), l.id)):
+                n += 1
+                emp = ln.employee_id
+                detail.append([
+                    n, po.period_id.name or '', po.territory_id.name or '',
+                    role_label.get(ln.role, ln.role or ''),
+                    emp.staff_id or '', emp.name or '',
+                    money(ln.own_target), money(ln.own_sales),
+                    pct(ln.attainment_pct), '%.2f' % float(ln.sales_gate or 0.0),
+                    money(ln.commission)])
         stamp = datetime.now().strftime('%d %B %Y %H:%M')
         from odoo.addons.kprl_bonus.tools.xlsx_write import (
             build_ledger_workbook as _build)
@@ -1143,7 +1167,18 @@ class KprlTerritoryPayoutSheet(http.Controller):
              'Generated %s by %s' % (stamp, request.env.user.name)],
             [n for n, _w in TERRITORY_SHEET_COLUMNS],
             [w for _n, w in TERRITORY_SHEET_COLUMNS],
-            [list(r) for r in rows], TERRITORY_SHEET_AMOUNT_COLS)
+            [list(r) for r in rows], TERRITORY_SHEET_AMOUNT_COLS,
+            sheet_name='Regions',
+            extra_sheets=[{
+                'name': 'RSM & ASM Payouts',
+                'title': 'KPRL Territory Payouts - RSM & ASM Detail',
+                'subtitle_lines': ['Period: %s - %s staff' % (period.name or 'N/A', len(detail)),
+                                   'Generated %s by %s' % (stamp, request.env.user.name)],
+                'headers': [h for h, _w in TERRITORY_DETAIL_COLUMNS],
+                'widths': [w for _h, w in TERRITORY_DETAIL_COLUMNS],
+                'rows': detail,
+                'amount_cols': TERRITORY_DETAIL_AMOUNT_COLS,
+            }])
         safe = ''.join(ch if ch.isalnum() or ch in ('-', '_') else '_'
                        for ch in (period.name or 'period'))[:60]
         return Response(

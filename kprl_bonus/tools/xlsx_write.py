@@ -118,7 +118,7 @@ class _SheetBuilder(object):
                 ref = _col_letter(idx + 1) + str(total_row)
                 if idx in amount_cols:
                     col = _col_letter(idx + 1)
-                    cells.append('<c r="' + ref + '" s="' + str(CELL_MONEY_BOLD) + '"><f>SUM(' + col + str(first_data) + ':' + col + str(total_row - 1) + ')</f><v>0</v></c>')
+                    cells.append('<c r="' + ref + '" s="' + str(CELL_MONEY_BOLD) + '"><f>SUM(' + col + str(first_data) + ':' + col + str(total_row - 1) + ')</f><v>' + repr(float(sum(float(r[idx]) for r in rows if idx < len(r) and isinstance(r[idx], (int, float))))) + '</v></c>')
                 else:
                     cells.append(self._scell(ref, CELL_TEXT_BORDER, ""))
             out.append("<row r=\"" + str(total_row) + "\">" + "".join(cells) + "</row>")
@@ -151,16 +151,26 @@ def _escape_text(text):
     return _escape(text, {'"': "&quot;"})
 
 
-def build_ledger_workbook(title, subtitle_lines, headers, widths, rows, amount_cols, with_total=True):
-    """Assemble a complete .xlsx file (bytes) for the bonus ledger."""
+def build_ledger_workbook(title, subtitle_lines, headers, widths, rows, amount_cols, with_total=True,
+                          extra_sheets=None, sheet_name="Bonus Ledger"):
+    """Assemble a complete .xlsx file (bytes) for the bonus ledger.
+
+    extra_sheets: optional list of dicts (name, title, subtitle_lines, headers,
+    widths, rows, amount_cols, with_total) written as sheet2, sheet3 ..."""
     import io
     import zipfile
     builder = _SheetBuilder()
     sheet_xml, strings = builder.build_ledger(title, subtitle_lines, headers, widths, rows, set(amount_cols), with_total)
-    content_types = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" + "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>" + "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml\"/>" + "</Types>"
+    extra_xml = []
+    for sh in (extra_sheets or []):
+        x, strings = builder.build_ledger(
+            sh["title"], sh.get("subtitle_lines", []), sh["headers"], sh["widths"],
+            sh["rows"], set(sh["amount_cols"]), sh.get("with_total", True))
+        extra_xml.append((sh["name"], x))
+    content_types = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" + "".join("<Override PartName=\"/xl/worksheets/sheet%d.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" % (i + 2) for i in range(len(extra_xml))) + "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>" + "<Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml\"/>" + "</Types>"
     rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>" + "</Relationships>"
-    workbook = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" + "<sheets><sheet name=\"Bonus Ledger\" sheetId=\"1\" r:id=\"rId1\"/></sheets>" + "</workbook>"
-    wb_rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>" + "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>" + "<Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings\" Target=\"sharedStrings.xml\"/>" + "</Relationships>"
+    workbook = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" + "<sheets><sheet name=\"" + _escape_text(sheet_name) + "\" sheetId=\"1\" r:id=\"rId1\"/>" + "".join("<sheet name=\"%s\" sheetId=\"%d\" r:id=\"rId%d\"/>" % (_escape_text(n), i + 2, i + 4) for i, (n, _x) in enumerate(extra_xml)) + "</sheets>" + "<calcPr fullCalcOnLoad=\"1\"/>" + "</workbook>"
+    wb_rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>" + "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>" + "<Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings\" Target=\"sharedStrings.xml\"/>" + "".join("<Relationship Id=\"rId%d\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet%d.xml\"/>" % (i + 4, i + 2) for i in range(len(extra_xml))) + "</Relationships>"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("[Content_Types].xml", content_types)
@@ -170,4 +180,6 @@ def build_ledger_workbook(title, subtitle_lines, headers, widths, rows, amount_c
         zf.writestr("xl/styles.xml", _styles_xml())
         zf.writestr("xl/sharedStrings.xml", _shared_strings_xml(strings))
         zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+        for i, (_n, x) in enumerate(extra_xml):
+            zf.writestr("xl/worksheets/sheet%d.xml" % (i + 2), x)
     return buf.getvalue()
