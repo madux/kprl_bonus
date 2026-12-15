@@ -5,6 +5,13 @@
         <field name="model">kprl.territory.payout</field>
         <field name="arch" type="xml">
             <tree create="0" delete="0" decoration-muted="state == 'draft'">
+                <header>
+                    <button name="action_export_payouts_xlsx" type="object"
+                            string="Download Excel" class="btn-primary"
+                            display="always"
+                            groups="kprl_bonus.group_kprl_finance"
+                            help="Choose a quarter and download its territory payouts as an Excel sheet."/>
+                </header>
                 <field name="territory_id"/>
                 <field name="period_id"/>
                 <field name="rsm_id"/>
@@ -24,6 +31,25 @@
                        decoration-danger="gate_status == 'nodata'"/>
                 <field name="state" widget="badge"/>
             </tree>
+        </field>
+    </record>
+
+    <record id="view_kprl_territory_payout_export_wizard_form" model="ir.ui.view">
+        <field name="name">kprl.territory.payout.export.wizard.form</field>
+        <field name="model">kprl.territory.payout.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Download Territory Payouts">
+                <group>
+                    <field name="period_id" placeholder="Select the quarter to download"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <field name="region_count" readonly="1" invisible="not period_id"/>
+                </group>
+                <footer>
+                    <button name="action_download" type="object" string="Download Excel"
+                            class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
         </field>
     </record>
 
@@ -98,8 +124,10 @@
                     </group>
                     <group string="Walk-in / Office sales (typed, not commissionable)"
                            invisible="not is_walkin">
-                        <field name="territory_sales" widget="monetary"/>
-                        <field name="territory_retrival" widget="monetary"/>
+                        <field name="territory_sales" widget="monetary"
+                               readonly="state in ('approved','paid')"/>
+                        <field name="territory_retrival" widget="monetary"
+                               readonly="state in ('approved','paid')"/>
                     </group>
                     <notebook>
                         <page string="Team" name="sheet" invisible="is_walkin">

@@ -17,6 +17,7 @@ from . import performance_input
 from . import bonus_payout
 from . import payout_export_wizard
 from . import territory_payout
+from . import territory_payout_export_wizard
 from . import deferred_ledger
 from . import governance_event
 from . import risk_register

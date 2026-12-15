@@ -170,6 +170,10 @@
                         <button type="object" name="action_open_team_sheet" class="oe_stat_button"
                                 icon="fa-table" string="Team Sheet"/>
                     </div>
+                    <div class="oe_button_box" name="walkin_button_box" invisible="not id or not is_walkin">
+                        <button type="object" name="action_add_walkin_quarter" class="oe_stat_button"
+                                icon="fa-pencil-square-o" string="Enter Quarter Sales / Cash"/>
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name" placeholder="Territory Name"/></h1>
                     </div>

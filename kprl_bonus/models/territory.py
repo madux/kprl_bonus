@@ -259,6 +259,31 @@ class Territory(models.Model):
                        'next': {'type': 'ir.actions.client', 'tag': 'reload'}},
         }
 
+    def action_add_walkin_quarter(self):
+        """Walk-in / Office region: make sure the quarter's payout row exists and
+        open it so the quarter's sales and cash retrievals can be typed."""
+        self.ensure_one()
+        if not self.is_walkin:
+            raise UserError('Only a Walk-in / Office region has typed sales and cash.')
+        period = (self.env['kprl.bonus.period'].browse(
+            self.env.context.get('team_period_id'))
+            or self._default_team_period())
+        if not period:
+            raise UserError('There is no bonus period yet. Create one first.')
+        Payout = self.env['kprl.territory.payout'].sudo()
+        rec = Payout.search([('territory_id', '=', self.id),
+                             ('period_id', '=', period.id)], limit=1)
+        if not rec:
+            rec = Payout.create({'territory_id': self.id, 'period_id': period.id})
+        return {
+            'type': 'ir.actions.act_window',
+            'name': '%s - %s' % (self.name, period.name),
+            'res_model': 'kprl.territory.payout',
+            'res_id': rec.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+        }
+
     def action_add_member(self):
         self.ensure_one()
         return {

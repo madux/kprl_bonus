@@ -1,7 +1,7 @@
 from markupsafe import Markup, escape
 
-from odoo import models, fields, api
-from odoo.exceptions import UserError
+from odoo import models, fields, api, _
+from odoo.exceptions import AccessError, UserError
 
 
 class TerritoryPayout(models.Model):
@@ -204,6 +204,18 @@ class TerritoryPayout(models.Model):
     def action_add_member(self):
         self.ensure_one()
         return self.territory_id.action_add_member()
+
+    def action_export_payouts_xlsx(self):
+        """List-header button: ask which quarter, then download its territory payouts."""
+        if not self.env.user.has_group('kprl_bonus.group_kprl_finance'):
+            raise AccessError(_('Territory payout export is restricted to Finance / CEO.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Download Territory Payouts'),
+            'res_model': 'kprl.territory.payout.export.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+        }
 
     # ── workflow (the only manual step) ────────────────────────
     def action_approve(self):
