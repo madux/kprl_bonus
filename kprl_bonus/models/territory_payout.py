@@ -80,6 +80,26 @@ class TerritoryPayout(models.Model):
     sheet_warning = fields.Char(string='Attention', compute='_compute_sheet')
     team_html = fields.Html(string='Team', compute='_compute_sheet', sanitize=False)
 
+    def _refresh_national_totals(self):
+        """Walk-in sales feed the national actuals (GM / NSM / Head Tech)."""
+        engines = self.env['kprl.territory.engine'].sudo().search([
+            ('period_id', 'in', self.mapped('period_id').ids)])
+        Engine = self.env['kprl.territory.engine']
+        for fname in ('national_actual_sales', 'national_actual_retrivals'):
+            self.env.add_to_compute(Engine._fields[fname], engines)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        recs = super().create(vals_list)
+        recs.filtered('is_walkin')._refresh_national_totals()
+        return recs
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {'territory_sales', 'territory_retrival'} & set(vals):
+            self.filtered('is_walkin')._refresh_national_totals()
+        return res
+
     @staticmethod
     def _n(v):
         return '{:,.0f}'.format(v or 0.0)

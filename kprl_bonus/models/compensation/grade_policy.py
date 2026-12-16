@@ -134,4 +134,9 @@ def required_engines(pool_type, track, sales_role):
         engines.update(("operations", "sales"))
     if pool == "SALES" and tr == "ops" and not has_sales_role:
         engines = {"operations"}
+    elif pool == "SALES":
+        # RSM / ASM / RSM+ASM earn sales commission only: they never share the
+        # SKU-funded operations pool. Only GM / NSM / Head Tech (SUP pool,
+        # track "both") take part in both legs.
+        engines = {"sales"}
     return sorted(engines)

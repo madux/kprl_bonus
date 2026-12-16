@@ -339,22 +339,12 @@
                                 <field name="l_score_ebitda_weight"/>
                                 <field name="l_score_gmp_weight"/>
                                 <field name="l_score_people_weight"/>
-                                <field name="l_park1_weight"/>
-                                <field name="l_park2_weight"/>
-                                <field name="l_park3_weight"/>
-                                <field name="l_park4_weight"/>
-                                <field name="l_park5_weight"/>
                             </group>
-                            <group string="Scorecard Scores (enter as 0-1, e.g. 0.97 = 97%; EBITDA score is automatic from the period margin)">
-                                <field name="l_score_rev_score"/>
-                                <field name="l_score_gmp_score"/>
-                                <field name="l_score_people_score"/>
-                                <field name="l_park1_score"/>
-                                <field name="l_park2_score"/>
-                                <field name="l_park3_score"/>
-                                <field name="l_park4_score"/>
-                                <field name="l_park5_score"/>
-                                <field name="company_scorecard_total" readonly="1"/>
+                            <group string="Scorecard Scores (shown as %; Revenue, GMP and EBITDA are automatic, People is entered e.g. 84%)">
+                                <field name="l_score_rev_score" widget="percentage"/>
+                                <field name="l_score_gmp_score" widget="percentage"/>
+                                <field name="l_score_people_score" widget="percentage"/>
+                                <field name="company_scorecard_total" widget="percentage" readonly="1"/>
                             </group>
                             <div class="alert alert-info"><i class="fa fa-info-circle"/> Pool Distribution: L4 Grand -&gt; OPM 60% / SUP 40%; L5 SUP -&gt; Senior 70% / Ops-Support 30% (in Pool Parameters). Scorecard feeds Bonus Engine Section D.</div>
                         </page>

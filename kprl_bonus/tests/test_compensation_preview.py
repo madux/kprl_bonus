@@ -98,11 +98,10 @@ rs = preview_payout(emp(pool_type="SALES", track="sales", sales_role="asm"),
                          product_knowledge=0.8, call_report=0.9,
                          customer_coverage=0.7, new_customer=0.6), pol,
                     {"value_per_point": 39924.42, "floor_eligible": True})
-check("sales employee engines", rs["classification"]["engines"], ["operations", "sales"])
-check("sales employee ops leg", rs["operations_breakdown"]["gross"] is not None, True)
+check("sales employee engines", rs["classification"]["engines"], ["sales"])
+check("sales employee has no ops leg (no SKU pool share)", rs["operations_breakdown"], None)
 check("sales employee sales leg", rs["sales_breakdown"]["gross"] > 0.0, True)
-check("sales employee combined gross", rs["totals"]["gross"],
-      rs["operations_breakdown"]["gross"] + rs["sales_breakdown"]["gross"])
+check("sales employee gross is sales only", rs["totals"]["gross"], rs["sales_breakdown"]["gross"])
 check("sales employee calculated", rs["status"], "calculated")
 check("asm attainment", round(rs["sales_breakdown"]["attainment"], 6), 0.82)
 rsm_zero_territory = preview_payout(

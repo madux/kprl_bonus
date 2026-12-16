@@ -533,6 +533,13 @@ def payout_vals_from_payload(payload, dept_gmp=1.0, malus_pct=0.0, fixed_deducti
     engines = cls.get("engines", []) or []
     zeros["has_ops_leg"] = "operations" in engines
     zeros["has_sales_leg"] = "sales" in engines
+    if engines and "operations" not in engines:
+        # Sales-only staff (RSM / ASM / RSM+ASM): no share of the SKU pool.
+        # Their pay is the Sales Engine commission, paid via the Payout Report.
+        out = dict(zeros)
+        out["engine_status"] = "calculated"
+        out["blocking_errors_text"] = ""
+        return out
     if ops_errors or not ops or ops.get("gross_bonus") is None:
         out = dict(zeros)
         if not ops_errors:

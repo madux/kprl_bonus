@@ -194,6 +194,7 @@ class KprlTerritoryEngine(models.Model):
         'kprl_employee_engine_line_ids.own_sales',
         'kprl_employee_engine_line_ids.own_retrival',
         'kprl_employee_engine_line_ids.own_target',
+        'kprl_employee_engine_line_ids.employee_id.sales_role',
         'kprl_employee_engine_line_ids.gross_commission',
         'kprl_employee_engine_line_ids.eligible_commission',
         'kprl_employee_engine_line_ids.sales_payout',
@@ -205,9 +206,23 @@ class KprlTerritoryEngine(models.Model):
         for record in self:
             lines = record.kprl_employee_engine_line_ids
 
-            record.national_actual_sales = sum(lines.mapped('own_sales'))
-            record.national_actual_retrivals = sum(lines.mapped('own_retrival'))
-            record.national_sales_target = sum(lines.mapped('own_target'))
+            # National sales = the sales team only (RSM / ASM / RSM+ASM).
+            # Engine lines of other staff (ops, GM/NSM/Head Tech) must not
+            # add to it, whatever their Performance Input holds.
+            sales_lines = lines.filtered(
+                lambda l: l.employee_id.sales_role in ('rsm', 'asm', 'rsm_asm'))
+            record.national_actual_sales = sum(sales_lines.mapped('own_sales'))
+            record.national_actual_retrivals = sum(sales_lines.mapped('own_retrival'))
+            # Walk-in / OFFICE sales have no sales staff (no engine line): the
+            # figures typed on the walk-in territory payout are still national
+            # sales and retrievals (GM / NSM / Head Tech attainment).
+            if record.period_id:
+                walkin = self.env['kprl.territory.payout'].sudo().search([
+                    ('period_id', '=', record.period_id.id),
+                    ('territory_id.is_walkin', '=', True)])
+                record.national_actual_sales += sum(walkin.mapped('territory_sales'))
+                record.national_actual_retrivals += sum(walkin.mapped('territory_retrival'))
+            record.national_sales_target = sum(sales_lines.mapped('own_target'))
             # Workbook B58: the national target is a period parameter.
             if record.period_id.national_sales_target:
                 record.national_sales_target = record.period_id.national_sales_target

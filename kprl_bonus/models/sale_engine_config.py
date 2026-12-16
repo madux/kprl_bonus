@@ -19,6 +19,7 @@ class SaleTerritoryConfig(models.Model):
         'kprl.territory',
         string='Territory',
         required=True,
+        ondelete='cascade',
         index=True,
     )
 

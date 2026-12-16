@@ -118,3 +118,12 @@ vb2 = mapper(big_payload, 1.0, 0.0, 0.0)
 check("mapper respects engine cap", vb2["net_payable"] <= 2000000.0, True)
 check("mapper cap value", vb2["net_payable"], big_eng["net_payable"])
 print("ALL MAPPING CHECKS PASSED")
+
+# Sales-only staff (RSM/ASM): no ops leg, no SKU pool, calculated with zero ops pay.
+so = mapper({"status": "calculated", "blocking_errors": [], "warnings": [],
+             "classification": {"engines": ["sales"], "total_points": 0.0, "deferral_rate": 0.0},
+             "operations_breakdown": None, "sales_breakdown": {"gross": 1.0},
+             "totals": {"gross": 1.0}})
+check("sales-only status", so["engine_status"], "calculated")
+check("sales-only no ops leg", so["has_ops_leg"], False)
+check("sales-only ops pay", so["net_payable"], 0.0)

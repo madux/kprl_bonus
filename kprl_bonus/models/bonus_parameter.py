@@ -316,8 +316,16 @@ class BonusParameter(models.Model):
     l_park5_score = fields.Float(string='Parked Metric 5 Score', digits=(5, 4), default=0.0)
 
     # Scorecard input scores (EBITDA auto-scores from the period: MIN(1, EBITDA/Gate_Full))
-    l_score_rev_score = fields.Float(string='Revenue Achievement Score', digits=(5, 4), default=0.0)
-    l_score_gmp_score = fields.Float(string='GMP & Quality Score', digits=(5, 4), default=0.0)
+    l_score_rev_score = fields.Float(
+        string='Revenue Achievement Score', digits=(5, 4),
+        compute='_compute_auto_scores', store=True, readonly=True,
+        help='Automatic: Quarterly Actual Revenue / Quarterly Target Revenue '
+             '(period Revenue Amount / Quarterly Revenue Target), capped at 1.')
+    l_score_gmp_score = fields.Float(
+        string='GMP & Quality Score', digits=(5, 4),
+        compute='_compute_auto_scores', store=True, readonly=True,
+        help='Automatic: average of the departments\' GMP scores (Dept KPI '
+             'Multiplier rows of the period).')
     l_score_people_score = fields.Float(string='People Score', digits=(5, 4), default=0.0)
     period_ebitda_margin = fields.Float(string='Period EBITDA Margin (%)',
                                         related='period_id.ebitda_margin', readonly=False)
@@ -325,6 +333,26 @@ class BonusParameter(models.Model):
         string='Company Scorecard Total', digits=(16, 4),
         compute='_compute_company_scorecard', store=True,
         help='BONUS ENGINE B37: SUMPRODUCT of the scorecard weights and workbook input scores.')
+
+    @api.constrains('l_score_people_score')
+    def _check_people_score_range(self):
+        for rec in self:
+            if not 0.0 <= (rec.l_score_people_score or 0.0) <= 1.0:
+                raise ValidationError(_(
+                    'People Score must be between 0 and 1 (e.g. 0.84 = 84%%). '
+                    'You entered %s; the 12 you may be thinking of is the weight, '
+                    'set separately.') % rec.l_score_people_score)
+
+    @api.depends('period_id.revenue_amount', 'period_id.revenue_target',
+                 'period_id.dept_kpi_ids.def_factor')
+    def _compute_auto_scores(self):
+        for rec in self:
+            period = rec.period_id
+            target = period.revenue_target or 0.0
+            actual = period.revenue_amount or 0.0
+            rec.l_score_rev_score = min(1.0, actual / target) if target else 0.0
+            factors = period.dept_kpi_ids.mapped('def_factor')
+            rec.l_score_gmp_score = sum(factors) / len(factors) if factors else 0.0
 
     @api.depends('l_score_rev_score', 'l_score_gmp_score', 'l_score_people_score',
                  'period_ebitda_margin', 'full_gate_floor',
