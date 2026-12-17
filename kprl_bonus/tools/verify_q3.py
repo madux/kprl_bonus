@@ -18,6 +18,12 @@ REGIONS = {
     "SW2": (261000000, 168560965),
     "SE/SS": (201000000, 85100751),
 }
+# production names differ from the short names above
+ALIASES = {
+    "SW1": ("SOUTH WEST1", "SOUTH WEST 1"),
+    "SW2": ("SOUTH WEST 2", "SOUTH WEST2"),
+    "SE/SS": ("SOUTH SOUTH & SOUTH EAST",),
+}
 WALKIN_SALES = 3432420
 NATIONAL_TARGET = 965500000
 NATIONAL_SALES = 544077297
@@ -62,7 +68,8 @@ def main():
 
     print("\n-- Regions (team target / sales)")
     for name, (tgt, sales) in REGIONS.items():
-        t = env["kprl.territory"].search([("name", "=", name)], limit=1)  # noqa: F821
+        t = env["kprl.territory"].search(  # noqa: F821
+            [("name", "in", (name,) + ALIASES.get(name, ()))], limit=1)
         if not t:
             check("region %s exists" % name, False,
                   "territories in this DB: %s" % ", ".join(

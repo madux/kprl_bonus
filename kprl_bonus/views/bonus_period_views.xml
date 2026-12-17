@@ -59,6 +59,7 @@
                                 <field name="revenue_target" widget="monetary"/>
                                 <field name="net_rev_target" widget="monetary" invisible="1"/>
                                 <field name='revenue_amount' widget='monetary'/>
+                                <field name='national_sales_target' widget='monetary'/>
                                 <field name='ebitda_amount' widget='monetary'/>
                                 <field name='ebitda_data_complete' invisible='1'/>
                                 
