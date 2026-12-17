@@ -31,10 +31,25 @@ import tempfile
 
 import importlib.util
 
-try:
-    HERE = os.path.dirname(os.path.abspath(__file__))
-except NameError:
-    HERE = "C:/Program Files/Odoo 17.0.20260507/server/custom/kprl/kprl_bonus/tools"
+def _find_tools_dir():
+    """Folder holding xlsx_min.py. Under `odoo-bin shell < script` there is no
+    __file__, so: KPRL_TOOLS_DIR, then __file__, then known install paths."""
+    candidates = [os.environ.get("KPRL_TOOLS_DIR", "").strip()]
+    try:
+        candidates.append(os.path.dirname(os.path.abspath(__file__)))
+    except NameError:
+        pass
+    candidates += [
+        "/opt/odoo17/odoo17/custom-addons/kprl_bonus/kprl_bonus/tools",
+        "C:/Program Files/Odoo 17.0.20260507/server/custom/kprl/kprl_bonus/tools",
+    ]
+    for c in candidates:
+        if c and os.path.isfile(os.path.join(c, "xlsx_min.py")):
+            return c
+    raise RuntimeError("xlsx_min.py not found; set KPRL_TOOLS_DIR to the tools folder")
+
+
+HERE = _find_tools_dir()
 
 # Odoo's bundled Python has no working openpyxl: use the stdlib reader.
 _spec = importlib.util.spec_from_file_location("kprl_xlsx_min", os.path.join(HERE, "xlsx_min.py"))
