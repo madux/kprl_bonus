@@ -20,6 +20,6 @@ for p in found:
                          ("kprl.territory.engine", "period_id"),
                          ("kprl.dept.kpi.multiplier", "period_id")]:
         counts[model.split(".")[-1]] = env[model].search_count([(field, "=", p.id)])
-    print("ID=%s NAME=%s EBITDA=%s KPI=%s REV_TARGET=%s STATE=%s" % (
-        p.id, p.name, p.ebitda_margin, p.company_kpi, p.revenue_target, p.state))
+    print("ID=%s NAME=%s EBITDA=%s KPI=%s NAT_SALES_TARGET=%s STATE=%s" % (
+        p.id, p.name, p.ebitda_margin, p.company_kpi, p.national_sales_target, p.state))
     print("   children: %s" % counts)

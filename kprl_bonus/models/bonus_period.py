@@ -15,7 +15,6 @@ class BonusPeriod(models.Model):
         ('active', 'Active'),
         ('closed', 'Closed'),
     ], string='Status', default='draft', required=True)
-    revenue_target = fields.Float(string='Quaterly Revenue Target', digits='Product Price')
     net_rev_target = fields.Float(string='Net Revenue Target', digits='Product Price')
     # Workbook B20 source: margin is DERIVED from naira amounts, never typed.
     # Period name is the unique key (see name_unique); margin = EBITDA / revenue.

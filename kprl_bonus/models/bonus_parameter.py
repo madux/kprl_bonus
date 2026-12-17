@@ -319,8 +319,9 @@ class BonusParameter(models.Model):
     l_score_rev_score = fields.Float(
         string='Revenue Achievement Score', digits=(5, 4),
         compute='_compute_auto_scores', store=True, readonly=True,
-        help='Automatic: Quarterly Actual Revenue / Quarterly Target Revenue '
-             '(period Revenue Amount / Quarterly Revenue Target), capped at 1.')
+        help='Automatic: Quarterly Actual Revenue / National Quarterly Sales '
+             'Target (period Revenue Amount / National Quarterly Sales Target), '
+             'capped at 1.')
     l_score_gmp_score = fields.Float(
         string='GMP & Quality Score', digits=(5, 4),
         compute='_compute_auto_scores', store=True, readonly=True,
@@ -343,12 +344,12 @@ class BonusParameter(models.Model):
                     'You entered %s; the 12 you may be thinking of is the weight, '
                     'set separately.') % rec.l_score_people_score)
 
-    @api.depends('period_id.revenue_amount', 'period_id.revenue_target',
+    @api.depends('period_id.revenue_amount', 'period_id.national_sales_target',
                  'period_id.dept_kpi_ids.def_factor')
     def _compute_auto_scores(self):
         for rec in self:
             period = rec.period_id
-            target = period.revenue_target or 0.0
+            target = period.national_sales_target or 0.0
             actual = period.revenue_amount or 0.0
             rec.l_score_rev_score = min(1.0, actual / target) if target else 0.0
             factors = period.dept_kpi_ids.mapped('def_factor')
@@ -393,7 +394,7 @@ class BonusParameter(models.Model):
         compute='_compute_gmp_gate_factor', store=True, readonly=True,
         help='Workbook BONUS ENGINE B26 company GMP status factor, including self-report relief.')
 
-    @api.depends('period_id.revenue_amount', 'period_id.revenue_target',
+    @api.depends('period_id.revenue_amount', 'period_id.national_sales_target',
                  'period_id.product_pool_ids.pool_contribution',
                  'period_id.product_pool_ids.quantity_revenue',
                  'l1_pool_funding_method', 'l2_manual_pool_rate_override',
@@ -428,7 +429,7 @@ class BonusParameter(models.Model):
                 rate = min_rate
             revenue = (sum(period.product_pool_ids.mapped('quantity_revenue'))
                        or period.revenue_amount
-                       or period.revenue_target
+                       or period.national_sales_target
                        or 0.0)
             rec.base_bonus_pool = revenue * rate
 

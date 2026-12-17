@@ -9,7 +9,7 @@
                 <field name="date_start"/>
                 <field name="date_end"/>
                 <field name="state" widget="badge"/>
-                <field name="revenue_target" widget="monetary"/>
+                <field name="national_sales_target" widget="monetary"/>
                 <field name="ebitda_margin"/>
                 <field name="company_kpi"/>
                 <field name="sla_status"/>
@@ -56,10 +56,9 @@
                                 <field name="sla_payout_date"/>
                             </group>
                             <group>
-                                <field name="revenue_target" widget="monetary"/>
+                                <field name='national_sales_target' widget='monetary'/>
                                 <field name="net_rev_target" widget="monetary" invisible="1"/>
                                 <field name='revenue_amount' widget='monetary'/>
-                                <field name='national_sales_target' widget='monetary'/>
                                 <field name='ebitda_amount' widget='monetary'/>
                                 <field name='ebitda_data_complete' invisible='1'/>
                                 

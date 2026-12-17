@@ -117,9 +117,9 @@ def main():
         for lab, v in (("revenue", p.l_score_rev_score), ("gmp", p.l_score_gmp_score),
                        ("people", p.l_score_people_score)):
             check("%s score within 0-100%%" % lab, 0.0 <= (v or 0.0) <= 1.0, "%.2f%%" % ((v or 0) * 100))
-        rev_exp = (min(1.0, period.revenue_amount / period.revenue_target)
-                   if period.revenue_target else 0.0)
-        check("revenue score = actual / target", close(p.l_score_rev_score, rev_exp, 0.0001),
+        rev_exp = (min(1.0, period.revenue_amount / period.national_sales_target)
+                   if period.national_sales_target else 0.0)
+        check("revenue score = revenue amount / national sales target", close(p.l_score_rev_score, rev_exp, 0.0001),
               "%.4f vs %.4f" % (p.l_score_rev_score, rev_exp))
         factors = period.dept_kpi_ids.mapped("def_factor")
         gmp_exp = sum(factors) / len(factors) if factors else 0.0

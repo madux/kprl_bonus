@@ -550,10 +550,10 @@ class BonusEngine(models.Model):
             # Workbook BONUS ENGINE B42/B46 link to CONTROL PANEL split inputs.
             self.opm_pool_split = params.l4_opm_share_pct
             self.senior_management_sub_pool = params.senior_mgmt_share_pct
-        # SKU source Sec4→5A: BasePool = Σ contributions, not revenue_target
+        # SKU source Sec4→5A: BasePool = Σ contributions, not the national target
         pool_lines = self.env['kprl.product.pool'].search([('period_id','=',self.period_id.id)])
         base_pool = sum(pool_lines.mapped('pool_contribution')) if pool_lines else 0.0
-        quarterly_rev = sum(pool_lines.mapped('quantity_revenue')) if pool_lines else (self.period_id.revenue_target or 0.0)
+        quarterly_rev = sum(pool_lines.mapped('quantity_revenue')) if pool_lines else (self.period_id.national_sales_target or 0.0)
         self.quarterly_revenue = quarterly_rev
         self.pool_contribution = base_pool
         if params and params.l1_pool_funding_method == 'ebitda':
