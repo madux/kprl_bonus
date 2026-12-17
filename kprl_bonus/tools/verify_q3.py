@@ -64,7 +64,9 @@ def main():
     for name, (tgt, sales) in REGIONS.items():
         t = env["kprl.territory"].search([("name", "=", name)], limit=1)  # noqa: F821
         if not t:
-            check("region %s exists" % name, False)
+            check("region %s exists" % name, False,
+                  "territories in this DB: %s" % ", ".join(
+                      env["kprl.territory"].search([]).mapped("name")))  # noqa: F821
             continue
         fig = t._sheet_figures(period)
         check("%s target" % name, close(fig["target"], tgt), "{:,.0f}".format(fig["target"] or 0))

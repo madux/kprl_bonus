@@ -599,6 +599,14 @@ class BonusEngine(models.Model):
         if to_push:
             pools = {'OPM': self.opm_pool, 'SENMGT': self.senior_management_pool, 'OPSSUP': self.ops_sub_pool}
             totals = {}
+            # Payout rows created before the sales-only rule keep a stale
+            # has_ops_leg flag: refresh it from the policy before counting points.
+            for pp in to_push:
+                if pp.state in ('approved', 'paid') or not pp.employee_id:
+                    continue
+                engines = ((pp._engine_payload() or {}).get('classification') or {}).get('engines') or []
+                if engines and pp.has_ops_leg != ('operations' in engines):
+                    pp.has_ops_leg = 'operations' in engines
             for pp in to_push:
                 # Sales-only staff (RSM/ASM/RSM+ASM) do not share the SKU pool.
                 if not pp.has_ops_leg:
