@@ -131,10 +131,6 @@ access_kprl_payout_run_line_user,kprl.payout.run.line.user,model_kprl_payout_run
 access_kprl_asm_team_performance_user,kprl.asm.team.performance.user,model_kprl_asm_team_performance,group_kprl_user,1,0,1,0
 access_kprl_payout_run_line_finance,kprl.payout.run.line.finance,model_kprl_payout_run_line,group_kprl_finance,1,1,1,0
 access_kprl_payout_run_line_ceo,kprl.payout.run.line.ceo,model_kprl_payout_run_line,group_kprl_ceo,1,1,1,0
-access_kprl_payout_export_wizard_finance,kprl.payout.export.wizard.finance,model_kprl_payout_export_wizard,group_kprl_finance,1,1,1,1
-access_kprl_payout_export_wizard_ceo,kprl.payout.export.wizard.ceo,model_kprl_payout_export_wizard,group_kprl_ceo,1,1,1,1
-access_kprl_territory_payout_export_wizard_finance,kprl.territory.payout.export.wizard.finance,model_kprl_territory_payout_export_wizard,group_kprl_finance,1,1,1,1
-access_kprl_territory_payout_export_wizard_ceo,kprl.territory.payout.export.wizard.ceo,model_kprl_territory_payout_export_wizard,group_kprl_ceo,1,1,1,1
 access_kprl_product_copy_wizard_finance,kprl.product.copy.wizard.finance,model_kprl_product_copy_wizard,group_kprl_finance,1,1,1,1
 access_kprl_product_copy_wizard_ceo,kprl.product.copy.wizard.ceo,model_kprl_product_copy_wizard,group_kprl_ceo,1,1,1,1
 access_kprl_territory_payout_line_user,kprl.territory.payout.line.user,model_kprl_territory_payout_line,group_kprl_user,1,0,0,0
@@ -147,3 +143,5 @@ access_kprl_territory_add_member_admin,kprl.territory.add.member.admin,model_kpr
 access_kprl_territory_add_member_finance,kprl.territory.add.member.finance,model_kprl_territory_add_member,group_kprl_finance,1,1,1,1
 access_kprl_territory_add_member_exec_director,kprl.territory.add.member.exec_director,model_kprl_territory_add_member,group_kprl_exec_director,1,1,1,1
 access_kprl_territory_add_member_ceo,kprl.territory.add.member.ceo,model_kprl_territory_add_member,group_kprl_ceo,1,1,1,1
+access_kprl_payout_consolidated_wizard_finance,kprl.payout.consolidated.wizard.finance,model_kprl_payout_consolidated_wizard,group_kprl_finance,1,1,1,1
+access_kprl_payout_consolidated_wizard_ceo,kprl.payout.consolidated.wizard.ceo,model_kprl_payout_consolidated_wizard,group_kprl_ceo,1,1,1,1

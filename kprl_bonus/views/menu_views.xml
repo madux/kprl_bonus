@@ -176,6 +176,13 @@
               action="action_kprl_payout_report"
               sequence="25"/>
               
+    <menuitem id="menu_kprl_payout_download"
+              groups="kprl_bonus.group_kprl_finance"
+              name="Download Payouts"
+              parent="menu_kprl_payouts"
+              action="action_kprl_payout_consolidated_wizard"
+              sequence="28"/>
+
     <menuitem id="menu_kprl_deferred"
               groups="kprl_bonus.group_kprl_user"
               name="Deferred Ledger"

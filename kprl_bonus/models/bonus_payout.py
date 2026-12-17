@@ -223,13 +223,13 @@ class BonusPayout(models.Model):
         }
 
     def action_export_payouts_xlsx(self):
-        """List-header button: ask which quarter, then download that quarter's staff."""
+        """List-header button: open the consolidated payout download (quarter + team + format)."""
         if not self.env.user.has_group('kprl_bonus.group_kprl_finance'):
-            raise AccessError(_('Staff payout export is restricted to Finance / CEO.'))
+            raise AccessError(_('Payout export is restricted to Finance / CEO.'))
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Download Staff Payouts'),
-            'res_model': 'kprl.payout.export.wizard',
+            'name': _('Download Payouts'),
+            'res_model': 'kprl.payout.consolidated.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'active_domain': self.env.context.get('active_domain') or []},

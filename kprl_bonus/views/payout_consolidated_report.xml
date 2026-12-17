@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_payout_consolidated" model="report.paperformat">
+        <field name="name">KPRL Consolidated Payouts (A4 Landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">10</field>
+        <field name="margin_left">8</field>
+        <field name="margin_right">8</field>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_payout_consolidated" model="ir.actions.report">
+        <field name="name">Consolidated Payouts</field>
+        <field name="model">kprl.payout.consolidated.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">kprl_bonus.report_payout_consolidated</field>
+        <field name="report_file">kprl_bonus.report_payout_consolidated</field>
+        <field name="paperformat_id" ref="paperformat_payout_consolidated"/>
+        <field name="print_report_name">'Payouts-%s-%s' % (object._team_label(), object.period_id.name or 'period')</field>
+    </record>
+
+    <template id="report_payout_consolidated">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="sheets" t-value="doc._get_sheets()"/>
+                <t t-foreach="sheets" t-as="sh">
+                    <div t-attf-style="font-family: 'Segoe UI', Arial, sans-serif; font-size: 8px; #{'page-break-before: always;' if not sh_first else ''}">
+                        <h2 style="font-size: 14px; color: #1a3c6e; margin: 0 0 2px 0;" t-out="sh['title']"/>
+                        <div style="font-size: 9px; color: #555; margin-bottom: 1px;">
+                            Team: <t t-out="doc._team_label()"/> | Sheet: <t t-out="sh['name']"/>
+                        </div>
+                        <div t-foreach="sh['subtitle_lines']" t-as="line"
+                             style="font-size: 9px; color: #555;" t-out="line"/>
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 6px;">
+                            <thead>
+                                <tr>
+                                    <th t-foreach="sh['headers']" t-as="h"
+                                        style="background: #1a3c6e; color: #fff; border: 1px solid #1a3c6e; padding: 3px 2px; text-align: left;"
+                                        t-out="h"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="sh['rows']" t-as="row" style="page-break-inside: avoid;">
+                                    <t t-foreach="range(len(sh['headers']))" t-as="i">
+                                        <t t-set="val" t-value="row[i] if i &lt; len(row) else ''"/>
+                                        <td t-if="i in sh['amount_cols']"
+                                            style="border: 1px solid #ccc; padding: 2px; text-align: right; white-space: nowrap;"
+                                            t-out="'{:,.2f}'.format(val or 0.0)"/>
+                                        <td t-else=""
+                                            style="border: 1px solid #ccc; padding: 2px;"
+                                            t-out="val"/>
+                                    </t>
+                                </tr>
+                                <tr t-if="sh['rows']" style="font-weight: bold; background: #eef2f8;">
+                                    <t t-foreach="range(len(sh['headers']))" t-as="i">
+                                        <td t-if="i == 0" style="border: 1px solid #ccc; padding: 2px;">TOTAL</td>
+                                        <td t-elif="i in sh['amount_cols']"
+                                            style="border: 1px solid #ccc; padding: 2px; text-align: right; white-space: nowrap;"
+                                            t-out="'{:,.2f}'.format(sh['totals'].get(i, 0.0))"/>
+                                        <td t-else="" style="border: 1px solid #ccc; padding: 2px;"/>
+                                    </t>
+                                </tr>
+                                <tr t-if="not sh['rows']">
+                                    <td t-att-colspan="len(sh['headers'])"
+                                        style="border: 1px solid #ccc; padding: 6px; text-align: center; color: #888;">
+                                        No records for this quarter.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

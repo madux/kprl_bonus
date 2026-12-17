@@ -7,10 +7,10 @@
             <tree create="0" delete="0" decoration-muted="state == 'draft'">
                 <header>
                     <button name="action_export_payouts_xlsx" type="object"
-                            string="Download Excel" class="btn-primary"
+                            string="Download Payouts" class="btn-primary"
                             display="always"
                             groups="kprl_bonus.group_kprl_finance"
-                            help="Choose a quarter and download its territory payouts as an Excel sheet."/>
+                            help="Choose a quarter and team (Ops, Sales or Combined) and download as Excel or PDF."/>
                 </header>
                 <field name="territory_id"/>
                 <field name="period_id"/>
@@ -31,25 +31,6 @@
                        decoration-danger="gate_status == 'nodata'"/>
                 <field name="state" widget="badge"/>
             </tree>
-        </field>
-    </record>
-
-    <record id="view_kprl_territory_payout_export_wizard_form" model="ir.ui.view">
-        <field name="name">kprl.territory.payout.export.wizard.form</field>
-        <field name="model">kprl.territory.payout.export.wizard</field>
-        <field name="arch" type="xml">
-            <form string="Download Territory Payouts">
-                <group>
-                    <field name="period_id" placeholder="Select the quarter to download"
-                           options="{'no_create': True, 'no_open': True}"/>
-                    <field name="region_count" readonly="1" invisible="not period_id"/>
-                </group>
-                <footer>
-                    <button name="action_download" type="object" string="Download Excel"
-                            class="btn-primary" data-hotkey="q"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
-                </footer>
-            </form>
         </field>
     </record>
 

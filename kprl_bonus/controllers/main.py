@@ -3,6 +3,7 @@ import base64
 from odoo import http
 from odoo.http import request, Response
 from odoo.exceptions import AccessError
+from odoo.addons.kprl_bonus.models import payout_sheets
 from odoo.addons.web.controllers.main import Home
 # -*- coding: utf-8 -*-
 import logging
@@ -1021,25 +1022,40 @@ class KprlLedger(http.Controller):
                       'attachment; filename=Bonus-Ledger-%s.xlsx' % safe)])
 
 
-PAYOUT_SHEET_COLUMNS = [
-    ("No", 6), ("Period", 16), ("Staff ID", 14), ("Name", 28),
-    ("Department", 20), ("Grade", 22), ("Base Eligible", 16),
-    ("Gross Bonus", 16), ("Deferred", 14), ("Bonus after Deferral", 18),
-    ("Net Bonus", 16), ("Gov Tax Rate (%)", 14), ("Gov Tax", 14),
-    ("Take-Home Pay", 18), ("Gross Commission (Sales Engine)", 20),
-    ("Status", 12),
-]
-PAYOUT_SHEET_AMOUNT_COLS = (6, 7, 8, 9, 10, 12, 13, 14)
-
-
 class KprlPayoutSheet(http.Controller):
-    """Staff Payouts Excel export for the whole list. Finance and above."""
+    """Payout exports (Excel / PDF). Finance and above."""
 
+    @staticmethod
+    def _require_finance():
+        if not request.env.user.has_group('kprl_bonus.group_kprl_finance'):
+            raise AccessError('Payout export is restricted to Finance / CEO.')
+
+    @staticmethod
+    def _xlsx_response(content, filename):
+        return Response(
+            content,
+            headers=[('Content-Type',
+                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+                     ('Content-Disposition', 'attachment; filename=%s' % filename)])
+
+    @staticmethod
+    def _safe(text):
+        return ''.join(ch if ch.isalnum() or ch in ('-', '_') else '_' for ch in (text or 'period'))[:60]
+
+    @staticmethod
+    def _period_or_error(period_id):
+        if not (period_id and str(period_id).isdigit()):
+            raise AccessError('Select the quarter to download.')
+        period = request.env['kprl.bonus.period'].browse(int(period_id))
+        if not period.exists():
+            raise AccessError('Bonus period not found.')
+        return period
+
+    # -- legacy single-purpose routes (kept for bookmarks) ----------------
     @http.route('/kprl/payouts/xlsx', type='http', auth='user',
                 methods=['GET'], csrf=False)
     def payouts_xlsx(self, ids=None, period_id=None, domain=None, **kw):
-        if not request.env.user.has_group('kprl_bonus.group_kprl_finance'):
-            raise AccessError('Staff payout export is restricted to Finance / CEO.')
+        self._require_finance()
         Payout = request.env['kprl.bonus.payout']
         search_domain = []
         if domain:
@@ -1055,202 +1071,49 @@ class KprlPayoutSheet(http.Controller):
             search_domain.append(('period_id', '=', int(period_id)))
         # no limit: the whole filtered list, not just the 80 rows shown on a page
         payouts = Payout.search(search_domain, order='period_id, employee_id')
-        states = dict(Payout._fields['state']._description_selection(request.env))
-        money = lambda v: float(v or 0.0)
-        rows = []
-        for seq, po in enumerate(payouts, start=1):
-            emp = po.employee_id
-            rows.append((
-                seq, po.period_id.name or '', emp.staff_id or '', emp.name or '',
-                po.department_id.name or '', po.grade_id.name or '',
-                money(po.base_eligible), money(po.gross_payable),
-                money(po.deferred_amount), money(po.net_immediate),
-                money(po.net_payable), money(po.gov_tax_rate),
-                money(po.gov_tax_amount), money(po.take_home_pay),
-                money(po.gross_commission), states.get(po.state, po.state or ''),
-            ))
+        sheet = payout_sheets.staff_payout_sheet_from_records(request.env, payouts)
         periods = ', '.join(sorted(set(payouts.mapped('period_id.name')))) or 'N/A'
-        stamp = datetime.now().strftime('%d %B %Y %H:%M')
-        from odoo.addons.kprl_bonus.tools.xlsx_write import (
-            build_ledger_workbook as _build)
-        content = _build(
-            'KPRL Staff Payouts',
-            ['Period(s): %s - %s staff' % (periods, len(rows)),
-             'Generated %s by %s' % (stamp, request.env.user.name)],
-            [n for n, _w in PAYOUT_SHEET_COLUMNS],
-            [w for _n, w in PAYOUT_SHEET_COLUMNS],
-            [list(r) for r in rows], PAYOUT_SHEET_AMOUNT_COLS)
-        safe = ''.join(ch if ch.isalnum() or ch in ('-', '_') else '_' for ch in periods)[:60]
-        return Response(
-            content,
-            headers=[('Content-Type',
-                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
-                     ('Content-Disposition',
-                      'attachment; filename=Staff-Payouts-%s.xlsx' % safe)])
-
-
-TERRITORY_SHEET_COLUMNS = [
-    ("No", 6), ("Period", 16), ("Region", 24), ("Type", 12), ("RSM", 26),
-    ("Region Target", 18), ("Sales", 18), ("Sales Variance (Shortfall)", 20),
-    ("Cash Collection (Retrievals)", 20), ("Outstanding Receivables", 20),
-    ("Sales % Achieved", 12), ("Retrievals % Achieved", 12),
-    ("RSM Payout", 16), ("ASM Payouts", 16), ("Commission Payable", 18),
-    ("Gate", 10), ("Status", 12),
-]
-TERRITORY_SHEET_AMOUNT_COLS = (5, 6, 7, 8, 9, 12, 13, 14)
-
-TERRITORY_DETAIL_COLUMNS = [
-    ("No", 6), ("Period", 16), ("Region", 24), ("Role", 12), ("Staff ID", 14),
-    ("Name", 28), ("Target (basis)", 18), ("Sales (basis)", 18),
-    ("Attainment %", 12), ("Sales Gate", 12), ("Commission Payout", 18),
-    ("Own Target", 18), ("Own Sales", 18),
-]
-TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12)  # basis columns are text (not additive)
-
-NATIONAL_SHEET_COLUMNS = [
-    ("No", 6), ("Period", 16), ("Role", 14), ("Staff ID", 14), ("Name", 28),
-    ("National Target", 18), ("National Sales", 18), ("Sales % Achieved", 12),
-    ("Retrieval Rate", 12), ("Sales Gate", 10), ("Retrieval Gate", 12),
-    ("Pool Share", 10), ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
-    ("Eligible Commission", 18), ("KPI Mult", 10), ("Tenure Mult", 10),
-    ("Sales Payout", 18),
-]
-NATIONAL_SHEET_AMOUNT_COLS = (12, 13, 14, 17)
-
-
-class KprlTerritoryPayoutSheet(http.Controller):
-    """Territory Payouts Excel export for one quarter. Finance and above."""
+        return self._xlsx_response(
+            payout_sheets.build_workbook([sheet]),
+            'Staff-Payouts-%s.xlsx' % self._safe(periods))
 
     @http.route('/kprl/territory-payouts/xlsx', type='http', auth='user',
                 methods=['GET'], csrf=False)
     def territory_payouts_xlsx(self, period_id=None, **kw):
-        if not request.env.user.has_group('kprl_bonus.group_kprl_finance'):
-            raise AccessError('Territory payout export is restricted to Finance / CEO.')
-        if not (period_id and str(period_id).isdigit()):
-            raise AccessError('Select the quarter to download.')
-        period = request.env['kprl.bonus.period'].browse(int(period_id))
-        if not period.exists():
-            raise AccessError('Bonus period not found.')
-        Payout = request.env['kprl.territory.payout']
-        payouts = Payout.search([('period_id', '=', period.id)], order='territory_id')
-        states = dict(Payout._fields['state']._description_selection(request.env))
-        gates = dict(Payout._fields['gate_status']._description_selection(request.env))
-        money = lambda v: float(v or 0.0)
-        pct = lambda v: '%.2f%%' % float(v or 0.0)  # non-amount cells are written as text
-        rows = []
-        for seq, po in enumerate(payouts, start=1):
-            rows.append((
-                seq, po.period_id.name or '', po.territory_id.name or '',
-                'Walk-in / Office' if po.is_walkin else 'Regional',
-                po.rsm_id.name or '',
-                money(po.sheet_target), money(po.sheet_sales),
-                money(po.sheet_variance), money(po.sheet_cash),
-                money(po.sheet_outstanding),
-                pct(po.sheet_sales_pct), pct(po.sheet_retr_pct),
-                money(po.rsm_payout), money(po.asm_payout),
-                money(po.commission_payable),
-                gates.get(po.gate_status, '') if po.gate_status else '',
-                states.get(po.state, po.state or ''),
-            ))
-        # Sheet 2: every RSM / ASM of every region with their own payout
-        role_label = dict(request.env['kprl.territory.payout.line']._fields['role']
-                          ._description_selection(request.env))
-        role_order = {'rsm': 0, 'rsm_asm': 0, 'asm': 1}
-        detail = []
-        n = 0
-        for po in payouts:
-            for ln in po.line_ids.sorted(lambda l: (role_order.get(l.role, 2), l.id)):
-                n += 1
-                emp = ln.employee_id
-                # RSM / RSM+ASM are measured on the REGION; ASM on own figures.
-                # Show the same basis for Target, Sales and Attainment.
-                if ln.role in ('rsm', 'rsm_asm'):
-                    basis_target, basis_sales = po.sheet_target, po.sheet_sales
-                else:
-                    basis_target, basis_sales = ln.own_target, ln.own_sales
-                detail.append([
-                    n, po.period_id.name or '', po.territory_id.name or '',
-                    role_label.get(ln.role, ln.role or ''),
-                    emp.staff_id or '', emp.name or '',
-                    '{:,.2f}'.format(money(basis_target)), '{:,.2f}'.format(money(basis_sales)),
-                    pct(ln.attainment_pct), '%.2f' % float(ln.sales_gate or 0.0),
-                    money(ln.commission),
-                    money(ln.own_target), money(ln.own_sales)])
-        # Sheet 3: GM / NSM / Head Tech (national roles, no region). Same
-        # source as the workbook PAYOUT REPORT: their SALES ENGINE rows.
-        national = []
-        engine = request.env['kprl.territory.engine'].search(
-            [('period_id', '=', period.id)], limit=1)
-        nat_order = {'gm': 0, 'nsm': 1, 'headtech': 2}
-        nat_label = {'gm': 'GM', 'nsm': 'NSM', 'headtech': 'Head Tech'}
-        nat_lines = engine.kprl_employee_engine_line_ids.filtered(
-            lambda l: l.employee_id and l.sales_role in nat_order
-        ).sorted(lambda l: (nat_order[l.sales_role], l.id)) if engine else []
-        for i, ln in enumerate(nat_lines, start=1):
-            emp = ln.employee_id
-            national.append([
-                i, period.name or '', nat_label[ln.sales_role],
-                emp.staff_id or '', emp.name or '',
-                '{:,.2f}'.format(money(engine.national_sales_target)),
-                '{:,.2f}'.format(money(engine.national_actual_sales)),
-                pct((ln.sales_attain or 0.0) * 100.0),
-                pct((ln.retrival_rate or 0.0) * 100.0),
-                '%.2f' % float(ln.sales_gate or 0.0),
-                '%.2f' % float(ln.retrival_gate or 0.0),
-                '%.2f%%' % ((ln.eff_pool_share or 0.0) * 100.0),
-                money(ln.commission_sales), money(ln.commission_retrival),
-                money(ln.eligible_commission),
-                '%.4f' % float(ln.kpi_mult or 0.0),
-                '%.2f' % float(ln.tenure_mult or 0.0),
-                money(ln.sales_payout)])
-        national_total = sum(r[17] for r in national)
-        regional_total = sum(float(po.commission_payable or 0.0) for po in payouts)
-        # reconcile against the Sales Engine total payout
-        engine_total = float(engine.total_sales_payout or 0.0) if engine else 0.0
-        check_note = ('Check: regions %s + national %s = %s; Sales Engine total %s%s' % (
-            '{:,.2f}'.format(regional_total), '{:,.2f}'.format(national_total),
-            '{:,.2f}'.format(regional_total + national_total),
-            '{:,.2f}'.format(engine_total),
-            '' if abs(regional_total + national_total - engine_total) < 1.0
-            else '  ** DIFFERENCE - refresh the Sales Engine **'))
-        stamp = datetime.now().strftime('%d %B %Y %H:%M')
-        from odoo.addons.kprl_bonus.tools.xlsx_write import (
-            build_ledger_workbook as _build)
-        content = _build(
-            'KPRL Territory Payouts',
-            ['Period: %s - %s region(s)' % (period.name or 'N/A', len(rows)),
-             'Generated %s by %s' % (stamp, request.env.user.name)],
-            [n for n, _w in TERRITORY_SHEET_COLUMNS],
-            [w for _n, w in TERRITORY_SHEET_COLUMNS],
-            [list(r) for r in rows], TERRITORY_SHEET_AMOUNT_COLS,
-            sheet_name='Regions',
-            extra_sheets=[{
-                'name': 'RSM & ASM Payouts',
-                'title': 'KPRL Territory Payouts - RSM & ASM Detail',
-                'subtitle_lines': ['Period: %s - %s staff' % (period.name or 'N/A', len(detail)),
-                                   'Generated %s by %s' % (stamp, request.env.user.name)],
-                'headers': [h for h, _w in TERRITORY_DETAIL_COLUMNS],
-                'widths': [w for _h, w in TERRITORY_DETAIL_COLUMNS],
-                'rows': detail,
-                'amount_cols': TERRITORY_DETAIL_AMOUNT_COLS,
-            }, {
-                'name': 'GM, NSM & Head Tech',
-                'title': 'KPRL Territory Payouts - National Leadership (GM, NSM, Head Tech)',
-                'subtitle_lines': ['Period: %s - %s staff' % (period.name or 'N/A', len(national)),
-                                   check_note],
-                'headers': [h for h, _w in NATIONAL_SHEET_COLUMNS],
-                'widths': [w for _h, w in NATIONAL_SHEET_COLUMNS],
-                'rows': national,
-                'amount_cols': NATIONAL_SHEET_AMOUNT_COLS,
-            }])
-        safe = ''.join(ch if ch.isalnum() or ch in ('-', '_') else '_'
-                       for ch in (period.name or 'period'))[:60]
+        self._require_finance()
+        period = self._period_or_error(period_id)
+        return self._xlsx_response(
+            payout_sheets.build_workbook(payout_sheets.territory_sheets(request.env, period)),
+            'Territory-Payouts-%s.xlsx' % self._safe(period.name))
+
+    # -- consolidated (Ops / Sales / Combined) ----------------------------
+    def _consolidated(self, period_id, team):
+        self._require_finance()
+        if team not in payout_sheets.TEAM_LABELS:
+            team = payout_sheets.TEAM_COMBINED
+        period = self._period_or_error(period_id)
+        sheets = payout_sheets.sheets_for_team(request.env, period, team)
+        fname = 'Payouts-%s-%s' % (payout_sheets.TEAM_LABELS[team], self._safe(period.name))
+        return period, team, sheets, fname
+
+    @http.route('/kprl/payouts/consolidated/xlsx', type='http', auth='user',
+                methods=['GET'], csrf=False)
+    def consolidated_xlsx(self, period_id=None, team='combined', **kw):
+        _period, _team, sheets, fname = self._consolidated(period_id, team)
+        return self._xlsx_response(payout_sheets.build_workbook(sheets), fname + '.xlsx')
+
+    @http.route('/kprl/payouts/consolidated/pdf', type='http', auth='user',
+                methods=['GET'], csrf=False)
+    def consolidated_pdf(self, period_id=None, team='combined', **kw):
+        period, team, _sheets, fname = self._consolidated(period_id, team)
+        wiz = request.env['kprl.payout.consolidated.wizard'].create(
+            {'period_id': period.id, 'team': team})
+        report = request.env.ref('kprl_bonus.action_report_payout_consolidated')
+        pdf, _ext = report.sudo()._render_qweb_pdf(report.report_name, [wiz.id])
         return Response(
-            content,
-            headers=[('Content-Type',
-                      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
-                     ('Content-Disposition',
-                      'attachment; filename=Territory-Payouts-%s.xlsx' % safe)])
+            pdf,
+            headers=[('Content-Type', 'application/pdf'),
+                     ('Content-Disposition', 'attachment; filename=%s.pdf' % fname)])
 
 
 def _check_payslip_access(payout):

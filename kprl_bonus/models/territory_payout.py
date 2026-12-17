@@ -226,15 +226,16 @@ class TerritoryPayout(models.Model):
         return self.territory_id.action_add_member()
 
     def action_export_payouts_xlsx(self):
-        """List-header button: ask which quarter, then download its territory payouts."""
+        """List-header button: open the consolidated payout download (quarter + team + format)."""
         if not self.env.user.has_group('kprl_bonus.group_kprl_finance'):
-            raise AccessError(_('Territory payout export is restricted to Finance / CEO.'))
+            raise AccessError(_('Payout export is restricted to Finance / CEO.'))
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Download Territory Payouts'),
-            'res_model': 'kprl.territory.payout.export.wizard',
+            'name': _('Download Payouts'),
+            'res_model': 'kprl.payout.consolidated.wizard',
             'view_mode': 'form',
             'target': 'new',
+            'context': {'active_domain': self.env.context.get('active_domain') or []},
         }
 
     # ── workflow (the only manual step) ────────────────────────

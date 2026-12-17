@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-     <record id="view_kprl_payout_export_wizard_form" model="ir.ui.view">
-        <field name="name">kprl.payout.export.wizard.form</field>
-        <field name="model">kprl.payout.export.wizard</field>
+    <record id="view_kprl_payout_consolidated_wizard_form" model="ir.ui.view">
+        <field name="name">kprl.payout.consolidated.wizard.form</field>
+        <field name="model">kprl.payout.consolidated.wizard</field>
         <field name="arch" type="xml">
-            <form string="Download Staff Payouts">
+            <form string="Download Payouts">
                 <group>
-                    <field name="period_id" options="{'no_create': True, 'no_open': True}"/>
-                    <field name="staff_count" readonly="1"/>
+                    <field name="period_id" placeholder="Select the quarter"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <field name="team" widget="radio"/>
+                    <field name="staff_count" readonly="1" invisible="not period_id or team == 'sales'"/>
+                    <field name="region_count" readonly="1" invisible="not period_id or team == 'ops'"/>
                 </group>
                 <footer>
-                    <button name="action_download" type="object" string="Download Excel"
-                            class="btn-primary" data-hotkey="q"/>
+                    <button name="action_download_xlsx" type="object" string="Download Excel"
+                            class="btn-primary" data-hotkey="q" icon="fa-file-excel-o"/>
+                    <button name="action_download_pdf" type="object" string="Download PDF"
+                            class="btn-primary" data-hotkey="w" icon="fa-file-pdf-o"/>
                     <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>
         </field>
+    </record>
+
+    <record id="action_kprl_payout_consolidated_wizard" model="ir.actions.act_window">
+        <field name="name">Download Payouts</field>
+        <field name="res_model">kprl.payout.consolidated.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
     </record>
      <record id="action_kprl_bonus_payout" model="ir.actions.act_window">
         <field name="name">Staff Payouts</field>
@@ -29,10 +41,10 @@
             <tree>
                 <header>
                     <button name="action_export_payouts_xlsx" type="object"
-                            string="Download Excel" class="btn-primary"
+                            string="Download Payouts" class="btn-primary"
                             display="always"
                             groups="kprl_bonus.group_kprl_finance"
-                            help="Choose a quarter and download every staff payout in it as an Excel sheet."/>
+                            help="Choose a quarter and team (Ops, Sales or Combined) and download as Excel or PDF."/>
                 </header>
                 <field name="period_id"/>
                 <field name="employee_id"/>
