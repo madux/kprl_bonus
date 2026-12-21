@@ -271,8 +271,9 @@ class TerritoryPayout(models.Model):
         team_target = sum(lines.mapped('own_target'))
         source = territory.target_source or 'team'
         effective = rsm_target if source == 'rsm' else team_target
-        sales = sum(lines.mapped('own_sales'))
-        retr = sum(lines.mapped('own_retrival'))
+        # Same basis as the commissions (_territory_actuals): includes staff
+        # who have a Performance Input but no engine line.
+        sales, retr = lines[:1]._territory_actuals(engine, territory)
         attain = (sales / effective * 100.0) if effective else 0.0
         rsm_pay = sum(rsm_lines.mapped('sales_payout'))
         asm_pay = sum(asm_lines.mapped('sales_payout'))
@@ -322,6 +323,11 @@ class TerritoryPayout(models.Model):
                 'own_sales': ln.own_sales,
                 'attainment_pct': (ln.sales_attain or 0.0) * 100.0,
                 'sales_gate': ln.sales_gate,
+                'own_retrival': ln.own_retrival,
+                'retrival_rate_pct': (ln.retrival_rate or 0.0) * 100.0,
+                'retrival_gate': ln.retrival_gate,
+                'commission_sales': ln.commission_sales,
+                'commission_retrival': ln.commission_retrival,
                 'commission': ln.sales_payout,
             })
         return rec
@@ -343,4 +349,9 @@ class TerritoryPayoutLine(models.Model):
     own_sales = fields.Float(digits='Product Price')
     attainment_pct = fields.Float(string='Attainment (%)', digits=(5, 2))
     sales_gate = fields.Float(string='Sales Gate', digits=(5, 2))
+    own_retrival = fields.Float(string='Retrievals', digits='Product Price')
+    retrival_rate_pct = fields.Float(string='Retrieval Rate (%)', digits=(5, 2))
+    retrival_gate = fields.Float(string='Retrieval Gate', digits=(5, 2))
+    commission_sales = fields.Float(string='Sales Commission', digits='Product Price')
+    commission_retrival = fields.Float(string='Retrieval Commission', digits='Product Price')
     commission = fields.Float(string='Payout', digits='Product Price')

@@ -130,6 +130,11 @@
                                     <field name="own_sales" widget="monetary" sum="Sales"/>
                                     <field name="attainment_pct" widget="progressbar"/>
                                     <field name="sales_gate"/>
+                                    <field name="own_retrival" widget="monetary" sum="Retrievals"/>
+                                    <field name="retrival_rate_pct"/>
+                                    <field name="retrival_gate"/>
+                                    <field name="commission_sales" widget="monetary" optional="show"/>
+                                    <field name="commission_retrival" widget="monetary" optional="show"/>
                                     <field name="commission" widget="monetary" sum="Total"/>
                                 </tree>
                             </field>

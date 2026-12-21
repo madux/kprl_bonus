@@ -153,7 +153,7 @@ def calculate_sales_payout(sales, policy, highest_asm_sub_base=0.0):
                 "commissionable_sales_base": s_base,
                 "commissionable_retrieval_base": r_base,
                 "sales_commission": s_comm, "retrieval_commission": r_comm})
-    eligible = sales_gate * (s_comm + (retr_gate or 0.0) * r_comm)
+    eligible = sales_gate * s_comm + (retr_gate or 0.0) * r_comm
     out["eligible_commission"] = eligible
     pk_eff = s.get("effective_pk", s.get("product_knowledge"))
     out["effective_pk"] = pk_eff

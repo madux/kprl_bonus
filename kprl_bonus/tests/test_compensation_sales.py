@@ -38,11 +38,16 @@ check("asm kpi", round(r["kpi_multiplier"], 6), round(0.80 + (0.8*0.4 + 0.9*0.1 
 check("asm accel none", r["accelerator"], 1.0)
 check("asm normal cap", r["cap"], 2000000.0)
 check("asm capped", r["final_payout"] <= 2000000.0, True)
-# below-floor ASM: attainment 0.5 -> gate 0 -> eligible 0
+# below sales floor, retrieval minimum met: sales part 0, retrieval part still paid
 r0 = S.calculate_sales_payout(asm_entry(own_sales=50e6, own_retrieval=40e6), pol)
 check("subfloor gate", r0["sales_gate"], 0.0)
-check("subfloor eligible", r0["eligible_commission"], 0.0)
-check("subfloor final", r0["final_payout"], 0.0)
+check("subfloor retr gate", r0["retrieval_gate"], 1.0)
+check("subfloor eligible", r0["eligible_commission"], r0["retrieval_commission"])
+check("subfloor final positive", r0["final_payout"] > 0.0, True)
+# both below minimum: nothing
+rb = S.calculate_sales_payout(asm_entry(own_sales=50e6, own_retrieval=20e6), pol)
+check("both below eligible", rb["eligible_commission"], 0.0)
+check("both below final", rb["final_payout"], 0.0)
 # ramp mid: attainment 0.675 on ASM floor 0.65/min 0.70 -> 0.5
 rm = S.calculate_sales_payout(asm_entry(own_sales=67.5e6, own_retrieval=60e6), pol)
 check("ramp gate half", rm["sales_gate"], 0.5)

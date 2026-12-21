@@ -39,18 +39,20 @@ TERRITORY_DETAIL_COLUMNS = [
     ("Name", 28), ("Target (basis)", 18), ("Sales (basis)", 18),
     ("Attainment %", 12), ("Sales Gate", 12), ("Commission Payout", 18),
     ("Own Target", 18), ("Own Sales", 18),
+    ("Retrieval Rate", 12), ("Retrieval Gate", 12), ("Own Retrievals", 18),
+    ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
 ]
-TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12)  # basis columns are text (not additive)
+TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12, 15, 16, 17)  # basis columns are text (not additive)
 
 NATIONAL_SHEET_COLUMNS = [
     ("No", 6), ("Period", 16), ("Role", 14), ("Staff ID", 14), ("Name", 28),
-    ("National Target", 18), ("National Sales", 18), ("Sales % Achieved", 12),
+    ("National Target", 18), ("National Sales", 18), ("National Retrievals", 18), ("Sales % Achieved", 12),
     ("Retrieval Rate", 12), ("Sales Gate", 10), ("Retrieval Gate", 12),
     ("Pool Share", 10), ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
     ("Eligible Commission", 18), ("KPI Mult", 10), ("Tenure Mult", 10),
     ("Sales Payout", 18),
 ]
-NATIONAL_SHEET_AMOUNT_COLS = (12, 13, 14, 17)
+NATIONAL_SHEET_AMOUNT_COLS = (13, 14, 15, 18)
 
 
 def _money(v):
@@ -147,7 +149,10 @@ def territory_sheets(env, period):
                 emp.staff_id or '', emp.name or '',
                 '{:,.2f}'.format(_money(basis_target)), '{:,.2f}'.format(_money(basis_sales)),
                 _pct(ln.attainment_pct), '%.2f' % float(ln.sales_gate or 0.0),
-                _money(ln.commission), _money(ln.own_target), _money(ln.own_sales)])
+                _money(ln.commission), _money(ln.own_target), _money(ln.own_sales),
+                _pct(ln.retrival_rate_pct), '%.2f' % float(ln.retrival_gate or 0.0),
+                _money(ln.own_retrival), _money(ln.commission_sales),
+                _money(ln.commission_retrival)])
     # GM / NSM / Head Tech: national roles, from the SALES ENGINE rows
     national = []
     engine = env['kprl.territory.engine'].search([('period_id', '=', period.id)], limit=1)
@@ -163,6 +168,7 @@ def territory_sheets(env, period):
             emp.staff_id or '', emp.name or '',
             '{:,.2f}'.format(_money(engine.national_sales_target)),
             '{:,.2f}'.format(_money(engine.national_actual_sales)),
+            '{:,.2f}'.format(_money(engine.national_actual_retrivals)),
             _pct((ln.sales_attain or 0.0) * 100.0),
             _pct((ln.retrival_rate or 0.0) * 100.0),
             '%.2f' % float(ln.sales_gate or 0.0),
@@ -173,7 +179,7 @@ def territory_sheets(env, period):
             '%.4f' % float(ln.kpi_mult or 0.0),
             '%.2f' % float(ln.tenure_mult or 0.0),
             _money(ln.sales_payout)])
-    national_total = sum(r[17] for r in national)
+    national_total = sum(r[18] for r in national)
     regional_total = sum(float(po.commission_payable or 0.0) for po in payouts)
     engine_total = float(engine.total_sales_payout or 0.0) if engine else 0.0
     check_note = 'Check: regions %s + national %s = %s; Sales Engine total %s%s' % (

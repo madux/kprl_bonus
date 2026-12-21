@@ -1002,7 +1002,7 @@ class KprlTerritoryEngineLines(models.Model):
         string='Eligible Commission',
         compute='_compute_eligible_commission',
         store=True,
-        help='''Eligible Commission = Sales Gate × (Commission Sales + Retrieval Gate × Commission Retrieval)'''
+        help='''Eligible Commission = Sales Gate × Commission Sales + Retrieval Gate × Commission Retrieval'''
     )
 
     @api.depends(
@@ -1019,15 +1019,11 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.employee_id:
                 continue
 
+            # Each minimum pays its own part: a missed sales gate no
+            # longer wipes out the retrieval commission (and vice versa).
             line.eligible_commission = (
-                (line.sales_gate or 0.0)
-                * (
-                    (line.commission_sales or 0.0)
-                    + (
-                        (line.retrival_gate or 0.0)
-                        * (line.commission_retrival or 0.0)
-                    )
-                )
+                (line.sales_gate or 0.0) * (line.commission_sales or 0.0)
+                + (line.retrival_gate or 0.0) * (line.commission_retrival or 0.0)
             )
 
 
