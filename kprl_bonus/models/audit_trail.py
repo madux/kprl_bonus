@@ -3,7 +3,7 @@ from odoo import models, fields, api
 class AuditTrail(models.Model):
     _name = 'kprl.audit.trail'
     _description = 'Audit Trail Entry'
-    _order = 'timestamp desc'
+    _order = 'timestamp desc '
 
     name = fields.Char(string='Action', required=True)
     user_id = fields.Many2one('res.users', string='User',
