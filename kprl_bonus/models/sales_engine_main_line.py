@@ -624,11 +624,11 @@ class KprlTerritoryEngineLines(models.Model):
                         line.own_sales
                     )
 
-            # Update parent Territory Engine total
-            if line.territory_engine_id:
-                line.territory_engine_id.total_retrival_rate = (
-                    line.retrival_rate
-                )
+            # NOTE: the engine's National Retrieval Rate (total_retrival_rate) is
+            # a stored compute of its own (national retrievals / national sales,
+            # SALES ENGINE L for GM/NSM). It must never be written from here: the
+            # last line processed (e.g. a staff row with no sales, rate 0) used
+            # to overwrite it with 0.
 
     sales_gate = fields.Float(
         string='Sales Gate',
