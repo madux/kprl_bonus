@@ -1,6 +1,6 @@
 {
     'name': 'KPRL Bonus Management',
-    'version': '17.0.1.0.25',
+    'version': '17.0.1.0.26',
     'category': 'Human Resources',
     'summary': 'Comprehensive bonus & commission engine with governance',
     'description': """

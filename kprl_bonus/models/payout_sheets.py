@@ -19,10 +19,11 @@ PAYOUT_SHEET_COLUMNS = [
     ("Department", 20), ("Grade", 22), ("Base Eligible", 16),
     ("Gross Bonus", 16), ("Deferred", 14), ("Bonus after Deferral", 18),
     ("Net Bonus", 16), ("Gov Tax Rate (%)", 14), ("Gov Tax", 14),
-    ("Take-Home Pay", 18), ("Gross Commission (Sales Engine)", 20),
+    ("Take-Home Pay", 18), ("Sales Payout (Sales Engine)", 20),
+    ("Amount to Pay", 18), ("Gross Commission (Sales Engine)", 20),
     ("Status", 12),
 ]
-PAYOUT_SHEET_AMOUNT_COLS = (6, 7, 8, 9, 10, 12, 13, 14)
+PAYOUT_SHEET_AMOUNT_COLS = (6, 7, 8, 9, 10, 12, 13, 14, 15, 16)
 
 TERRITORY_SHEET_COLUMNS = [
     ("No", 6), ("Period", 16), ("Region", 24), ("Type", 12), ("RSM", 26),
@@ -40,9 +41,9 @@ TERRITORY_DETAIL_COLUMNS = [
     ("Attainment %", 12), ("Sales Gate", 12), ("Commission Payout", 18),
     ("Own Target", 18), ("Own Sales", 18),
     ("Retrieval Rate", 12), ("Retrieval Gate", 12), ("Own Retrievals", 18),
-    ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
+    ("Commission (Sales)", 18), ("Commission (Retrieval)", 18), ("Amount to Pay", 18),
 ]
-TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12, 15, 16, 17)  # basis columns are text (not additive)
+TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12, 15, 16, 17, 18)  # basis columns are text (not additive)
 
 NATIONAL_SHEET_COLUMNS = [
     ("No", 6), ("Period", 16), ("Role", 14), ("Staff ID", 14), ("Name", 28),
@@ -50,9 +51,9 @@ NATIONAL_SHEET_COLUMNS = [
     ("Retrieval Rate", 12), ("Sales Gate", 10), ("Retrieval Gate", 12),
     ("Pool Share", 10), ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
     ("Eligible Commission", 18), ("KPI Mult", 10), ("Tenure Mult", 10),
-    ("Sales Payout", 18),
+    ("Sales Payout", 18), ("Amount to Pay", 18),
 ]
-NATIONAL_SHEET_AMOUNT_COLS = (13, 14, 15, 18)
+NATIONAL_SHEET_AMOUNT_COLS = (13, 14, 15, 18, 19)
 
 
 def _money(v):
@@ -88,6 +89,7 @@ def _staff_sheet_from(env, payouts, periods, name='Ops - Staff Payouts'):
             _money(po.deferred_amount), _money(po.net_immediate),
             _money(po.net_payable), _money(po.gov_tax_rate),
             _money(po.gov_tax_amount), _money(po.take_home_pay),
+            _money(po.sales_payout), _money(po.amount_to_pay),
             _money(po.gross_commission), states.get(po.state, po.state or ''),
         ])
     return {
@@ -152,7 +154,7 @@ def territory_sheets(env, period):
                 _money(ln.commission), _money(ln.own_target), _money(ln.own_sales),
                 _pct(ln.retrival_rate_pct), '%.2f' % float(ln.retrival_gate or 0.0),
                 _money(ln.own_retrival), _money(ln.commission_sales),
-                _money(ln.commission_retrival)])
+                _money(ln.commission_retrival), _money(ln.commission)])
     # GM / NSM / Head Tech: national roles, from the SALES ENGINE rows
     national = []
     engine = env['kprl.territory.engine'].search([('period_id', '=', period.id)], limit=1)
@@ -178,7 +180,7 @@ def territory_sheets(env, period):
             _money(ln.eligible_commission),
             '%.4f' % float(ln.kpi_mult or 0.0),
             '%.2f' % float(ln.tenure_mult or 0.0),
-            _money(ln.sales_payout)])
+            _money(ln.sales_payout), _money(ln.sales_payout)])
     national_total = sum(r[18] for r in national)
     regional_total = sum(float(po.commission_payable or 0.0) for po in payouts)
     engine_total = float(engine.total_sales_payout or 0.0) if engine else 0.0

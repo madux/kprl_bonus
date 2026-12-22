@@ -131,6 +131,18 @@ class BonusPayout(models.Model):
         compute='_compute_gov_tax', store=True, readonly=True,
         help='Net Bonus less gov tax. Equals Net Bonus when rate is zero.')
 
+    amount_to_pay = fields.Float(
+        string='Amount to Pay', digits='Product Price',
+        compute='_compute_amount_to_pay', store=True, readonly=True,
+        help='What finance pays this person for the period: Take-Home Pay (ops bonus) '
+             'plus the final Sales Engine payout (after gates, KPI, tenure and caps). '
+             'The pre-gate Gross Commission is NOT used.')
+
+    @api.depends('take_home_pay', 'sales_payout')
+    def _compute_amount_to_pay(self):
+        for rec in self:
+            rec.amount_to_pay = (rec.take_home_pay or 0.0) + (rec.sales_payout or 0.0)
+
     @api.constrains('malus_amount')
     def _check_malus_amount_excel_only(self):
         for rec in self:

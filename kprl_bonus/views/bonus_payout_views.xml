@@ -61,6 +61,8 @@
                 <field name="gov_tax_rate" readonly="1"/>
                 <field name="gov_tax_amount" widget="monetary" readonly="1" sum="Total Gov Tax"/>
                 <field name="take_home_pay" widget="monetary" readonly="1" sum="Total Take-Home"/>
+                <field name="sales_payout" string="Sales Payout" widget="monetary" readonly="1" optional="show" sum="Total Sales Payout"/>
+                <field name="amount_to_pay" widget="monetary" readonly="1" sum="Total Amount to Pay"/>
                 <field name="gross_commission" string="Gross Commission (Sales Engine)" widget="monetary" readonly="1"
                        sum="Total Gross Commission"
                        help="Display only, from the Sales Engine. Paid by the Sales Engine; NOT included in Net Bonus or Take-Home Pay."/>
@@ -115,6 +117,7 @@
                             <field name="gov_tax_rate"/>
                             <field name="gov_tax_amount" widget="monetary" readonly="1"/>
                             <field name="take_home_pay" widget="monetary" readonly="1"/>
+                            <field name="amount_to_pay" widget="monetary" readonly="1"/>
                             <field name="gross_commission" string="Gross Commission (Sales Engine)" widget="monetary" readonly="1"
                                    help="Display only, from the Sales Engine. Paid by the Sales Engine; NOT included in Net Bonus or Take-Home Pay."/>
                         </group>
