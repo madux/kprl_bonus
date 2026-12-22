@@ -18,6 +18,19 @@ class BonusEngine(models.Model):
 
     period_id = fields.Many2one('kprl.bonus.period', string='Period',
                                 required=True)
+    @api.constrains('period_id')
+    def _check_one_engine_per_period(self):
+        """One Bonus Engine run per period. A second run would be recomputed
+        by the scheduled job with different results, and the payout and report
+        code reads the engine of a period with search(limit=1)."""
+        for rec in self:
+            if rec.period_id and self.with_context(active_test=False).search_count([
+                    ('period_id', '=', rec.period_id.id),
+                    ('id', '!=', rec.id)]):
+                raise ValidationError(
+                    'A Bonus Engine run already exists for %s. Open the existing '
+                    'run instead of creating another.' % rec.period_id.display_name)
+
     auto_compute = fields.Boolean(
         string='Automatic Calculation', default=True,
         help='When on, a scheduled job regenerates and recalculates every '

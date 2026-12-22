@@ -325,14 +325,17 @@ class KprlApi(KprlSimAccessMixin, http.Controller):
         if not period.exists():
             return self._json_error('Period not found', 404)
 
-        engine = request.env['kprl.bonus.engine'].search([
+        # One run per period (enforced by a constraint). Lock the period row so
+        # two simultaneous calls cannot both find "no engine" and both create one.
+        request.env.cr.execute(
+            'SELECT id FROM kprl_bonus_period WHERE id = %s FOR UPDATE', (period_id,))
+        Engine = request.env['kprl.bonus.engine']
+        engine = Engine.search([
             ('period_id', '=', period_id),
         ], limit=1, order='create_date desc')
 
         if not engine:
-            engine = request.env['kprl.bonus.engine'].create({
-                'period_id': period_id,
-            })
+            engine = Engine.create({'period_id': period_id})
 
         try:
             engine.action_compute()
