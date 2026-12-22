@@ -1002,7 +1002,7 @@ class KprlTerritoryEngineLines(models.Model):
         string='Eligible Commission',
         compute='_compute_eligible_commission',
         store=True,
-        help='''Eligible Commission = Sales Gate × Commission Sales + Retrieval Gate × Commission Retrieval'''
+        help='''Eligible Commission = Sales Gate × (Commission Sales + Retrieval Gate × Commission Retrieval)  (workbook S = M×(P+N×Q): the sales gate is the master gate)'''
     )
 
     @api.depends(
@@ -1019,10 +1019,11 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.employee_id:
                 continue
 
-            # Each minimum pays its own part: a missed sales gate no
-            # longer wipes out the retrieval commission (and vice versa).
-            line.eligible_commission = (
-                (line.sales_gate or 0.0) * (line.commission_sales or 0.0)
+            # Workbook SALES ENGINE col S: M*(P+N*Q). The sales gate is the
+            # master entry gate scaling both legs; the retrieval gate only
+            # scales the retrieval leg. No sales gate => nothing is paid.
+            line.eligible_commission = (line.sales_gate or 0.0) * (
+                (line.commission_sales or 0.0)
                 + (line.retrival_gate or 0.0) * (line.commission_retrival or 0.0)
             )
 
@@ -1451,12 +1452,8 @@ class KprlTerritoryEngineLines(models.Model):
         for engine in self.mapped('territory_engine_id'):
             lines = engine.kprl_employee_engine_line_ids
 
-            # Get performance configuration for this period
-            performance = PerformanceInput.search([
-                ('period_id', '=', engine.period_id.id),
-            ], limit=1) if engine.period_id else False
-
-            pk_norm = performance.pk_norm if performance else 'off'
+            # Workbook PK_Norm: one global switch per period
+            pk_norm = 'on' if engine._pk_norm_enabled() else 'off'
 
             # Excel:
             # MINIFS(T, B, "?*")
@@ -1711,40 +1708,57 @@ class KprlTerritoryEngineLines(models.Model):
 
     @api.depends(
         'employee_id',
+        'pk_effective',
+        'prod_know',
+        'call_rep',
+        'coverage',
+        'new_cust',
         'product_knowledge_score',
         'call_report_compliance',
         'customer_coverage_rate',
         'new_customer_acquisition',
-        'call_rep',
-        'coverage',
-        'new_cust',
+        'territory_engine_id.period_id.parameter_ids.sales_pk_weight',
+        'territory_engine_id.period_id.parameter_ids.sales_call_weight',
+        'territory_engine_id.period_id.parameter_ids.sales_coverage_weight',
+        'territory_engine_id.period_id.parameter_ids.sales_new_cust_weight',
+        'territory_engine_id.period_id.parameter_ids.kpi_multiplier_floor',
+        'territory_engine_id.period_id.parameter_ids.kpi_multiplier_range',
     )
     def _compute_kpi_mult(self):
-        PerformanceInput = self.env['kprl.performance.input']
-
+        """Workbook SALES ENGINE col X:
+        KPI_Mult_Floor + (w_PK*AD + w_Call*U + w_Cov*V + w_New*W) * KPI_Mult_Range
+        AD = PK (effective) (the only normalised input); U/V/W = the engine's
+        own Call Rep / Coverage / New Cust. No clamping, as in Excel."""
         for line in self:
             line.kpi_mult = 0.0
-
             if not line.employee_id:
                 continue
-
-            params = line.territory_engine_id.period_id.parameter_ids[:1] if line.territory_engine_id and line.territory_engine_id.period_id else False
+            params = (line.territory_engine_id.period_id.parameter_ids[:1]
+                      if line.territory_engine_id and line.territory_engine_id.period_id
+                      else False)
             w_pk = (params.sales_pk_weight / 100.0) if params and params.sales_pk_weight else 0.40
             w_call = (params.sales_call_weight / 100.0) if params and params.sales_call_weight else 0.10
             w_cov = (params.sales_coverage_weight / 100.0) if params and params.sales_coverage_weight else 0.30
             w_new = (params.sales_new_cust_weight / 100.0) if params and params.sales_new_cust_weight else 0.20
             floor = params.kpi_multiplier_floor if params and params.kpi_multiplier_floor else 0.80
             rng = params.kpi_multiplier_range if params and params.kpi_multiplier_range else 0.40
-            perf = PerformanceInput.search([('employee_id', '=', line.employee_id.id), ('period_id', '=', line.territory_engine_id.period_id.id)], limit=1) if line.territory_engine_id and line.territory_engine_id.period_id else False
-            pk_norm_on = (params.pk_normalization_enabled if params else False) or ((perf.pk_norm == 'on') if perf else False)
-            pk = line.product_knowledge_score or 0.0
-            if pk_norm_on and line.territory_engine_id and line.territory_engine_id.period_id:
-                peers = PerformanceInput.search([('period_id', '=', line.territory_engine_id.period_id.id)])
-                vals = [pp.product_knowledge_score or 0.0 for pp in peers] + [pk]
-                lo, hi = min(vals), max(vals)
-                pk = ((pk - lo) / (hi - lo)) if hi > lo else pk
-            weighted = (pk * w_pk) + ((line.call_report_compliance or 0.0) * w_call) + ((line.customer_coverage_rate or 0.0) * w_cov) + ((line.new_customer_acquisition or 0.0) * w_new)
-            cap = floor + rng
-            line.kpi_mult = max(floor, min(cap, floor + (weighted * rng)))
+            pk, call, cov, new = line._kpi_inputs()
+            line.kpi_mult = floor + (
+                pk * w_pk + call * w_call + cov * w_cov + new * w_new) * rng
             if line.territory_engine_id:
                 line.territory_engine_id.total_kpi_mult = line.kpi_mult
+
+    def _kpi_inputs(self):
+        """(PK effective, Call Rep, Coverage, New Cust): workbook columns
+        AD/U/V/W. A line that only carries the legacy *_score/*_compliance
+        fields uses those (all four together, never mixed)."""
+        self.ensure_one()
+        primary = (self.prod_know or 0.0, self.call_rep or 0.0,
+                   self.coverage or 0.0, self.new_cust or 0.0)
+        legacy = (self.product_knowledge_score or 0.0,
+                  self.call_report_compliance or 0.0,
+                  self.customer_coverage_rate or 0.0,
+                  self.new_customer_acquisition or 0.0)
+        if not any(primary) and any(legacy):
+            return legacy
+        return (self.pk_effective or 0.0, primary[1], primary[2], primary[3])

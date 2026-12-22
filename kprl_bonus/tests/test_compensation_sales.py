@@ -21,35 +21,40 @@ def asm_entry(**kw):
     d.update(kw)
     return d
 # role shares
-check("asm share", S.role_share("asm", pol), 0.55)
+check("asm share", S.role_share("asm", pol), 0.56)
 check("rsm share", S.role_share("rsm", pol), 0.22)
-check("dual share", S.role_share("rsm_asm", pol), (0.22 + 0.55) * 0.55)
-check("gm share", S.role_share("gm", pol), 0.10)
-# ASM full calc: attain 0.82 -> sales gate ramp (0.65->0.70) = 1.0
+check("dual share", S.role_share("rsm_asm", pol), (0.22 + 0.56) * 0.55)
+check("gm share", S.role_share("gm", pol), 0.09)
+# ASM full calc: attain 0.82 -> sales gate ramp (0.65->0.80) = 1.0
 r = S.calculate_sales_payout(asm_entry(), pol)
 check("asm attainment", r["sales_attainment"], 0.82)
 check("asm sales gate", r["sales_gate"], 1.0)
 check("asm retr rate", round(r["retrieval_rate"], 6), round(74e6 / 82e6, 6))
 check("asm retr gate", r["retrieval_gate"], 1.0)
-check("asm sales comm", r["sales_commission"], 82e6 * 0.55 * 0.003)
-check("asm retr comm", r["retrieval_commission"], 74e6 * 0.55 * 0.007)
+check("asm sales comm", r["sales_commission"], 82e6 * 0.56 * 0.004)
+check("asm retr comm", r["retrieval_commission"], 74e6 * 0.56 * 0.006)
 check("asm eligible", r["eligible_commission"], r["sales_commission"] + r["retrieval_commission"])
 check("asm kpi", round(r["kpi_multiplier"], 6), round(0.80 + (0.8*0.4 + 0.9*0.1 + 0.7*0.3 + 0.6*0.2) * 0.40, 6))
 check("asm accel none", r["accelerator"], 1.0)
 check("asm normal cap", r["cap"], 2000000.0)
 check("asm capped", r["final_payout"] <= 2000000.0, True)
-# below sales floor, retrieval minimum met: sales part 0, retrieval part still paid
-r0 = S.calculate_sales_payout(asm_entry(own_sales=50e6, own_retrieval=40e6), pol)
+# below sales floor: the sales gate is the MASTER gate (workbook S = M*(P+N*Q)),
+# so nothing is paid even though the retrieval gate is fully open
+r0 = S.calculate_sales_payout(asm_entry(own_sales=50e6, own_retrieval=45e6), pol)
 check("subfloor gate", r0["sales_gate"], 0.0)
 check("subfloor retr gate", r0["retrieval_gate"], 1.0)
-check("subfloor eligible", r0["eligible_commission"], r0["retrieval_commission"])
-check("subfloor final positive", r0["final_payout"] > 0.0, True)
+check("subfloor eligible is zero", r0["eligible_commission"], 0.0)
+check("subfloor final is zero", r0["final_payout"], 0.0)
+# sales gate open, retrieval gate closed: only the sales leg is paid
+rs = S.calculate_sales_payout(asm_entry(own_sales=90e6, own_retrieval=54e6), pol)
+check("retr gate closed", rs["retrieval_gate"], 0.0)
+check("sales leg only", rs["eligible_commission"], rs["sales_commission"])
 # both below minimum: nothing
 rb = S.calculate_sales_payout(asm_entry(own_sales=50e6, own_retrieval=20e6), pol)
 check("both below eligible", rb["eligible_commission"], 0.0)
 check("both below final", rb["final_payout"], 0.0)
-# ramp mid: attainment 0.675 on ASM floor 0.65/min 0.70 -> 0.5
-rm = S.calculate_sales_payout(asm_entry(own_sales=67.5e6, own_retrieval=60e6), pol)
+# ramp mid: attainment 0.725 on ASM floor 0.65/min 0.80 -> 0.5
+rm = S.calculate_sales_payout(asm_entry(own_sales=72.5e6, own_retrieval=65e6), pol)
 check("ramp gate half", rm["sales_gate"], 0.5)
 # accelerator: 125% attainment -> 1.25, stretch cap
 ra = S.calculate_sales_payout(asm_entry(own_sales=125e6, own_retrieval=110e6), pol)
@@ -107,7 +112,7 @@ rg = S.calculate_sales_payout({"role": "gm", "own_target": None, "own_sales": No
     "new_customer": 0.9, "years_of_service": 12}, pol)
 check("gm attainment", rg["sales_attainment"], 0.9)
 check("gm gate", rg["sales_gate"], 1.0)
-check("gm base", rg["commissionable_sales_base"], 900e6 * 0.10)
+check("gm base", rg["commissionable_sales_base"], 900e6 * 0.09)
 print("----")
 if FAILS:
     print("FAILURES: %d" % len(FAILS))

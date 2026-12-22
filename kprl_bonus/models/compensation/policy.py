@@ -52,22 +52,22 @@ class PolicySnapshot:
     senior_mgmt_share_of_sup: float = 0.70
 
     # Sales commission
-    sales_commission_rate: float = 0.003
-    retrieval_commission_rate: float = 0.007
-    gm_share: float = 0.10
+    sales_commission_rate: float = 0.004
+    retrieval_commission_rate: float = 0.006
+    gm_share: float = 0.09
     nsm_share: float = 0.08
     headtech_share: float = 0.05
     rsm_share: float = 0.22
-    asm_share: float = 0.55
+    asm_share: float = 0.56
     dual_factor: float = 0.55
 
     # Sales gates: (entry_floor, minimum) fractions per class
-    top_sales_gate: tuple = (0.50, 0.65)
-    top_retrieval_gate: tuple = (0.65, 0.75)
-    rsm_sales_gate: tuple = (0.65, 0.75)
-    rsm_retrieval_gate: tuple = (0.70, 0.75)
-    asm_sales_gate: tuple = (0.65, 0.70)
-    asm_retrieval_gate: tuple = (0.70, 0.70)
+    top_sales_gate: tuple = (0.50, 0.75)
+    top_retrieval_gate: tuple = (0.65, 0.80)
+    rsm_sales_gate: tuple = (0.65, 0.80)
+    rsm_retrieval_gate: tuple = (0.70, 0.80)
+    asm_sales_gate: tuple = (0.65, 0.80)
+    asm_retrieval_gate: tuple = (0.70, 0.85)
     dual_sales_gate: tuple = (0.65, 0.75)
     dual_retrieval_gate: tuple = (0.70, 0.75)
 
@@ -180,26 +180,26 @@ class PolicySnapshot:
             bonus_pool_cap_pct=pct("g_bonus_pool_cap_pct", default=0.10),
             opm_share=pct("l4_opm_share_pct", default=0.50),
             senior_mgmt_share_of_sup=pct("senior_mgmt_share_pct", default=0.70),
-            sales_commission_rate=pct_rate("sales_commission_rate", default=0.003),
-            retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.007),
-            gm_share=pct("gm_poolshare_rate", default=0.10),
+            sales_commission_rate=pct_rate("sales_commission_rate", default=0.004),
+            retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.006),
+            gm_share=pct("gm_poolshare_rate", default=0.09),
             nsm_share=pct("national_sm_pool", default=0.08),
             headtech_share=pct("head_technical_poolshare", default=0.05),
             rsm_share=pct("rsm_pool_share", default=0.22),
             asm_share=pct("asm_pool_share", default=0.56),
             dual_factor=_pct(get("rsm_asm_dual_factor", default=None), 0.55) if get("rsm_asm_dual_factor", default=None) else 0.55,
             top_sales_gate=(pct("h1_top_mgmt_sales_floor", default=0.50),
-                            pct("b34_top_mgmt_min_sales_attainment", default=0.65)),
+                            pct("b34_top_mgmt_min_sales_attainment", default=0.75)),
             top_retrieval_gate=(pct("h4_top_mgmt_retrieval_floor", default=0.65),
-                                pct("b35_top_mgmt_min_retrieval_rate", default=0.75)),
+                                pct("b35_top_mgmt_min_retrieval_rate", default=0.80)),
             rsm_sales_gate=(pct("h2_rsm_sales_floor", default=0.65),
-                            pct("b36_rsm_min_territory_sales_attainment", default=0.75)),
+                            pct("b36_rsm_min_territory_sales_attainment", default=0.80)),
             rsm_retrieval_gate=(pct("h5_rsm_retrieval_floor", default=0.70),
-                                pct("b37_rsm_min_territory_retrieval_rate", default=0.75)),
+                                pct("b37_rsm_min_territory_retrieval_rate", default=0.80)),
             asm_sales_gate=(pct("h3_asm_sales_floor", default=0.65),
-                            pct("b38_asm_min_personal_sales_attainment", default=0.70)),
+                            pct("b38_asm_min_personal_sales_attainment", default=0.80)),
             asm_retrieval_gate=(pct("h6_asm_retrieval_floor", default=0.70),
-                                pct("b39_asm_min_personal_retrieval_rate", default=0.70)),
+                                pct("b39_asm_min_personal_retrieval_rate", default=0.85)),
             dual_sales_gate=(pct("k3_dual_sales_floor", default=0.65),
                              pct("k1_dual_min_sales", default=0.75)),
             dual_retrieval_gate=(pct("k4_dual_retrieval_floor", default=0.70),

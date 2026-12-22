@@ -5,19 +5,19 @@
             <field name="role">gm</field>
             <!-- Gate thresholds from specification -->
             <field name="sales_floor">0.50</field>
-            <field name="min_sales_attainment">0.65</field>
+            <field name="min_sales_attainment">0.75</field>
             <field name="retr_floor">0.65</field>
-            <field name="min_retrieval_rate">0.75</field>
+            <field name="min_retrieval_rate">0.80</field>
             <!-- Pool share from specification -->
-            <field name="pool_share">0.10</field>
+            <field name="pool_share">0.09</field>
         </record>
         <record id="kprl_role_nsm" model="kprl.role.parameter">
             <field name="role">nsm</field>
             <!-- Gate thresholds from specification -->
             <field name="sales_floor">0.50</field>
-            <field name="min_sales_attainment">0.65</field>
+            <field name="min_sales_attainment">0.75</field>
             <field name="retr_floor">0.65</field>
-            <field name="min_retrieval_rate">0.75</field>
+            <field name="min_retrieval_rate">0.80</field>
             <!-- Pool share from specification -->
             <field name="pool_share">0.08</field>
         </record>
@@ -25,9 +25,9 @@
             <field name="role">headtech</field>
             <!-- Gate thresholds from specification -->
             <field name="sales_floor">0.50</field>
-            <field name="min_sales_attainment">0.65</field>
+            <field name="min_sales_attainment">0.75</field>
             <field name="retr_floor">0.65</field>
-            <field name="min_retrieval_rate">0.75</field>
+            <field name="min_retrieval_rate">0.80</field>
             <!-- Pool share from specification -->
             <field name="pool_share">0.05</field>
         </record>
@@ -35,9 +35,9 @@
             <field name="role">rsm</field>
             <!-- Gate thresholds from specification -->
             <field name="sales_floor">0.65</field>
-            <field name="min_sales_attainment">0.75</field>
+            <field name="min_sales_attainment">0.80</field>
             <field name="retr_floor">0.70</field>
-            <field name="min_retrieval_rate">0.75</field>
+            <field name="min_retrieval_rate">0.80</field>
             <!-- Pool share from specification -->
             <field name="pool_share">0.22</field>
         </record>
@@ -45,11 +45,11 @@
             <field name="role">asm</field>
             <!-- Gate thresholds from specification -->
             <field name="sales_floor">0.65</field>
-            <field name="min_sales_attainment">0.70</field>
+            <field name="min_sales_attainment">0.80</field>
             <field name="retr_floor">0.70</field>
-            <field name="min_retrieval_rate">0.70</field>
+            <field name="min_retrieval_rate">0.85</field>
             <!-- Pool share from specification -->
-            <field name="pool_share">0.55</field>
+            <field name="pool_share">0.56</field>
         </record>
         <record id="kprl_role_rsm_asm" model="kprl.role.parameter">
             <field name="role">rsm_asm</field>
@@ -59,7 +59,7 @@
             <field name="retr_floor">0.70</field>
             <field name="min_retrieval_rate">0.75</field>
             <!-- Pool share from specification (derived from dual role factor) -->
-            <field name="pool_share">0.4235</field>
+            <field name="pool_share">0.4290</field>
         </record>
     </data>
 </odoo>

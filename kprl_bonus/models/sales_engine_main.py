@@ -191,6 +191,8 @@ class KprlTerritoryEngine(models.Model):
     )
 
     @api.depends(
+        'kprl_employee_engine_line_ids',
+        'kprl_employee_engine_line_ids.employee_id',
         'kprl_employee_engine_line_ids.own_sales',
         'kprl_employee_engine_line_ids.own_retrival',
         'kprl_employee_engine_line_ids.own_target',
@@ -314,6 +316,17 @@ class KprlTerritoryEngine(models.Model):
         dual = dual / 100.0 if dual > 1.0 else dual
         return shares, (dual or 1.0)
 
+    def _pk_norm_enabled(self):
+        """Workbook PK_Norm (CONTROL PANEL B103): one global switch per period."""
+        self.ensure_one()
+        if not self.period_id:
+            return False
+        params = self.period_id.parameter_ids[:1]
+        if params and params.pk_normalization_enabled:
+            return True
+        return bool(self.env['kprl.performance.input'].search_count([
+            ('period_id', '=', self.period_id.id), ('pk_norm', '=', 'on')]))
+
     def _territory_limits(self, territory):
         """Accelerator, caps and lead premium: the period's Control Panel
         (B77, B78, B94-B97) unless the territory row is explicitly overridden."""
@@ -417,6 +430,51 @@ class KprlTerritoryEngine(models.Model):
             terrs = engine.kprl_employee_engine_line_ids.mapped('territory_id')
             for terr in terrs:
                 Payout._refresh_for(engine, terr)
+        return True
+
+    # Stored chain of the engine lines, in dependency order (workbook cols
+    # I/J, then national D5:D7, then K..AB).
+    def _rebuild_stored(self):
+        """Recompute every stored figure of the engine from its inputs, in
+        dependency order, so nothing stale survives (region rows, national
+        totals and each line column agree). Idempotent; no input is changed."""
+        Line = self.env['kprl.territory.engine.lines']
+        first = ('territory_sales', 'territory_retrival', 'territory_sales_target',
+                 'sales_floor', 'min_sales', 'retrival_floor', 'min_retrival',
+                 'rsm_territory_key')
+        later = ('sales_attain', 'retrival_rate', 'sales_gate', 'retrival_gate',
+                 'eff_pool_share', 'commission_sales', 'commission_retrival',
+                 'gross_commission', 'eligible_commission', 'tenure_mult',
+                 'pk_effective', 'kpi_mult', 'accel_factor', 'sub_base',
+                 'sales_payout')
+        totals = ('national_actual_sales', 'national_actual_retrivals',
+                  'national_sales_target', 'total_sales_attain',
+                  'total_retrival_rate', 'total_gross_commission',
+                  'total_eligible_commission', 'total_sales_payout')
+
+        def recompute(records, names):
+            for n in names:
+                self.env.add_to_compute(records._fields[n], records)
+            records.flush_recordset(list(names))
+
+        for engine in self:
+            lines = engine.kprl_employee_engine_line_ids
+            if not lines:
+                continue
+            recompute(lines, first)      # territory sums (I/J) and role limits
+            recompute(engine, totals)    # national D5:D7 from the fresh sums
+            recompute(lines, later)      # K..AB from the fresh national/territory
+            recompute(engine, totals)    # engine totals from the fresh lines
+        return True
+
+    def action_rebuild_engine(self):
+        """Load missing sales staff, re-read the Performance Inputs, recompute
+        the whole stored chain and refresh the territory payout rows."""
+        for engine in self:
+            engine.action_load_sales_staff()
+            engine.kprl_employee_engine_line_ids.action_refresh_inputs()
+            engine._rebuild_stored()
+            engine.with_context(force_refresh=True).action_refresh_territory_payouts()
         return True
 
     def action_load_territories(self):

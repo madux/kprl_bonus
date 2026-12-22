@@ -38,10 +38,10 @@ def role_share(role, policy):
     if r in RSM_ROLES:
         return float(p.get("rsm_share", 0.22) or 0.0)
     if r in ASM_ROLES:
-        return float(p.get("asm_share", 0.55) or 0.0)
+        return float(p.get("asm_share", 0.56) or 0.0)
     if r in DUAL_ROLES:
         rsm = float(p.get("rsm_share", 0.22) or 0.0)
-        asm = float(p.get("asm_share", 0.55) or 0.0)
+        asm = float(p.get("asm_share", 0.56) or 0.0)
         return (rsm + asm) * float(p.get("dual_factor", 0.55) or 0.0)
     return 0.0
 
@@ -77,27 +77,27 @@ def gate_pair_for_role(role, policy):
     p = policy if isinstance(policy, dict) else policy.__dict__
     r = normalize_role(role)
     if r in TOP_ROLES:
-        return (p.get("top_sales_gate", (0.50, 0.65)),
-                p.get("top_retrieval_gate", (0.65, 0.75)))
+        return (p.get("top_sales_gate", (0.50, 0.75)),
+                p.get("top_retrieval_gate", (0.65, 0.80)))
     if r in RSM_ROLES:
-        return (p.get("rsm_sales_gate", (0.65, 0.75)),
-                p.get("rsm_retrieval_gate", (0.70, 0.75)))
+        return (p.get("rsm_sales_gate", (0.65, 0.80)),
+                p.get("rsm_retrieval_gate", (0.70, 0.80)))
     if r in DUAL_ROLES:
         return (p.get("dual_sales_gate", (0.65, 0.75)),
                 p.get("dual_retrieval_gate", (0.70, 0.75)))
-    return (p.get("asm_sales_gate", (0.65, 0.70)),
-            p.get("asm_retrieval_gate", (0.70, 0.70)))
+    return (p.get("asm_sales_gate", (0.65, 0.80)),
+            p.get("asm_retrieval_gate", (0.70, 0.85)))
 
 
 def commissionable_bases(role, s, policy):
     """(sales_base, retrieval_base) before commission rates."""
     p = policy if isinstance(policy, dict) else policy.__dict__
     r = normalize_role(role)
-    gm = float(p.get("gm_share", 0.10) or 0.0)
+    gm = float(p.get("gm_share", 0.09) or 0.0)
     nsm = float(p.get("nsm_share", 0.08) or 0.0)
     ht = float(p.get("headtech_share", 0.05) or 0.0)
     rsm = float(p.get("rsm_share", 0.22) or 0.0)
-    asm = float(p.get("asm_share", 0.55) or 0.0)
+    asm = float(p.get("asm_share", 0.56) or 0.0)
     dual = float(p.get("dual_factor", 0.55) or 0.0)
     nz = lambda v: float(v or 0.0)
     if r == "gm":
@@ -145,15 +145,16 @@ def calculate_sales_payout(sales, policy, highest_asm_sub_base=0.0):
                     "blocked_reason": M.missing_reason("attainment")})
         return out
     s_base, r_base = commissionable_bases(out["sales_role"], s, policy)
-    s_rate = float(p.get("sales_commission_rate", 0.003) or 0.0)
-    r_rate = float(p.get("retrieval_commission_rate", 0.007) or 0.0)
+    s_rate = float(p.get("sales_commission_rate", 0.004) or 0.0)
+    r_rate = float(p.get("retrieval_commission_rate", 0.006) or 0.0)
     s_comm = s_base * s_rate
     r_comm = r_base * r_rate
     out.update({"role_share": role_share(out["sales_role"], policy),
                 "commissionable_sales_base": s_base,
                 "commissionable_retrieval_base": r_base,
                 "sales_commission": s_comm, "retrieval_commission": r_comm})
-    eligible = sales_gate * s_comm + (retr_gate or 0.0) * r_comm
+    # Workbook col S = M*(P+N*Q): sales gate is the master gate.
+    eligible = sales_gate * (s_comm + (retr_gate or 0.0) * r_comm)
     out["eligible_commission"] = eligible
     pk_eff = s.get("effective_pk", s.get("product_knowledge"))
     out["effective_pk"] = pk_eff
@@ -180,7 +181,7 @@ def calculate_sales_payout(sales, policy, highest_asm_sub_base=0.0):
                 "tenure_multiplier": tenure_m, "calculated_payout": calculated})
     leadership_floor = 0.0
     if out["sales_role"] in RSM_ROLES + DUAL_ROLES:
-        leadership_floor = (sales_gate or 0.0) * float(p.get("leadership_premium", 1.10) or 0.0) * float(highest_asm_sub_base or 0.0)
+        leadership_floor = (sales_gate or 0.0) * float(p.get("leadership_premium", 1.20) or 0.0) * float(highest_asm_sub_base or 0.0)
     out["leadership_floor"] = leadership_floor
     kick = M.normalize_fraction(p.get("accel_kick_in", 1.00))
     a = M.normalize_fraction(attain)

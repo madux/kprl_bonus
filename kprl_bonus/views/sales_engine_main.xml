@@ -52,6 +52,10 @@
                                 help="One line per sales employee: role and territory from the Employee Master, inputs from Performance Inputs."/>
                         <button name="action_refresh_inputs" type="object"
                                 string="Refresh Inputs &amp; Territory Payouts" class="btn btn-secondary me-2"/>
+                        <button name="action_rebuild_engine" type="object"
+                                string="Rebuild Sales Engine" class="btn btn-secondary me-2"
+                                groups="kprl_bonus.group_kprl_finance"
+                                help="Load missing sales staff, re-read inputs and recompute every figure (lines, national totals, territory payouts) in dependency order."/>
                         <button name="action_toggle_overrides" type="object"
                                 string="Override Control Panel Values" class="btn btn-link" groups="kprl_bonus.group_kprl_finance"
                                 invisible="show_overrides"/>
