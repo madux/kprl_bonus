@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="kach_vet_product_search" model="ir.ui.view">
+        <field name="name">product.template.kach_vet.search</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('default_code', 'ilike', self)]"/>
+                <field name="kach_vet_species_ids"/>
+                <field name="kach_vet_indications"/>
+                <filter name="kach_vet_tab_approved" string="Approved" domain="[('kach_vet_state', '=', 'approved')]"/>
+                <filter name="kach_vet_tab_review" string="In review" domain="[('kach_vet_state', '=', 'review')]" context="{'kach_vet_always': True}"/>
+                <filter name="kach_vet_tab_draft" string="Draft" domain="[('kach_vet_state', '=', 'draft')]"/>
+                <filter name="kach_vet_tab_retired" string="Retired" domain="[('kach_vet_state', '=', 'retired')]"/>
+                <separator/>
+                <filter name="kach_vet_scope_all" string="All categories" domain="[]"/>
+                <filter name="kach_vet_scope_antibiotic" string="Antibiotics" domain="[('kach_vet_category', '=', 'antibiotic')]"/>
+                <filter name="kach_vet_scope_antiparasitic" string="Antiparasitics / dewormers" domain="[('kach_vet_category', '=', 'antiparasitic')]"/>
+                <filter name="kach_vet_scope_vitamin" string="Vitamins" domain="[('kach_vet_category', '=', 'vitamin')]"/>
+                <filter name="kach_vet_scope_supplement" string="Supplements" domain="[('kach_vet_category', '=', 'supplement')]"/>
+                <filter name="kach_vet_scope_vaccine" string="Vaccines" domain="[('kach_vet_category', '=', 'vaccine')]"/>
+                <filter name="kach_vet_scope_feed" string="Feed-related" domain="[('kach_vet_category', '=', 'feed')]"/>
+                <filter name="kach_vet_scope_disinfectant" string="Disinfectants / sanitizers" domain="[('kach_vet_category', '=', 'disinfectant')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_cat" string="Category" context="{'group_by': 'kach_vet_category'}"/>
+                    <filter name="g_state" string="Information status" context="{'group_by': 'kach_vet_state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_product_tree" model="ir.ui.view">
+        <field name="name">product.template.kach_vet.tree</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="name" widget="kach_vet_sub" options="{'sub': 'default_code'}" class="fw-bold"/>
+                <field name="default_code" column_invisible="True"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="kach_vet_category" widget="kach_vet_tag"/>
+                <field name="kach_vet_species_ids" widget="many2many_tags" optional="show"/>
+                <field name="list_price" string="Price" widget="monetary" class="kach_vet_num"/>
+                <field name="kach_vet_view_count" string="Views (30d)" class="kach_vet_num" optional="show"/>
+                <field name="kach_vet_approved_by" optional="hide"/>
+                <field name="kach_vet_state" widget="kach_vet_status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_product_kanban" model="ir.ui.view">
+        <field name="name">product.template.kach_vet.kanban</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban js_class="kach_vet_kanban" class="kach_vet_kanban" default_group_by="kach_vet_category">
+                <field name="id"/>
+                <field name="kach_vet_state"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div t-attf-class="oe_kanban_global_click kach_vet_pc #{record.kach_vet_state.raw_value == 'retired' ? 'kach_vet_off' : ''}">
+                            <div class="kach_vet_row">
+                                <img t-att-src="kanban_image('product.template', 'image_128', record.id.raw_value)" class="kach_vet_av kach_vet_lg kach_vet_sq" style="object-fit:contain;background:#fff" alt="Product"/>
+                                <div class="kach_vet_grow kach_vet_min0">
+                                    <div class="kach_vet_t kach_vet_ell"><field name="name"/></div>
+                                    <div class="kach_vet_small kach_vet_muted"><field name="default_code"/></div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_val"><field name="list_price" widget="monetary"/></div>
+                            <div class="kach_vet_meta">
+                                <field name="kach_vet_state" widget="kach_vet_tag"/>
+                                <field name="kach_vet_species_ids" widget="many2many_tags"/>
+                            </div>
+                            <div class="kach_vet_pc_foot">
+                                <span><field name="kach_vet_view_count"/> views in 30 days</span>
+                                <span class="kach_vet_acts_r"><a type="open" class="kach_vet_lnk">Open</a></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="kach_vet_product_form" model="ir.ui.view">
+        <field name="name">product.template.kach_vet.form</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <header>
+                    <button name="action_kach_vet_submit" type="object" string="Submit for approval" class="btn-primary" invisible="kach_vet_state != 'draft'"/>
+                    <button name="action_kach_vet_approve" type="object" string="Approve" class="btn-primary" invisible="kach_vet_state != 'review'" groups="kach_vet.group_kach_vet_approver"/>
+                    <button name="action_kach_vet_request_changes" type="object" string="Request changes" invisible="kach_vet_state != 'review'" groups="kach_vet.group_kach_vet_approver"/>
+                    <button name="action_kach_vet_retire" type="object" string="Retire" invisible="kach_vet_state != 'approved'" groups="kach_vet.group_kach_vet_approver"/>
+                    <field name="kach_vet_state" widget="statusbar" statusbar_visible="draft,review,approved"/>
+                </header>
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="kach_vet_is_vet_product" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <div class="kach_vet_banner kach_vet_amber" invisible="kach_vet_state != 'review'">
+                        <span>Waiting for KPRL technical / regulatory approval. <field name="kach_vet_review_note" readonly="1" class="d-inline"/></span>
+                    </div>
+                    <div class="kach_vet_banner kach_vet_blue" invisible="kach_vet_state != 'approved'">
+                        <span>Approved and visible in the app. Changing medical information sends it back for approval.</span>
+                    </div>
+                    <div class="kach_vet_split">
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Product</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Product name <span class="kach_vet_req">*</span></span>
+                                        <field name="name" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Code / SKU</span>
+                                        <field name="default_code" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Category <span class="kach_vet_req">*</span></span>
+                                        <field name="kach_vet_category" required="1"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Price</span>
+                                        <field name="list_price" widget="monetary"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Product type</span>
+                                        <field name="detailed_type" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Target species <span class="kach_vet_req">*</span></span>
+                                        <field name="kach_vet_species_ids" widget="kach_vet_chips"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Can be sold</span>
+                                        <field name="sale_ok" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Inventory category</span>
+                                        <field name="categ_id" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Approved product information</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Ingredients / composition</span>
+                                        <field name="kach_vet_ingredients" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Indications / use <span class="kach_vet_req">*</span></span>
+                                        <field name="kach_vet_indications" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Dosage and administration <span class="kach_vet_req">*</span></span>
+                                        <field name="kach_vet_dosage" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Precautions</span>
+                                        <field name="kach_vet_precautions" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Contraindications</span>
+                                        <field name="kach_vet_contraindications" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Withdrawal period</span>
+                                        <field name="kach_vet_withdrawal" />
+                                        <span class="kach_vet_hint">Meat, egg and milk.</span>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Storage</span>
+                                        <field name="kach_vet_storage" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Approved technical information</span>
+                                        <field name="kach_vet_technical_info" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">FAQs</div>
+                                <field name="kach_vet_faq_ids" nolabel="1">
+                                    <tree editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="question"/>
+                                        <field name="answer"/>
+                                    </tree>
+                                </field>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Related knowledge &amp; picture</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Related Knowledge Centre content</span>
+                                        <field name="kach_vet_article_ids" widget="many2many_tags"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Product picture</span>
+                                        <field name="image_1920" widget="image" options="{'size': [180, 180]}"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Approved by</span>
+                                        <field name="kach_vet_approved_by" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad kach_vet_preview">
+                                <div class="kach_vet_up kach_vet_mb">App preview</div>
+                                <field name="kach_vet_preview" nolabel="1" readonly="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+                <!--
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+                -->
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_products" model="ir.actions.act_window">
+        <field name="name">KACH Product Centre</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'kanban', 'sequence': 1, 'view_id': ref('kach_vet_product_kanban')}), (0, 0, {'view_mode': 'tree', 'sequence': 2, 'view_id': ref('kach_vet_product_tree')}), (0, 0, {'view_mode': 'form', 'sequence': 3, 'view_id': ref('kach_vet_product_form')})]"/>
+        <field name="search_view_id" ref="kach_vet_product_search"/>
+        <field name="domain">[('kach_vet_is_vet_product', '=', True)]</field>
+        <field name="context">{'kach_vet_create_label': 'New product', 'kach_vet_subtitle_for': 'product.template', 'kach_vet_subtitle': "Only products approved by KPRL technical / regulatory staff appear in the app.", 'default_kach_vet_is_vet_product': True, 'default_detailed_type': 'product'}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Add the first KACH product</p></field>
+    </record>
+
+    <record id="kach_vet_rule_search" model="ir.ui.view">
+        <field name="name">kach_vet.recommendation.rule.kach_vet.search</field>
+        <field name="model">kach_vet.recommendation.rule</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="species_ids"/>
+                <filter name="kach_vet_tab_approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="kach_vet_tab_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="kach_vet_tab_retired" string="Retired" domain="[('state', '=', 'retired')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_rule_tree" model="ir.ui.view">
+        <field name="name">kach_vet.recommendation.rule.kach_vet.tree</field>
+        <field name="model">kach_vet.recommendation.rule</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="sequence" widget="handle"/>
+                <field name="name" class="fw-bold"/>
+                <field name="product_id"/>
+                <field name="species_ids" widget="many2many_tags"/>
+                <field name="production_stage" optional="show"/>
+                <field name="min_age_days" optional="show"/>
+                <field name="max_age_days" optional="show"/>
+                <field name="approved_by" optional="hide"/>
+                <field name="state" widget="kach_vet_status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_rule_form" model="ir.ui.view">
+        <field name="name">kach_vet.recommendation.rule.kach_vet.form</field>
+        <field name="model">kach_vet.recommendation.rule</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <header>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'draft'" groups="kach_vet.group_kach_vet_approver"/>
+                    <button name="action_retire" type="object" string="Retire" invisible="state != 'approved'"/>
+                    <button name="action_draft" type="object" string="Back to draft" invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+
+
+                    <div class="kach_vet_split">
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Rule</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Rule name <span class="kach_vet_req">*</span></span>
+                                        <field name="name" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Product recommended <span class="kach_vet_req">*</span></span>
+                                        <field name="product_id" options="{'no_create': True}"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Condition / topic</span>
+                                        <field name="topic_id" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Species</span>
+                                        <field name="species_ids" widget="kach_vet_chips"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Production stage</span>
+                                        <field name="production_stage" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">From age (days)</span>
+                                        <field name="min_age_days" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">To age (days)</span>
+                                        <field name="max_age_days" />
+                                        <span class="kach_vet_hint">0 = no limit</span>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Approved by</span>
+                                        <field name="approved_by" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Approved on</span>
+                                        <field name="approved_on" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad kach_vet_preview">
+                                <div class="kach_vet_up kach_vet_mb">Rationale (required, shown to auditors)</div>
+                                <field name="rationale" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+                <!--
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+                -->
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_rules" model="ir.actions.act_window">
+        <field name="name">Recommendation rules</field>
+        <field name="res_model">kach_vet.recommendation.rule</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="kach_vet_rule_search"/>
+        <field name="context">{'kach_vet_create_label': 'New rule', 'kach_vet_subtitle_for': 'kach_vet.recommendation.rule', 'kach_vet_subtitle': "Controlled, auditable rules that decide which KACH products are suggested for an animal or farm. No AI decides these."}</field>
+    </record>
+
+</odoo>

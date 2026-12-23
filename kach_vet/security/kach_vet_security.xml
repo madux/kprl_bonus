@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_kach_vet" model="ir.module.category">
+        <field name="name">KACH VetCare</field>
+        <field name="sequence">60</field>
+    </record>
+
+    <!-- support / sales staff: customers, animals, farms, records, reminders; read products and content -->
+    <record id="group_kach_vet_user" model="res.groups">
+        <field name="name">Staff</field>
+        <field name="category_id" ref="module_category_kach_vet"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <!-- veterinarians / technical professionals: Ask a Vet cases assigned to them or unassigned -->
+    <record id="group_kach_vet_vet" model="res.groups">
+        <field name="name">Veterinarian / technical</field>
+        <field name="category_id" ref="module_category_kach_vet"/>
+        <field name="implied_ids" eval="[(4, ref('group_kach_vet_user'))]"/>
+    </record>
+    <!-- writes product information and Knowledge Centre content -->
+    <record id="group_kach_vet_editor" model="res.groups">
+        <field name="name">Content editor</field>
+        <field name="category_id" ref="module_category_kach_vet"/>
+        <field name="implied_ids" eval="[(4, ref('group_kach_vet_user'))]"/>
+    </record>
+    <!-- KPRL technical / regulatory approver: approves product information, content and recommendation rules -->
+    <record id="group_kach_vet_approver" model="res.groups">
+        <field name="name">Technical / regulatory approver</field>
+        <field name="category_id" ref="module_category_kach_vet"/>
+        <field name="implied_ids" eval="[(4, ref('group_kach_vet_editor'))]"/>
+    </record>
+    <record id="group_kach_vet_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="category_id" ref="module_category_kach_vet"/>
+        <field name="implied_ids" eval="[(4, ref('group_kach_vet_vet')), (4, ref('group_kach_vet_approver'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- vets only see cases assigned to them or still unassigned; managers see everything -->
+    <record id="rule_kach_vet_consultation_vet" model="ir.rule">
+        <field name="name">VetCare: own or unassigned consultations</field>
+        <field name="model_id" ref="model_kach_vet_consultation"/>
+        <field name="domain_force">['|', ('vet_id', '=', False), ('vet_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
+    </record>
+    <record id="rule_kach_vet_consultation_manager" model="ir.rule">
+        <field name="name">VetCare: all consultations</field>
+        <field name="model_id" ref="model_kach_vet_consultation"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_kach_vet_message_vet" model="ir.rule">
+        <field name="name">VetCare: messages of visible consultations</field>
+        <field name="model_id" ref="model_kach_vet_consultation_message"/>
+        <field name="domain_force">['|', ('consultation_id.vet_id', '=', False), ('consultation_id.vet_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
+    </record>
+    <record id="rule_kach_vet_message_manager" model="ir.rule">
+        <field name="name">VetCare: all messages</field>
+        <field name="model_id" ref="model_kach_vet_consultation_message"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+</odoo>

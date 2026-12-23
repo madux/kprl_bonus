@@ -1,0 +1,666 @@
+// kach_vet design system for the Odoo 17 backend (ported from CleonHR Compensation).
+// Every class starts with kach_vet_. Odoo classes are only restyled inside
+// views that carry a kach_vet_ class (kach_vet_list, kach_vet_kanban, kach_vet_form)
+// or inside .modal:has(.kach_vet_form). Nothing global.
+
+:root {
+    --kach_vet-rose: #e0569f; --kach_vet-rose-d: #c23b84; --kach_vet-rose-l: #fce8f3; --kach_vet-rose-ll: #fff6fb;
+    --kach_vet-ink: #1D2033; --kach_vet-ink2: #3A3F55; --kach_vet-mute: #6A6F85; --kach_vet-mute2: #9094a6;
+    --kach_vet-line: #E5E7EE; --kach_vet-line2: #EEF0F4; --kach_vet-bg: #F6F5F8;
+    --kach_vet-blue: #2563EB; --kach_vet-blue-l: #E6EEFE; --kach_vet-green: #1C7C4A; --kach_vet-green-l: #E3F5EA;
+    --kach_vet-amber: #9A5B00; --kach_vet-amber-l: #FFF1D9; --kach_vet-red: #B42318; --kach_vet-red-l: #FDE7E5;
+    --kach_vet-violet: #6B3FA0; --kach_vet-violet-l: #EFE7F8; --kach_vet-teal: #0F766E; --kach_vet-teal-l: #DDF4F1;
+    --kach_vet-grey-l: #ECEEF2; --kach_vet-r: 10px;
+    --kach_vet-fline: #E9E8EF; --kach_vet-fink: #16151D; --kach_vet-track: #D6D4DE;
+    --kach_vet-f: 'Plus Jakarta Sans', 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+// ------------------------------------------------------------------ atoms (prefixed, safe everywhere)
+.kach_vet_i { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -3px; }
+.kach_vet_page { background: var(--kach_vet-bg); color: var(--kach_vet-ink); font-family: var(--kach_vet-f); font-size: 13.5px; line-height: 1.45;
+    padding: 22px 26px 60px; overflow: auto; height: 100%;
+    h1, h2, h3, h4 { margin: 0; font-weight: 700; color: var(--kach_vet-ink); }
+    input[type=range] { accent-color: var(--kach_vet-rose); width: 100%; }
+}
+.kach_vet_full { max-width: none; }
+.kach_vet_ph { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap;
+    h1 { font-size: 21px; letter-spacing: -.2px; }
+    p { margin: 4px 0 0; color: var(--kach_vet-mute); font-size: 13px; }
+}
+.kach_vet_acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.kach_vet_rel { position: relative; }
+.kach_vet_btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 15px; border-radius: 7px;
+    font-weight: 600; font-size: 13.5px; border: 1px solid var(--kach_vet-line); background: #fff; color: var(--kach_vet-ink); white-space: nowrap; cursor: pointer;
+    &:hover { background: var(--kach_vet-line2); }
+    &.kach_vet_p { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); color: #fff; &:hover { background: var(--kach_vet-rose-d); } }
+    &.kach_vet_soft { background: var(--kach_vet-rose-l); border-color: var(--kach_vet-rose-l); color: var(--kach_vet-rose-d); &:hover { background: #f8d5e8; } }
+    &.kach_vet_sm { height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 6px; }
+    &.kach_vet_xs { height: 26px; padding: 0 8px; font-size: 12px; border-radius: 5px; }
+    &[disabled] { opacity: .45; pointer-events: none; }
+}
+.kach_vet_card { background: #fff; border: 1px solid var(--kach_vet-line); border-radius: var(--kach_vet-r); }
+.kach_vet_pad { padding: 18px 20px; }
+.kach_vet_card_h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px 0;
+    h3 { font-size: 15px; display: flex; gap: 7px; align-items: center; }
+    > * { min-width: 0; }
+}
+.kach_vet_pb { padding-bottom: 12px; }
+.kach_vet_sub { color: var(--kach_vet-mute); font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+.kach_vet_card_b { padding: 14px 20px 18px; }
+.kach_vet_scroll { overflow: auto; }
+.kach_vet_grid { display: grid; gap: 16px; > * { min-width: 0; } }
+.kach_vet_g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kach_vet_g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kach_vet_g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kach_vet_gap6 { gap: 6px; }
+.kach_vet_stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.kach_vet_row { display: flex; align-items: center; gap: 10px; }
+.kach_vet_wrap { flex-wrap: wrap; }
+.kach_vet_between { justify-content: space-between; }
+.kach_vet_grow { flex: 1; min-width: 0; }
+.kach_vet_min0 { min-width: 0; }
+.kach_vet_muted { color: var(--kach_vet-mute); }
+.kach_vet_small { font-size: 12px; }
+.kach_vet_tiny { font-size: 11px; }
+.kach_vet_b { font-weight: 700; }
+.kach_vet_big { font-size: 22px; font-weight: 800; }
+.kach_vet_up { text-transform: uppercase; letter-spacing: .7px; font-size: 11px; font-weight: 700; color: var(--kach_vet-mute); }
+.kach_vet_pos { color: var(--kach_vet-green); }
+.kach_vet_neg { color: var(--kach_vet-red); }
+.kach_vet_num { text-align: right !important; white-space: nowrap; }
+.kach_vet_center { text-align: center !important; }
+.kach_vet_ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kach_vet_mt { margin-top: 10px; }
+.kach_vet_mt6 { margin-top: 6px; }
+.kach_vet_mb { margin-bottom: 16px; }
+.kach_vet_hr { height: 1px; background: var(--kach_vet-line); margin: 14px 0; }
+.kach_vet_click { cursor: pointer; }
+.kach_vet_lnk { color: var(--kach_vet-rose-d); font-weight: 600; cursor: pointer; &:hover { text-decoration: underline; } }
+.kach_vet_mono, .kach_vet_id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 700; }
+.kach_vet_list { padding-left: 18px; margin: 6px 0 0; li { margin: 3px 0; } }
+.kach_vet_sep { color: var(--kach_vet-mute2); }
+
+.kach_vet_tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 4px;
+    white-space: nowrap; line-height: 18px; background: var(--kach_vet-grey-l); color: var(--kach_vet-ink2);
+    &.kach_vet_rose { background: var(--kach_vet-rose-l); color: var(--kach_vet-rose-d); }
+    &.kach_vet_green { background: var(--kach_vet-green-l); color: var(--kach_vet-green); }
+    &.kach_vet_amber { background: var(--kach_vet-amber-l); color: var(--kach_vet-amber); }
+    &.kach_vet_red { background: var(--kach_vet-red-l); color: var(--kach_vet-red); }
+    &.kach_vet_blue { background: var(--kach_vet-blue-l); color: var(--kach_vet-blue); }
+    &.kach_vet_violet { background: var(--kach_vet-violet-l); color: var(--kach_vet-violet); }
+    &.kach_vet_teal { background: var(--kach_vet-teal-l); color: var(--kach_vet-teal); }
+    &.kach_vet_cnt { min-width: 42px; justify-content: center; }
+}
+.kach_vet_status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border: 1px solid currentColor;
+    border-radius: 3px; white-space: nowrap; line-height: 19px; color: var(--kach_vet-mute); background: var(--kach_vet-grey-l);
+    &::before { content: ""; width: 7px; height: 7px; background: currentColor; border-radius: 1px; }
+    &.kach_vet_green { color: var(--kach_vet-green); background: var(--kach_vet-green-l); }
+    &.kach_vet_amber { color: var(--kach_vet-amber); background: var(--kach_vet-amber-l); }
+    &.kach_vet_red { color: var(--kach_vet-red); background: var(--kach_vet-red-l); }
+    &.kach_vet_blue { color: var(--kach_vet-blue); background: var(--kach_vet-blue-l); }
+    &.kach_vet_violet { color: var(--kach_vet-violet); background: var(--kach_vet-violet-l); }
+    &.kach_vet_grey { color: var(--kach_vet-mute); background: var(--kach_vet-grey-l); }
+    &.kach_vet_rose { color: var(--kach_vet-rose-d); background: var(--kach_vet-rose-ll); }
+}
+.kach_vet_av { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    font-weight: 700; font-size: 11.5px; flex: none; letter-spacing: .3px; background: var(--kach_vet-rose);
+    &.kach_vet_lg { width: 58px; height: 58px; font-size: 18px; }
+    &.kach_vet_sm { width: 26px; height: 26px; font-size: 10px; }
+    &.kach_vet_sq { border-radius: 6px; }
+    &.kach_vet_soft { background: var(--kach_vet-rose-l); color: var(--kach_vet-rose-d); }
+}
+.kach_vet_person { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.kach_vet_person_txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25;
+    b { font-weight: 600; color: var(--kach_vet-ink); } small { color: var(--kach_vet-mute); font-size: 11.5px; } }
+.kach_vet_subcell { display: inline-flex; flex-direction: column; line-height: 1.3; small { color: var(--kach_vet-mute); font-size: 11.5px; font-weight: 500; } }
+.kach_vet_kpi { padding: 16px 18px; position: relative; }
+.kach_vet_k_l { font-size: 11px; font-weight: 700; letter-spacing: .8px; color: var(--kach_vet-mute); text-transform: uppercase; }
+.kach_vet_k_v { font-size: 24px; font-weight: 800; margin-top: 8px; letter-spacing: -.4px; }
+.kach_vet_k_s { font-size: 12px; color: var(--kach_vet-mute); margin-top: 3px; }
+.kach_vet_bar { height: 8px; background: var(--kach_vet-line2); border-radius: 5px; overflow: hidden;
+    > i { display: block; height: 100%; background: var(--kach_vet-rose); border-radius: 5px; }
+    &.kach_vet_bar_red > i { background: var(--kach_vet-red); }
+}
+.kach_vet_toggle { width: 36px; height: 20px; border-radius: 12px; background: var(--kach_vet-track); position: relative; flex: none; cursor: pointer; border: 0; padding: 0;
+    transition: background .15s;
+    &::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    &.kach_vet_on { background: var(--kach_vet-rose); &::after { left: 18px; } }
+    &[disabled] { opacity: .6; cursor: default; }
+}
+.kach_vet_square, .kach_vet_chkbox { width: 18px; height: 18px; border: 1.5px solid #C9C8D3; border-radius: 3px; background: #fff; padding: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    &.kach_vet_on { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose);
+        &.kach_vet_square::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); } }
+    &[disabled] { opacity: .55; cursor: default; }
+}
+.kach_vet_chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kach_vet_chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--kach_vet-line); border-radius: 16px;
+    background: #fff; font-size: 12.5px; font-weight: 600; color: var(--kach_vet-ink2); cursor: pointer; white-space: nowrap; user-select: none;
+    &.kach_vet_on { background: var(--kach_vet-rose-l); border-color: var(--kach_vet-rose); color: var(--kach_vet-rose-d); }
+    &.kach_vet_ro { cursor: default; }
+    &.kach_vet_xs { height: 24px; padding: 0 8px; font-size: 12px; i { font-style: normal; cursor: pointer; font-size: 14px; } }
+}
+.kach_vet_seg, .kach_vet_qtabs { display: inline-flex; background: var(--kach_vet-line2); border-radius: 8px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.kach_vet_seg button { height: 28px; padding: 0 11px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--kach_vet-mute); border: 0; background: none;
+    &.kach_vet_on { background: #fff; color: var(--kach_vet-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); } }
+.kach_vet_qtabs button { height: 32px; padding: 0 13px; border-radius: 6px; font-size: 13.5px; font-weight: 500; color: var(--kach_vet-ink2); display: flex;
+    align-items: center; gap: 8px; border: 0; background: none;
+    .kach_vet_n { font-size: 12px; font-weight: 700; color: var(--kach_vet-mute); }
+    &.kach_vet_on { background: #fff; color: var(--kach_vet-rose-d); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+        .kach_vet_n { background: var(--kach_vet-rose-l); color: var(--kach_vet-rose-d); border-radius: 4px; padding: 0 6px; } }
+}
+.kach_vet_empty { padding: 40px 20px; text-align: center; color: var(--kach_vet-mute); b { display: block; color: var(--kach_vet-ink); font-size: 15px; margin-bottom: 4px; } }
+.kach_vet_banner { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--kach_vet-r); background: var(--kach_vet-rose-ll);
+    border: 1px solid #f6cfe3; margin: 10px 0; font-size: 12.5px;
+    &.kach_vet_amber { background: var(--kach_vet-amber-l); border-color: #f5dcae; }
+    &.kach_vet_blue { background: var(--kach_vet-blue-l); border-color: #cbdcfd; }
+    &.kach_vet_red { background: var(--kach_vet-red-l); border-color: #f6c9c4; }
+    &.kach_vet_green { background: var(--kach_vet-green-l); border-color: #c3e8d1; }
+}
+.kach_vet_menu { position: absolute; background: #fff; border: 1px solid var(--kach_vet-line); border-radius: 9px; box-shadow: 0 12px 30px rgba(20, 20, 40, .16);
+    padding: 5px; z-index: 120; min-width: 220px; top: calc(100% + 6px); left: 0;
+    &.kach_vet_menu_r { left: auto; right: 0; }
+    button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 6px; font-size: 13px; text-align: left;
+        color: var(--kach_vet-ink); border: 0; background: none; &:hover { background: var(--kach_vet-line2); } }
+    .kach_vet_sep { height: 1px; background: var(--kach_vet-line); margin: 4px 0; }
+}
+.kach_vet_in { height: 38px; border: 1px solid var(--kach_vet-fline); border-radius: 7px; padding: 5px 10px 5px 12px; background: #fff; outline: 0; width: 100%; min-width: 0;
+    color: var(--kach_vet-fink); font-size: 14px;
+    &:focus { border-color: var(--kach_vet-rose); box-shadow: 0 0 0 3px var(--kach_vet-rose-l); }
+    &.kach_vet_in_sm { height: 32px; font-size: 12.5px; }
+}
+.kach_vet_fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; > label, > .kach_vet_lbl { font-size: 12.5px; font-weight: 600; color: var(--kach_vet-ink2); } }
+.kach_vet_form { display: flex; flex-direction: column; gap: 14px; }
+.kach_vet_chkl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; input { accent-color: var(--kach_vet-rose); } }
+
+// tables (client actions)
+.kach_vet_tbl_card { background: #fff; border: 1px solid var(--kach_vet-line); border-radius: var(--kach_vet-r); overflow: hidden; }
+.kach_vet_tbl_tools { display: flex; align-items: center; gap: 8px; padding: 12px; flex-wrap: wrap; }
+.kach_vet_tsrch { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 9px; height: 40px; border: 1px solid var(--kach_vet-line); border-radius: 8px;
+    padding: 0 13px; color: var(--kach_vet-mute); background: #fff;
+    input { border: 0; outline: 0; flex: 1; height: 100%; background: none; color: var(--kach_vet-ink); min-width: 0; } }
+.kach_vet_tbl_wrap { overflow-x: auto; }
+table.kach_vet_tbl { width: 100%; border-collapse: collapse; font-size: 13.5px;
+    th { text-align: left; font-size: 11.5px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--kach_vet-mute); padding: 11px 14px;
+        background: #FAFAFC; border-top: 1px solid var(--kach_vet-line); border-bottom: 1px solid var(--kach_vet-line); white-space: nowrap; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--kach_vet-line2); vertical-align: middle; }
+    tbody tr:hover td { background: #FDFBFD; }
+    tr.kach_vet_sel td { background: var(--kach_vet-rose-ll); }
+    td.kach_vet_cb, th.kach_vet_cb { width: 44px; padding-right: 0; input { accent-color: var(--kach_vet-rose); width: 16px; height: 16px; } }
+    tr.kach_vet_grp td { background: #FAFAFC; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--kach_vet-mute); }
+    tr.kach_vet_tot td { font-weight: 800; border-top: 1.5px solid var(--kach_vet-ink); }
+    td.kach_vet_hc { text-align: center; font-weight: 700; font-size: 12px; }
+    th.kach_vet_area { border-left: 1px solid var(--kach_vet-line); }
+}
+.kach_vet_tbl_foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--kach_vet-line); color: var(--kach_vet-mute); }
+
+// charts
+.kach_vet_chart { svg { display: block; overflow: visible; } text { font-family: var(--kach_vet-f); fill: var(--kach_vet-mute); font-size: 11px; } }
+.kach_vet_legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--kach_vet-ink2);
+    span { display: inline-flex; align-items: center; gap: 6px; } i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    &.kach_vet_legend_col { flex-direction: column; gap: 7px; b { margin-left: auto; padding-left: 10px; } span { width: 100%; } } }
+.kach_vet_donut { display: flex; align-items: center; gap: 16px; .kach_vet_legend { flex: 1; min-width: 0; } .kach_vet_donut_c { font-weight: 800; font-size: 13px; fill: var(--kach_vet-ink); } }
+.kach_vet_hbar { display: grid; grid-template-columns: 130px 1fr 70px; align-items: center; gap: 10px; font-size: 12.5px; padding: 4px 0; }
+.kach_vet_hbar_lb { text-align: right; color: var(--kach_vet-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kach_vet_hbar_tr { height: 14px; background: var(--kach_vet-line2); border-radius: 4px; overflow: hidden; i { display: block; height: 100%; border-radius: 4px; } }
+.kach_vet_hbar_vl { font-weight: 700; font-size: 12px; }
+
+// dashboard
+.kach_vet_tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.kach_vet_tile { background: #fff; border: 1px solid var(--kach_vet-line); border-top: 4px solid var(--kach_vet-c); border-radius: var(--kach_vet-r); padding: 16px 10px;
+    text-align: center; cursor: pointer; height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: box-shadow .12s;
+    &:hover { box-shadow: 0 6px 18px rgba(20, 20, 40, .08); }
+    .kach_vet_ti { width: 46px; height: 46px; border-radius: 10px; background: var(--kach_vet-c); color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    b { font-size: 18px; font-weight: 800; } span { font-size: 12.5px; color: var(--kach_vet-mute); margin-top: 3px; } }
+.kach_vet_drow { display: grid; gap: 16px; margin-bottom: 16px;
+    > .kach_vet_card { display: flex; flex-direction: column; overflow: hidden; min-height: 0; > .kach_vet_card_b { flex: 1; overflow: auto; min-height: 0; } } }
+.kach_vet_lrow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--kach_vet-line2); min-height: 50px; &:last-child { border-bottom: 0; } }
+.kach_vet_dx { display: grid; grid-template-columns: 1fr 300px; }
+.kach_vet_dx_main { padding: 16px 20px 20px; border-right: 1px solid var(--kach_vet-line); min-width: 0; h3 { font-size: 15px; } }
+.kach_vet_dx_side { padding: 16px 18px; background: #FCFBFD; border-radius: 0 var(--kach_vet-r) var(--kach_vet-r) 0; }
+.kach_vet_crumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px;
+    button { font-weight: 600; color: var(--kach_vet-rose-d); border: 0; background: none; padding: 0; &:hover { text-decoration: underline; } }
+    .kach_vet_cur { font-weight: 700; color: var(--kach_vet-ink); } a { color: var(--kach_vet-rose-d); font-weight: 600; } }
+.kach_vet_dx_bars { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.kach_vet_dx_row { display: grid; grid-template-columns: 190px 1fr 120px; gap: 12px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer;
+    &:hover { background: var(--kach_vet-rose-ll); }
+    .kach_vet_nm { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; small { display: block; font-weight: 500; color: var(--kach_vet-mute); font-size: 11px; } }
+    .kach_vet_trk { height: 24px; background: var(--kach_vet-line2); border-radius: 6px; overflow: hidden; display: flex; i { display: block; height: 100%; } }
+    .kach_vet_vv { text-align: right; font-weight: 800; font-size: 13px; small { display: block; font-weight: 500; color: var(--kach_vet-mute); font-size: 11px; } } }
+
+// employee tree
+.kach_vet_ec { display: grid; grid-template-columns: 330px 1fr; gap: 16px; align-items: start; }
+.kach_vet_tree_card { position: sticky; top: 0; max-height: calc(100vh - 140px); display: flex; flex-direction: column; }
+.kach_vet_tree_top { padding: 12px; border-bottom: 1px solid var(--kach_vet-line); display: flex; flex-direction: column; gap: 9px; }
+.kach_vet_tree { overflow: auto; flex: 1; padding: 6px 0; }
+.kach_vet_tn { display: flex; align-items: center; gap: 7px; padding: 7px 12px; cursor: pointer; font-size: 13px; user-select: none;
+    &:hover { background: var(--kach_vet-line2); }
+    &.kach_vet_on { background: var(--kach_vet-rose-l); color: var(--kach_vet-rose-d); }
+    .kach_vet_car { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; color: var(--kach_vet-mute); transition: transform .12s; flex: none; }
+    &.kach_vet_open > .kach_vet_car { transform: rotate(90deg); }
+    .kach_vet_cnt { margin-left: auto; font-size: 11px; font-weight: 700; background: var(--kach_vet-line2); color: var(--kach_vet-mute); border-radius: 9px; padding: 0 7px; line-height: 18px; }
+    &.kach_vet_br { font-weight: 700; }
+    &.kach_vet_dp { padding-left: 30px; font-weight: 600; }
+    &.kach_vet_em { padding-left: 44px; gap: 9px; .kach_vet_t1 { font-weight: 600; font-size: 12.8px; line-height: 1.25; } .kach_vet_t2 { font-size: 11px; color: var(--kach_vet-mute); line-height: 1.2; } } }
+.kach_vet_tree_foot { padding: 10px 14px; border-top: 1px solid var(--kach_vet-line); font-size: 11.5px; color: var(--kach_vet-mute); }
+
+// profile panels (Html fields inside the profile form)
+.kach_vet_profile_head { display: flex; gap: 16px; align-items: center; h2 { font-size: 21px; margin: 4px 0 2px; } }
+.kach_vet_pkg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+    .kach_vet_card { padding: 12px 14px; }
+    .kach_vet_hl { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); color: #fff; .kach_vet_up { color: rgba(255, 255, 255, .85); } }
+    .kach_vet_v { font-size: 17px; font-weight: 800; margin-top: 4px; } }
+.kach_vet_bandbar { position: relative; height: 10px; border-radius: 6px; background: linear-gradient(90deg, #f7c9df, var(--kach_vet-rose)); margin: 38px 0 8px;
+    .kach_vet_mk { position: absolute; top: -6px; width: 4px; height: 22px; background: var(--kach_vet-ink); border-radius: 2px; transform: translateX(-50%);
+        span { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); background: var(--kach_vet-ink); color: #fff; font-size: 11px; font-weight: 700;
+            padding: 2px 7px; border-radius: 4px; white-space: nowrap; } }
+    .kach_vet_mid { position: absolute; top: -3px; width: 2px; height: 16px; background: #fff; left: 50%; } }
+.kach_vet_rangebar { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #f7c9df, var(--kach_vet-rose)); margin: 14px 0 6px;
+    i { position: absolute; top: -3px; width: 4px; height: 20px; background: var(--kach_vet-ink); border-radius: 2px; opacity: .55; transform: translateX(-50%); } }
+.kach_vet_bench { position: relative; height: 22px; background: var(--kach_vet-line2); border-radius: 6px; margin-bottom: 4px;
+    .kach_vet_bench_band { position: absolute; top: 4px; height: 14px; background: var(--kach_vet-rose); border-radius: 4px; opacity: .85; }
+    .kach_vet_bench_mkt { position: absolute; top: 9px; height: 4px; background: var(--kach_vet-ink); border-radius: 2px; }
+    .kach_vet_bench_p50 { position: absolute; top: 2px; width: 3px; height: 18px; background: var(--kach_vet-ink); border-radius: 2px; } }
+.kach_vet_kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px;
+    .kach_vet_k { font-size: 11px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; color: var(--kach_vet-mute); }
+    .kach_vet_vv { margin-top: 3px; font-weight: 600; } }
+.kach_vet_lines { .kach_vet_ln { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--kach_vet-line); gap: 10px; &:last-child { border-bottom: 0; } }
+    .kach_vet_ln.kach_vet_tot { border-top: 1.5px solid var(--kach_vet-ink); border-bottom: 0; font-weight: 800; margin-top: 4px; padding-top: 10px; } }
+.kach_vet_preview { background: var(--kach_vet-rose-ll); border-color: #f6cfe3; position: sticky; top: 0;
+    .kach_vet_newval { font-size: 18px; color: var(--kach_vet-rose-d); } }
+.kach_vet_pp { gap: 8px; padding: 3px 0; }
+.kach_vet_seg_toggle { > input { display: none; }
+    > label { display: inline-block; height: 28px; line-height: 28px; padding: 0 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--kach_vet-mute);
+        background: var(--kach_vet-line2); cursor: pointer; margin: 0 2px 10px 0; }
+    > input:checked + label { background: var(--kach_vet-rose); color: #fff; }
+    .kach_vet_seg_a { display: none; }
+    > input:nth-of-type(2):checked ~ .kach_vet_seg_m { display: none; }
+    > input:nth-of-type(2):checked ~ .kach_vet_seg_a { display: block; } }
+.kach_vet_timeline { display: flex; flex-direction: column; }
+.kach_vet_tl { display: grid; grid-template-columns: 28px 1fr; gap: 12px; position: relative; padding-bottom: 16px;
+    &:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--kach_vet-line); }
+    .kach_vet_dt { width: 28px; height: 28px; border-radius: 50%; background: var(--kach_vet-line2); display: flex; align-items: center; justify-content: center; color: var(--kach_vet-mute); font-size: 12px; font-weight: 700; }
+    &.kach_vet_ok .kach_vet_dt { background: var(--kach_vet-green-l); color: var(--kach_vet-green); }
+    &.kach_vet_cur .kach_vet_dt { background: var(--kach_vet-rose); color: #fff; }
+    &.kach_vet_no .kach_vet_dt { background: var(--kach_vet-red-l); color: var(--kach_vet-red); } }
+.kach_vet_elig { display: flex; flex-direction: column; gap: 6px; div { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+    .kach_vet_ok { color: var(--kach_vet-green); font-weight: 800; } .kach_vet_no { color: var(--kach_vet-red); font-weight: 800; } }
+.kach_vet_intg { display: flex; flex-direction: column; .kach_vet_tag { align-self: flex-start; } }
+.kach_vet_grid_tbl td, .kach_vet_grid_tbl th { padding: 9px 8px; }
+
+// dropdown multi-select
+.kach_vet_dd { position: relative; width: 100%; }
+.kach_vet_dd_btn { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 38px; padding: 5px 10px; border: 1px solid var(--kach_vet-fline);
+    border-radius: 7px; background: #fff; cursor: pointer; &.kach_vet_ro { cursor: default; background: #FAFAFC; } }
+.kach_vet_dd_pop { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); background: #fff; border: 1px solid var(--kach_vet-line);
+    border-radius: 9px; box-shadow: 0 12px 30px rgba(20, 20, 40, .16); }
+.kach_vet_dd_search { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--kach_vet-line2);
+    input { border: 0; outline: 0; flex: 1; } }
+.kach_vet_dd_list { max-height: 260px; overflow: auto; padding: 4px; }
+.kach_vet_dd_opt { display: flex; width: 100%; gap: 9px; align-items: center; padding: 7px 9px; border: 0; background: none; border-radius: 6px; text-align: left;
+    &:hover { background: var(--kach_vet-line2); } &.kach_vet_on { color: var(--kach_vet-rose-d); font-weight: 600; } }
+.kach_vet_chk { width: 16px; height: 16px; border: 1.5px solid #b9bccb; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    &.kach_vet_on { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); } }
+.kach_vet_pad_s { padding: 10px; }
+
+// quick tabs row above lists and kanbans
+.kach_vet_qrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 20px 12px; flex: 0 0 auto; width: 100%; }
+.kach_vet_scope { position: relative; }
+
+// ------------------------------------------------------------------ Odoo list views (class kach_vet_list)
+.o_view_controller.kach_vet_list, .o_view_controller.kach_vet_kanban {
+    background: var(--kach_vet-bg); font-family: var(--kach_vet-f);
+    .o_control_panel { background: transparent; border: 0; padding: 18px 20px 6px;
+        .o_breadcrumb .active, .o_last_breadcrumb_item { font-size: 18px; font-weight: 700; color: var(--kach_vet-ink); }
+        .btn-primary { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); border-radius: 7px; font-weight: 600; min-height: 36px;
+            &:hover { background: var(--kach_vet-rose-d); border-color: var(--kach_vet-rose-d); } }
+        .btn-secondary { border-radius: 7px; background: #fff; border-color: var(--kach_vet-line); color: var(--kach_vet-ink); font-weight: 600; min-height: 36px; }
+        .o_searchview { border: 1px solid var(--kach_vet-line) !important; border-radius: 8px; background: #fff; min-height: 40px; padding: 4px 12px; }
+        .o_searchview_facet { border-radius: 4px; .o_searchview_facet_label { background: var(--kach_vet-rose) !important; color: #fff; } }
+    }
+    .kach_vet_btn_new { display: inline-flex; align-items: center; gap: 6px; }
+    .o_list_table { font-size: 13.5px; color: var(--kach_vet-ink);
+        thead th { background: #FAFAFC; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--kach_vet-mute); font-weight: 600;
+            padding: 11px 14px; white-space: nowrap; border-bottom: 1px solid var(--kach_vet-line); vertical-align: middle; }
+        tbody td.o_data_cell { padding: 12px 14px; vertical-align: middle; border-bottom: 1px solid var(--kach_vet-line2); }
+        tbody tr.o_data_row:hover td { background: #FDFBFD; }
+        tbody tr.o_data_row.o_data_row_selected td, tbody tr.o_data_row.table-info td { background: var(--kach_vet-rose-ll); }
+        .form-check-input:checked { background-color: var(--kach_vet-rose); border-color: var(--kach_vet-rose); }
+        .o_group_header { background: #FCF9FB; th, td { font-weight: 700; } }
+        .o_field_many2many_tags .badge { border-radius: 4px; background: var(--kach_vet-grey-l) !important; color: var(--kach_vet-ink2) !important; font-weight: 600; }
+        .o_list_button .btn-primary { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); }
+        tfoot td { background: #FAFAFC; font-weight: 700; }
+    }
+    .o_kanban_renderer { padding: 12px; background: #fff;
+        &.o_kanban_grouped { .o_kanban_group { background: #F1F0F4; border-radius: 12px; padding: 10px; margin-right: 14px; min-width: 280px; }
+            .o_kanban_header { padding: 6px 6px 4px; .o_column_title { font-size: 14px; font-weight: 700; color: var(--kach_vet-ink); } } }
+        .o_kanban_record { border: 1px solid var(--kach_vet-line); border-radius: 10px; padding: 13px 14px; margin: 0 0 10px; background: #fff;
+            &:hover { box-shadow: 0 4px 14px rgba(20, 20, 40, .07); } }
+    }
+}
+.kach_vet_pc { display: flex; flex-direction: column; gap: 9px;
+    &.kach_vet_off { opacity: .55; }
+    .kach_vet_t { font-weight: 700; font-size: 13.5px; } .kach_vet_val { font-size: 18px; font-weight: 800; }
+    .kach_vet_meta { display: flex; gap: 5px; flex-wrap: wrap; }
+    .kach_vet_pc_foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px;
+        border-top: 1px solid var(--kach_vet-line2); font-size: 12px; color: var(--kach_vet-mute);
+        .kach_vet_acts_r { display: flex; gap: 12px; } } }
+
+// ------------------------------------------------------------------ Odoo forms (class kach_vet_form)
+.o_form_view.kach_vet_form {
+    background: var(--kach_vet-bg); font-family: var(--kach_vet-f); color: var(--kach_vet-ink);
+    .o_form_sheet_bg { background: var(--kach_vet-bg); padding: 0 20px 40px; }
+    .o_form_sheet { background: transparent; border: 0; box-shadow: none; padding: 0 !important; max-width: 1440px; margin: 0; }
+    .o_form_statusbar { background: #fff; border: 1px solid var(--kach_vet-line); border-radius: var(--kach_vet-r); padding: 10px 16px; margin: 0 20px 14px;
+        .o_statusbar_buttons { gap: 8px; }
+        .btn { border-radius: 7px; font-weight: 600; min-height: 38px; padding: 0 15px; display: inline-flex; align-items: center; }
+        .btn-primary { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); &:hover { background: var(--kach_vet-rose-d); } }
+        .btn-secondary { background: #fff; border-color: var(--kach_vet-line); color: var(--kach_vet-ink); }
+        .o_arrow_button_current { background: var(--kach_vet-rose-l) !important; color: var(--kach_vet-rose-d) !important; }
+    }
+    .kach_vet_card { margin-bottom: 14px; }
+    .kach_vet_card_title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .kach_vet_split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; > * { min-width: 0; } }
+    .kach_vet_frow { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; &.kach_vet_c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .kach_vet_full_row { grid-column: 1 / -1; }
+    .kach_vet_fld { margin-bottom: 0;
+        > label, .kach_vet_lbl { font-size: 12.5px; font-weight: 600; color: var(--kach_vet-ink2); .kach_vet_req { color: var(--kach_vet-red); } }
+        .kach_vet_hint { font-size: 11.5px; color: var(--kach_vet-mute); } }
+    // fields: never checkboxes or radios
+    .o_field_widget input.o_input:not([type="checkbox"]):not([type="radio"]),
+    .o_field_widget textarea.o_input, .o_field_widget select.o_input, .o_field_tags.o_input {
+        border: 1px solid var(--kach_vet-fline) !important; border-radius: 7px; background: #fff; min-height: 38px;
+        padding: 5px 10px 5px 12px; color: var(--kach_vet-fink); font-size: 14px;
+        &:focus, &:focus-within { border-color: var(--kach_vet-rose) !important; box-shadow: 0 0 0 3px var(--kach_vet-rose-l); } }
+    // the many2many_tags box carries the border; its inner input must not
+    .o_field_tags.o_input { display: flex !important; align-items: center; }
+    .o_field_tags input.o_input { border: 0 !important; min-height: 0; padding: 0; box-shadow: none !important; background: transparent; }
+    .o_field_widget textarea.o_input { min-height: 80px; }
+    .o_field_widget.o_field_html, .o_field_widget.o_field_html > div { width: 100%; }
+    .o_field_widget { width: 100%; }
+    .o_field_boolean_toggle { width: auto; }
+    .o_required_modifier .o_input { background: #fff; }
+    .o_notebook { margin-top: 4px;
+        .nav-tabs { border-bottom: 1px solid var(--kach_vet-line); background: #fff; border-radius: var(--kach_vet-r) var(--kach_vet-r) 0 0; padding: 0 8px;
+            .nav-link { border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--kach_vet-mute); font-weight: 600; font-size: 13px; padding: 12px 13px;
+                &.active { color: var(--kach_vet-rose-d); border-bottom-color: var(--kach_vet-rose); background: none; } } }
+        .tab-content { background: transparent; border: 0; padding: 14px 0 0; }
+    }
+    .o_field_one2many .o_list_renderer, .o_field_many2many .o_list_renderer { border: 1px solid var(--kach_vet-line); border-radius: var(--kach_vet-r); background: #fff;
+        thead th { background: #FAFAFC; font-size: 11.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--kach_vet-mute); font-weight: 600; } }
+    .o_field_x2many_list_row_add a { color: var(--kach_vet-rose-d); font-weight: 600; }
+}
+.modal:has(.kach_vet_form) {
+    .modal-content { border-radius: 12px; font-family: var(--kach_vet-f); }
+    .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--kach_vet-line); .modal-title { font-size: 17px; font-weight: 700; } }
+    .modal-footer { padding: 14px 22px; border-top: 1px solid var(--kach_vet-line);
+        .btn { min-height: 38px; padding: 0 15px; font-weight: 600; }
+        .btn-primary { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); border-radius: 7px; font-weight: 600; }
+        .btn-secondary { border-radius: 7px; } }
+    .o_form_view.kach_vet_form .o_form_sheet_bg { padding: 0; background: #fff; }
+    .o_form_view.kach_vet_form { background: #fff; }
+}
+
+@media (max-width: 1180px) {
+    .kach_vet_tiles { grid-template-columns: repeat(3, 1fr); }
+    .kach_vet_g4 { grid-template-columns: repeat(2, 1fr); }
+    .kach_vet_pkg { grid-template-columns: repeat(3, 1fr); }
+    .kach_vet_dx { grid-template-columns: 1fr; }
+    .kach_vet_ec { grid-template-columns: 290px 1fr; }
+}
+@media (max-width: 860px) {
+    .kach_vet_page { padding: 16px 14px 80px; }
+    .kach_vet_g2, .kach_vet_g3, .kach_vet_g4, .kach_vet_kv, .kach_vet_ec { grid-template-columns: 1fr; }
+    .kach_vet_drow { grid-template-columns: 1fr !important; > .kach_vet_card { height: auto !important; } }
+    .kach_vet_tiles { grid-template-columns: repeat(2, 1fr); }
+    .kach_vet_pkg { grid-template-columns: 1fr 1fr; }
+    .o_form_view.kach_vet_form .kach_vet_split, .o_form_view.kach_vet_form .kach_vet_frow { grid-template-columns: 1fr; }
+    .kach_vet_tree_card { position: static; max-height: 420px; }
+    .kach_vet_dx_row { grid-template-columns: 110px 1fr 84px; }
+    .kach_vet_hbar { grid-template-columns: 96px 1fr 58px; }
+}
+
+
+// ------------------------------------------------------------------ table card (design: .ph + .tbl-card)
+.o_view_controller.kach_vet_list, .o_view_controller.kach_vet_kanban {
+    display: flex !important; flex-direction: column !important; height: 100%; min-height: 0; overflow: hidden;
+    > .o_control_panel { flex: 0 0 auto; padding: 22px 20px 6px !important; }
+    > .o_content { flex: 1 1 auto !important; min-height: 0 !important; overflow: auto !important; display: block !important;
+        padding: 0 20px 20px; background: var(--kach_vet-bg); }
+
+    // page head: title left, actions right (secondary buttons first, primary last)
+    .o_control_panel_main { flex-wrap: nowrap !important; align-items: flex-start !important; }
+    .o_control_panel_breadcrumbs { flex: 1 1 auto; min-width: 0; order: 0 !important; align-items: flex-start; }
+    .o_control_panel_breadcrumbs > .d-xl-block.me-auto { display: none !important; }
+    .o_control_panel_main_buttons { order: 9; margin-left: auto;
+        > .d-xl-inline-flex { flex-direction: row-reverse; gap: 8px !important; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 15px; } }
+    .o_last_breadcrumb_item { font-size: 21px !important; font-weight: 700; letter-spacing: -.2px; color: var(--kach_vet-ink); }
+    .o_control_panel_actions:empty { display: none !important; }
+    .o_control_panel_navigation { flex: 0 0 auto !important; order: 10 !important; .o_cp_pager { display: none !important; } }
+
+    .kach_vet_page_sub { margin: -2px 0 18px; color: var(--kach_vet-mute); font-size: 13px; }
+
+    // the card: tabs + tools, then the table, then the footer
+    .kach_vet_tcard_top { background: #fff; border: 1px solid var(--kach_vet-line); border-bottom: 0;
+        border-radius: var(--kach_vet-r) var(--kach_vet-r) 0 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .kach_vet_tabs_row { width: 100%; }
+    .kach_vet_tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        .o_cp_searchview { flex: 1 1 auto; min-width: 200px; }
+        .o_searchview { min-height: 40px; border: 1px solid var(--kach_vet-line) !important; border-radius: 8px; background: #fff;
+            padding: 4px 13px; display: flex; align-items: center; }
+        .o_searchview_icon { color: var(--kach_vet-mute); }
+        .o_searchview_dropdown_toggler { min-height: 40px; border-radius: 0 8px 8px 0; }
+        .kach_vet_btn.kach_vet_icon { width: 40px; height: 40px; padding: 0; justify-content: center; }
+    }
+    .o_list_renderer { margin: 0 !important; background: #fff; border: 1px solid var(--kach_vet-line); border-top: 0; border-bottom: 0; border-radius: 0; }
+    .o_kanban_renderer { border: 1px solid var(--kach_vet-line); border-top: 1px solid var(--kach_vet-line2); border-bottom: 0; }
+    .kach_vet_tfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 12px 16px; background: #fff; border: 1px solid var(--kach_vet-line); border-radius: 0 0 var(--kach_vet-r) var(--kach_vet-r);
+        color: var(--kach_vet-mute); font-size: 13px; }
+    .kach_vet_tcard_top + .o_list_renderer:last-child, .kach_vet_tcard_top + .o_kanban_renderer:last-child {
+        border-bottom: 1px solid var(--kach_vet-line); border-radius: 0 0 var(--kach_vet-r) var(--kach_vet-r); }
+    .kach_vet_pager { display: flex; align-items: center; gap: 6px;
+        select { height: 32px; border: 1px solid var(--kach_vet-line); border-radius: 5px; padding: 0 6px; background: #fff; color: var(--kach_vet-ink2); }
+        button { min-width: 32px; height: 32px; border: 1px solid var(--kach_vet-line); border-radius: 5px; background: #fff; font-weight: 600;
+            color: var(--kach_vet-ink2); padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+            &.kach_vet_on { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); color: #fff; }
+            &[disabled] { opacity: .4; } } }
+    @media (max-width: 760px) { .kach_vet_ab_hide { display: none; } }
+}
+@media print { .kach_vet_acts, .o_view_controller.kach_vet_list .o_control_panel, .o_view_controller.kach_vet_kanban .o_control_panel { display: none !important; } }
+
+// ------------------------------------------------------------------ people picker (design: .pp-*)
+.kach_vet_btn.kach_vet_ghost { background: transparent; border-color: transparent; color: var(--kach_vet-mute); }
+.kach_vet_av.kach_vet_xs { width: 20px; height: 20px; font-size: 8.5px; }
+.kach_vet_ppf { width: 100%; font-family: var(--kach_vet-f);
+    .kach_vet_ppf_btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 12px; text-align: left;
+        background: #fff; border: 1px solid var(--kach_vet-line); border-radius: 7px; color: var(--kach_vet-ink); cursor: pointer;
+        &.kach_vet_ppf_set { height: 50px; }
+        &:hover:not([disabled]) { border-color: var(--kach_vet-rose); }
+        &[disabled] { cursor: default; background: transparent; border-color: transparent; padding-left: 0; }
+        .kach_vet_muted { display: inline-flex; align-items: center; gap: 6px; } }
+    .kach_vet_ppf_txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25;
+        b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        small { font-size: 11.5px; color: var(--kach_vet-mute); } }
+    .kach_vet_ppf_chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .kach_vet_ppf_chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 4px; border-radius: 14px;
+        background: var(--kach_vet-rose-ll); border: 1px solid var(--kach_vet-rose-l); font-size: 12.5px; font-weight: 600; color: var(--kach_vet-ink);
+        i { font-style: normal; cursor: pointer; color: var(--kach_vet-mute); font-size: 15px; &:hover { color: var(--kach_vet-red); } } }
+}
+.kach_vet_pp_dialog {
+    font-family: var(--kach_vet-f); color: var(--kach_vet-ink);
+    .modal-header { border-bottom: 1px solid var(--kach_vet-line); .modal-title { font-weight: 700; font-size: 17px; } }
+    .modal-body { background: #fff; }
+    .modal-footer { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--kach_vet-line); justify-content: flex-start; }
+    .kach_vet_pp_sub { margin: -4px 0 12px; color: var(--kach_vet-mute); font-size: 13px; }
+    .kach_vet_pp_bar { display: flex; gap: 8px; margin-bottom: 14px; align-items: center;
+        .kach_vet_tsrch { height: 40px; } .kach_vet_pp_dept { width: 200px; height: 40px; } }
+    .kach_vet_pp_grp { border: 1px solid var(--kach_vet-line); border-radius: 8px; margin-bottom: 12px; overflow: hidden;
+        h5 { margin: 0; padding: 11px 16px; background: var(--kach_vet-rose-ll); font-size: 14px; font-weight: 700; display: flex; gap: 8px; align-items: baseline;
+            span { font-weight: 500; color: var(--kach_vet-mute); font-size: 13px; } } }
+    .kach_vet_pp_list { display: grid; grid-template-columns: 1fr 1fr;
+        @media (max-width: 760px) { grid-template-columns: 1fr; } }
+    .kach_vet_pp_item { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--kach_vet-line2); cursor: pointer; min-width: 0;
+        &:nth-child(odd) { border-right: 1px solid var(--kach_vet-line2); }
+        &:hover { background: #fdf8fb; }
+        &.kach_vet_on { background: var(--kach_vet-rose-ll); }
+        &.kach_vet_dis { opacity: .5; cursor: not-allowed; }
+        .kach_vet_rad { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #b9bccb; flex: none; display: flex; align-items: center; justify-content: center; }
+        &.kach_vet_on .kach_vet_rad { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose);
+            &::after { content: ""; width: 8px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); } }
+        .kach_vet_pp_txt { min-width: 0; } }
+}
+
+// ------------------------------------------------------------------ employee scopes (design: orgView / branchView / deptView)
+.kach_vet_av.kach_vet_av_rose { background: var(--kach_vet-rose-l) !important; color: var(--kach_vet-rose-d); }
+.kach_vet_av.kach_vet_av_violet { background: var(--kach_vet-violet-l, #EDE9FE) !important; color: var(--kach_vet-violet, #7C3AED); }
+.kach_vet_h2 { font-size: 19px; font-weight: 700; margin: 0; }
+.kach_vet_mt10 { margin-top: 10px; }
+.kach_vet_brcard { padding: 14px !important; cursor: pointer; transition: border-color .15s;
+    &:hover { border-color: var(--kach_vet-rose); } }
+
+
+    // ------------------------------------------------------------------ Branches & Departments (design: org page)
+.kach_vet_org {
+    .kach_vet_org_grid { align-items: start; }
+    .kach_vet_org_tools { border-bottom: 1px solid var(--kach_vet-line); justify-content: flex-end; }
+    .kach_vet_btn.kach_vet_icon { width: 34px; height: 34px; padding: 0; justify-content: center; }
+    .kach_vet_tbl td { vertical-align: middle; }
+    .kach_vet_org_act { width: 84px; text-align: right; }
+    .kach_vet_org_menuwrap { position: relative; display: inline-block; }
+    .kach_vet_kebab { border: 0; background: transparent; width: 30px; height: 30px; border-radius: 6px; color: var(--kach_vet-ink2);
+        display: inline-flex; align-items: center; justify-content: center; cursor: pointer; &:hover { background: var(--kach_vet-rose-ll); } }
+    .kach_vet_org_menu { right: 0; top: 32px; min-width: 160px; z-index: 20;
+        button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 12px; font-size: 13px; color: var(--kach_vet-ink);
+            &:hover { background: var(--kach_vet-rose-ll); } } }
+    .kach_vet_btn.kach_vet_xs { min-height: 26px; height: 26px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+    .kach_vet_lnk_plain { cursor: pointer; &:hover { color: var(--kach_vet-rose-d); } }
+    .kach_vet_org_in { height: 32px; width: 100%; max-width: 260px; }
+    .kach_vet_person { display: inline-flex; align-items: center; gap: 8px; }
+    .kach_vet_pager { display: flex; align-items: center; gap: 6px;
+        select { height: 32px; border: 1px solid var(--kach_vet-line); border-radius: 5px; padding: 0 6px; background: #fff; color: var(--kach_vet-ink2); }
+        button { min-width: 32px; height: 32px; border: 1px solid var(--kach_vet-line); border-radius: 5px; background: #fff; font-weight: 600;
+            color: var(--kach_vet-ink2); padding: 0 6px; display: inline-flex; align-items: center; justify-content: center;
+            &.kach_vet_on { background: var(--kach_vet-rose); border-color: var(--kach_vet-rose); color: #fff; }
+            &[disabled] { opacity: .4; } } }
+    @media (max-width: 991px) { .kach_vet_org_grid { grid-template-columns: 1fr; } }
+}
+
+
+// =====================================================================
+// SQUARE CORNERS: modals, fields, toggles and buttons
+// Scope: every kach_vet form, list, kanban, page and popup.
+// To square every Odoo screen instead, set the scope to '.o_web_client'.
+// =====================================================================
+$kach_vet-square-scope: '.o_form_view.kach_vet_form, .modal:has(.kach_vet_form), .modal:has(.kach_vet_pp_dialog), .kach_vet_pp_dialog, .kach_vet_page, .o_view_controller.kach_vet_list, .o_view_controller.kach_vet_kanban';
+
+// ------------------------------------------------------------------ modals (frame, header, body, footer, footer buttons)
+.modal:has(.kach_vet_form), .modal:has(.kach_vet_pp_dialog), .kach_vet_pp_dialog {
+    .modal-content, .modal-header, .modal-body, .modal-footer { border-radius: 0 !important; }
+    .btn, button { border-radius: 0 !important; }
+}
+
+// ------------------------------------------------------------------ top bar (New, Save, Discard, header buttons)
+.o_view_controller.kach_vet_list, .o_view_controller.kach_vet_kanban, .o_form_view.kach_vet_form {
+    .o_control_panel .btn, .o_control_panel button { border-radius: 0 !important; }
+}
+
+#{$kach_vet-square-scope} {
+
+    // -------------------------------------------------------------- fields
+    input:not([type="checkbox"]):not([type="radio"]), textarea, select,
+    .o_input, .o_field_widget input, .o_field_widget textarea, .o_field_widget select,
+    .o_field_many2one .o_input_dropdown, .o_field_many2many_tags .o_input_dropdown,
+    .o_field_tags .badge, .o_tag, .badge,
+    .o_searchview, .o_searchview_dropdown_toggler, .o_searchview_facet,
+    .kach_vet_in, .kach_vet_tsrch, .kach_vet_ppf_btn, .kach_vet_ppf_chip, .kach_vet_pp_grp,
+    .kach_vet_pager select, .kach_vet_pager button,
+    .kach_vet_card, .kach_vet_tbl_card, .kach_vet_tcard_top, .kach_vet_tfoot,
+    .o_list_renderer, .kach_vet_menu, .dropdown-menu, .o-autocomplete--dropdown-menu {
+        border-radius: 0 !important;
+    }
+
+    // -------------------------------------------------------------- buttons
+    .btn, button, .kach_vet_btn, .kach_vet_kebab, .oe_stat_button,
+    .o_statusbar_buttons .btn, .o_form_button_save, .o_form_button_cancel,
+    .kach_vet_qtabs button, .kach_vet_qtabs .kach_vet_n {
+        border-radius: 0 !important;
+    }
+
+    // -------------------------------------------------------------- kachVet toggle: square track, square knob
+    .kach_vet_toggle {
+        border-radius: 0 !important;
+        &::after { border-radius: 0 !important; }
+    }
+
+    // -------------------------------------------------------------- every checkbox / boolean_toggle = square toggle
+    // 36x20 grey track, 16x16 white knob 2px from the edge (a gradient layer); checked = rose track, knob right
+    .o-checkbox.form-check, .form-check.form-switch, .o_field_boolean .form-check {
+        padding-left: 0 !important; min-height: 20px; margin: 0; display: inline-flex !important; align-items: center; gap: 8px; }
+    input[type="checkbox"] {
+        -webkit-appearance: none !important; appearance: none !important;
+        width: 36px !important; height: 20px !important; min-width: 36px; margin: 0 !important; padding: 0; float: none !important;
+        flex: none; vertical-align: middle; cursor: pointer; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+        background-color: var(--kach_vet-track) !important;
+        background-image: linear-gradient(#fff, #fff) !important;
+        background-size: 16px 16px !important; background-repeat: no-repeat !important;
+        background-position: 2px center !important;
+        transition: background-position .15s ease, background-color .15s ease;
+        &:checked { background-color: var(--kach_vet-rose) !important; background-position: calc(100% - 2px) center !important; }
+        &:focus-visible { outline: 2px solid var(--kach_vet-rose-l); outline-offset: 2px; }
+        &:disabled { opacity: .55; cursor: default; }
+    }
+    // row selectors stay square checkboxes (a toggle on every row reads wrong)
+    .o_list_record_selector input[type="checkbox"], td.kach_vet_cb input[type="checkbox"], th.kach_vet_cb input[type="checkbox"] {
+        width: 16px !important; min-width: 16px; height: 16px !important; border: 1.5px solid #C9C8D3 !important;
+        background-color: #fff !important; background-image: none !important; background-size: 12px 12px !important; background-position: center !important;
+        &:checked, &:indeterminate { background-color: var(--kach_vet-rose) !important; border-color: var(--kach_vet-rose) !important;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-width='3' d='m5 10 3.5 3.5L15 7'/%3e%3c/svg%3e") !important; }
+    }
+
+    // -------------------------------------------------------------- radios: 18px square box, rose fill when checked
+    .o_radio_item.form-check { padding-left: 0 !important; display: flex; align-items: center; gap: 8px; }
+    input[type="radio"] {
+        -webkit-appearance: none !important; appearance: none !important;
+        width: 18px !important; height: 18px !important; min-width: 18px; margin: 0 !important; float: none !important; flex: none; cursor: pointer;
+        border: 1.5px solid #C9C8D3 !important; border-radius: 0 !important; background-color: #fff !important; background-image: none !important;
+        box-shadow: none !important;
+        &:checked { background-color: var(--kach_vet-rose) !important; border-color: var(--kach_vet-rose) !important; }
+        &:disabled { opacity: .55; cursor: default; }
+    }
+}
+
+// ------------------------------------------------------------------ popups Odoo opens outside the view (autocomplete, date picker)
+// They render in the overlay container, so they are scoped to pages that show a kach_vet view.
+body:has(.o_form_view.kach_vet_form), body:has(.o_view_controller.kach_vet_list),
+body:has(.o_view_controller.kach_vet_kanban), body:has(.kach_vet_page) {
+    .o-autocomplete--dropdown-menu, .o_datetime_picker, .o_popover, .o-dropdown--menu { border-radius: 0 !important; }
+}
+
+.kach_vet_rule_form {
+    .kach_vet_rule_head { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--kach_vet-line);
+        h2 { margin: 0; font-size: 19px; font-weight: 700; color: var(--kach_vet-ink); }
+        p { margin: 4px 0 0; color: var(--kach_vet-mute); font-size: 13px; } }
+    .kach_vet_frow { margin-bottom: 14px; }
+    .kach_vet_suffix { display: flex; align-items: stretch;
+        .o_field_widget { flex: 1 1 auto; } input { border-right: 0 !important; }
+        > span { display: flex; align-items: center; padding: 0 12px; background: var(--kach_vet-line2, #F1F0F5);
+            border: 1px solid var(--kach_vet-line); border-left: 0; color: var(--kach_vet-ink2); font-weight: 600; } }
+    .kach_vet_fld .o_field_kach_vet_chips + .o_field_kach_vet_chips { margin-top: 8px; }
+    .kach_vet_rule_adv { margin-top: 18px; border-radius: 0 !important;
+        .kach_vet_card_h { display: flex; align-items: baseline; gap: 10px; }
+        .o_notebook .nav-link { border-radius: 0 !important; } }
+}
+// ------------------------------------------------------------------ widgets inside list cells
+// Odoo 17 forces every span in char / many2one list cells to display:inline, which flattens these widgets.
+.o_list_renderer .o_list_table .o_data_row .o_data_cell {
+    .kach_vet_subcell { display: inline-flex !important; flex-direction: column; vertical-align: middle;
+        > span, > small { display: block !important; } }
+    .kach_vet_person { display: inline-flex !important; align-items: center; vertical-align: middle; }
+    .kach_vet_person_txt { display: flex !important; flex-direction: column; }
+    .kach_vet_person_txt > b, .kach_vet_person_txt > small { display: block !important; }
+    .kach_vet_av { display: inline-flex !important; }
+    .kach_vet_tag, .kach_vet_status { display: inline-flex !important; }
+}

@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="kach_vet_consultation_search" model="ir.ui.view">
+        <field name="name">kach_vet.consultation.kach_vet.search</field>
+        <field name="model">kach_vet.consultation</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('subject', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="vet_id"/>
+                <field name="animal_id"/>
+                <field name="farm_id"/>
+                <field name="species_id"/>
+                <filter name="kach_vet_tab_new" string="New" domain="[('state', '=', 'new')]" context="{'kach_vet_always': True}"/>
+                <filter name="kach_vet_tab_active" string="Active" domain="[('state', 'in', ('assigned', 'in_progress'))]"/>
+                <filter name="kach_vet_tab_waiting" string="Waiting customer" domain="[('state', '=', 'waiting')]"/>
+                <filter name="kach_vet_tab_done" string="Completed" domain="[('state', '=', 'done')]"/>
+                <filter name="kach_vet_tab_urgent" string="Urgent" domain="[('urgency', '!=', 'normal'), ('state', 'not in', ('done', 'cancelled'))]"/>
+                <separator/>
+                <filter name="kach_vet_scope_all" string="All cases" domain="[]"/>
+                <filter name="kach_vet_scope_mine" string="My cases" domain="[('vet_id.user_id', '=', uid)]"/>
+                <filter name="kach_vet_scope_unassigned" string="Unassigned" domain="[('vet_id', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="g_vet" string="Professional" context="{'group_by': 'vet_id'}"/>
+                    <filter name="g_species" string="Species" context="{'group_by': 'species_id'}"/>
+                    <filter name="g_month" string="Month" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_consultation_tree" model="ir.ui.view">
+        <field name="name">kach_vet.consultation.kach_vet.tree</field>
+        <field name="model">kach_vet.consultation</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="name" widget="kach_vet_sub" options="{'sub': 'subject'}" class="fw-bold"/>
+                <field name="subject" column_invisible="True"/>
+                <field name="partner_id" widget="kach_vet_person"/>
+                <field name="species_id" widget="kach_vet_tag" optional="show"/>
+                <field name="urgency" widget="kach_vet_status"/>
+                <field name="vet_id" widget="kach_vet_person" optional="show"/>
+                <field name="create_date" string="Raised" optional="show"/>
+                <field name="response_hours" string="First reply (h)" class="kach_vet_num" optional="hide"/>
+                <field name="source" optional="hide"/>
+                <field name="state" widget="kach_vet_status"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_consultation_kanban" model="ir.ui.view">
+        <field name="name">kach_vet.consultation.kach_vet.kanban</field>
+        <field name="model">kach_vet.consultation</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban js_class="kach_vet_kanban" class="kach_vet_kanban" default_group_by="state" group_create="0" group_delete="0" group_edit="0" records_draggable="0">
+                <field name="urgency"/>
+                <field name="message_count"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click kach_vet_pc">
+                            <div class="kach_vet_row kach_vet_between">
+                                <span class="kach_vet_t kach_vet_mono"><field name="name"/></span>
+                                <field name="urgency" widget="kach_vet_status"/>
+                            </div>
+                            <div class="kach_vet_b"><field name="subject"/></div>
+                            <div class="kach_vet_meta">
+                                <span class="kach_vet_tag kach_vet_rose" t-if="record.species_id.raw_value"><field name="species_id"/></span>
+                                <span class="kach_vet_tag" t-if="record.animal_id.raw_value"><field name="animal_id"/></span>
+                                <span class="kach_vet_tag" t-if="record.farm_id.raw_value"><field name="farm_id"/></span>
+                                <span class="kach_vet_tag kach_vet_blue"><t t-esc="record.message_count.value"/> messages</span>
+                            </div>
+                            <div class="kach_vet_pc_foot">
+                                <span class="kach_vet_ell"><field name="partner_id"/></span>
+                                <span class="kach_vet_acts_r"><field name="vet_id" widget="kach_vet_person"/></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="kach_vet_consultation_form" model="ir.ui.view">
+        <field name="name">kach_vet.consultation.kach_vet.form</field>
+        <field name="model">kach_vet.consultation</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <header>
+                    <button name="action_take" type="object" string="Take this case" class="btn-primary" invisible="vet_id or state in ('done', 'cancelled')" groups="kach_vet.group_kach_vet_vet"/>
+                    <button name="action_start" type="object" string="Start" invisible="state not in ('assigned', 'waiting')"/>
+                    <button name="action_wait" type="object" string="Waiting for customer" invisible="state != 'in_progress'"/>
+                    <button name="action_done" type="object" string="Close and save to history" class="btn-primary" invisible="state not in ('assigned', 'in_progress', 'waiting')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state not in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,assigned,in_progress,done"/>
+                </header>
+                <sheet>
+
+                    <div class="kach_vet_banner kach_vet_red" invisible="urgency != 'emergency' or state in ('done', 'cancelled')">
+                        <span>Emergency. Reply or call the customer now.</span>
+                    </div>
+                    <div class="kach_vet_banner kach_vet_blue" invisible="source != 'ai_escalation'">
+                        <span>Escalated from the AI assistant. The assistant gives education only; this case needs professional advice.</span>
+                    </div>
+                    <div class="kach_vet_split">
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Request</div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Reference</span>
+                                        <field name="name" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Request type <span class="kach_vet_req">*</span></span>
+                                        <field name="request_type" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Urgency <span class="kach_vet_req">*</span></span>
+                                        <field name="urgency" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Customer <span class="kach_vet_req">*</span></span>
+                                        <field name="partner_id" options="{'no_quick_create': True}" readonly="state != 'new'"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">About product</span>
+                                        <field name="product_id" options="{'no_create': True}"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Animal</span>
+                                        <field name="animal_id" options="{'no_create': True}"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Farm / flock</span>
+                                        <field name="farm_id" options="{'no_create': True}"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Subject <span class="kach_vet_req">*</span></span>
+                                        <field name="subject" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Problem described <span class="kach_vet_req">*</span></span>
+                                        <field name="description" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Photos / videos / documents</span>
+                                        <field name="attachment_ids" widget="many2many_binary"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Channel</span>
+                                        <field name="channel" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Source</span>
+                                        <field name="source" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Species</span>
+                                        <field name="species_id" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Assignment</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Assigned professional</span>
+                                        <field name="vet_id" widget="kach_vet_people" options="{'title': 'Assign a veterinarian or technical expert'}"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Assigned on</span>
+                                        <field name="assigned_on" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">First reply</span>
+                                        <field name="first_reply_on" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Closed on</span>
+                                        <field name="closed_on" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Conversation</div>
+                                <field name="message_ids" nolabel="1" readonly="1">
+                                    <tree>
+                                        <field name="create_date" string="When"/>
+                                        <field name="author_kind" string="From" widget="kach_vet_tag"/>
+                                        <field name="employee_id" string="Professional" optional="show"/>
+                                        <field name="body"/>
+                                        <field name="attachment_ids" widget="many2many_tags" optional="hide"/>
+                                    </tree>
+                                </field>
+                                <div class="kach_vet_fld kach_vet_mt" invisible="state in ('done', 'cancelled')">
+                                    <span class="o_form_label kach_vet_lbl">Reply to the customer</span>
+                                    <field name="reply_text" placeholder="Your reply goes to the customer's app."/>
+                                    <div><button name="action_send_reply" type="object" string="Send reply" class="btn btn-primary kach_vet_mt6"/></div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Outcome</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Findings</span>
+                                        <field name="findings" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Recommendation</span>
+                                        <field name="recommendation" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Diagnosis / conclusion</span>
+                                        <field name="diagnosis" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Follow-up on</span>
+                                        <field name="follow_up_date" />
+                                        <span class="kach_vet_hint">Creates a reminder when the case is closed.</span>
+                                    </div>
+                                </div>
+                                <span class="o_form_label kach_vet_lbl">Prescription / products</span>
+                                <field name="prescription_ids" nolabel="1">
+                                    <tree editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="product_id" options="{'no_create': True}"/>
+                                        <field name="description"/>
+                                        <field name="dose"/>
+                                        <field name="frequency"/>
+                                        <field name="duration"/>
+                                    </tree>
+                                </field>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Saved to history as</span>
+                                        <field name="record_id" readonly="1"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad kach_vet_preview">
+                                <div class="kach_vet_up kach_vet_mb">Case summary</div>
+                                <field name="preview" nolabel="1" readonly="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+                <!--
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+                -->
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_consultations" model="ir.actions.act_window">
+        <field name="name">Ask a Vet</field>
+        <field name="res_model">kach_vet.consultation</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="search_view_id" ref="kach_vet_consultation_search"/>
+        <field name="context">{'kach_vet_create_label': 'New consultation', 'kach_vet_subtitle_for': 'kach_vet.consultation', 'kach_vet_subtitle': "Requests from the app for veterinary or technical support. Closing a case saves it to the animal or farm history."}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No consultations yet</p></field>
+    </record>
+
+</odoo>

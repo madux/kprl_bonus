@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="species_poultry" model="kach_vet.species">
+            <field name="name">Poultry</field>
+            <field name="code">poultry</field>
+            <field name="kind">poultry</field>
+            <field name="group_unit">Flock</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="breed_poultry_0" model="kach_vet.breed">
+            <field name="name">Broiler</field>
+            <field name="species_id" ref="species_poultry"/>
+        </record>
+        <record id="breed_poultry_1" model="kach_vet.breed">
+            <field name="name">Layer</field>
+            <field name="species_id" ref="species_poultry"/>
+        </record>
+        <record id="breed_poultry_2" model="kach_vet.breed">
+            <field name="name">Noiler</field>
+            <field name="species_id" ref="species_poultry"/>
+        </record>
+        <record id="breed_poultry_3" model="kach_vet.breed">
+            <field name="name">Cockerel</field>
+            <field name="species_id" ref="species_poultry"/>
+        </record>
+        <record id="breed_poultry_4" model="kach_vet.breed">
+            <field name="name">Turkey</field>
+            <field name="species_id" ref="species_poultry"/>
+        </record>
+        <record id="species_cattle" model="kach_vet.species">
+            <field name="name">Cattle</field>
+            <field name="code">cattle</field>
+            <field name="kind">livestock</field>
+            <field name="group_unit">Herd</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="breed_cattle_0" model="kach_vet.breed">
+            <field name="name">White Fulani</field>
+            <field name="species_id" ref="species_cattle"/>
+        </record>
+        <record id="breed_cattle_1" model="kach_vet.breed">
+            <field name="name">Sokoto Gudali</field>
+            <field name="species_id" ref="species_cattle"/>
+        </record>
+        <record id="breed_cattle_2" model="kach_vet.breed">
+            <field name="name">Red Bororo</field>
+            <field name="species_id" ref="species_cattle"/>
+        </record>
+        <record id="breed_cattle_3" model="kach_vet.breed">
+            <field name="name">N'Dama</field>
+            <field name="species_id" ref="species_cattle"/>
+        </record>
+        <record id="breed_cattle_4" model="kach_vet.breed">
+            <field name="name">Friesian cross</field>
+            <field name="species_id" ref="species_cattle"/>
+        </record>
+        <record id="species_pig" model="kach_vet.species">
+            <field name="name">Pigs</field>
+            <field name="code">pig</field>
+            <field name="kind">livestock</field>
+            <field name="group_unit">Herd</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="breed_pig_0" model="kach_vet.breed">
+            <field name="name">Large White</field>
+            <field name="species_id" ref="species_pig"/>
+        </record>
+        <record id="breed_pig_1" model="kach_vet.breed">
+            <field name="name">Landrace</field>
+            <field name="species_id" ref="species_pig"/>
+        </record>
+        <record id="breed_pig_2" model="kach_vet.breed">
+            <field name="name">Duroc</field>
+            <field name="species_id" ref="species_pig"/>
+        </record>
+        <record id="breed_pig_3" model="kach_vet.breed">
+            <field name="name">Local</field>
+            <field name="species_id" ref="species_pig"/>
+        </record>
+        <record id="species_goat" model="kach_vet.species">
+            <field name="name">Goats</field>
+            <field name="code">goat</field>
+            <field name="kind">livestock</field>
+            <field name="group_unit">Herd</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="breed_goat_0" model="kach_vet.breed">
+            <field name="name">Red Sokoto</field>
+            <field name="species_id" ref="species_goat"/>
+        </record>
+        <record id="breed_goat_1" model="kach_vet.breed">
+            <field name="name">West African Dwarf</field>
+            <field name="species_id" ref="species_goat"/>
+        </record>
+        <record id="breed_goat_2" model="kach_vet.breed">
+            <field name="name">Sahel</field>
+            <field name="species_id" ref="species_goat"/>
+        </record>
+        <record id="breed_goat_3" model="kach_vet.breed">
+            <field name="name">Boer cross</field>
+            <field name="species_id" ref="species_goat"/>
+        </record>
+        <record id="species_sheep" model="kach_vet.species">
+            <field name="name">Sheep</field>
+            <field name="code">sheep</field>
+            <field name="kind">livestock</field>
+            <field name="group_unit">Flock</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="breed_sheep_0" model="kach_vet.breed">
+            <field name="name">Yankasa</field>
+            <field name="species_id" ref="species_sheep"/>
+        </record>
+        <record id="breed_sheep_1" model="kach_vet.breed">
+            <field name="name">Uda</field>
+            <field name="species_id" ref="species_sheep"/>
+        </record>
+        <record id="breed_sheep_2" model="kach_vet.breed">
+            <field name="name">Balami</field>
+            <field name="species_id" ref="species_sheep"/>
+        </record>
+        <record id="breed_sheep_3" model="kach_vet.breed">
+            <field name="name">West African Dwarf</field>
+            <field name="species_id" ref="species_sheep"/>
+        </record>
+        <record id="species_dog" model="kach_vet.species">
+            <field name="name">Dogs</field>
+            <field name="code">dog</field>
+            <field name="kind">companion</field>
+            <field name="group_unit">Kennel</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="breed_dog_0" model="kach_vet.breed">
+            <field name="name">Local</field>
+            <field name="species_id" ref="species_dog"/>
+        </record>
+        <record id="breed_dog_1" model="kach_vet.breed">
+            <field name="name">German Shepherd</field>
+            <field name="species_id" ref="species_dog"/>
+        </record>
+        <record id="breed_dog_2" model="kach_vet.breed">
+            <field name="name">Boerboel</field>
+            <field name="species_id" ref="species_dog"/>
+        </record>
+        <record id="breed_dog_3" model="kach_vet.breed">
+            <field name="name">Rottweiler</field>
+            <field name="species_id" ref="species_dog"/>
+        </record>
+        <record id="breed_dog_4" model="kach_vet.breed">
+            <field name="name">Mixed</field>
+            <field name="species_id" ref="species_dog"/>
+        </record>
+        <record id="species_cat" model="kach_vet.species">
+            <field name="name">Cats</field>
+            <field name="code">cat</field>
+            <field name="kind">companion</field>
+            <field name="group_unit">Household</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="breed_cat_0" model="kach_vet.breed">
+            <field name="name">Local</field>
+            <field name="species_id" ref="species_cat"/>
+        </record>
+        <record id="breed_cat_1" model="kach_vet.breed">
+            <field name="name">Persian</field>
+            <field name="species_id" ref="species_cat"/>
+        </record>
+        <record id="breed_cat_2" model="kach_vet.breed">
+            <field name="name">Mixed</field>
+            <field name="species_id" ref="species_cat"/>
+        </record>
+        <record id="species_fish" model="kach_vet.species">
+            <field name="name">Fish</field>
+            <field name="code">fish</field>
+            <field name="kind">other</field>
+            <field name="group_unit">Pond</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="breed_fish_0" model="kach_vet.breed">
+            <field name="name">Catfish</field>
+            <field name="species_id" ref="species_fish"/>
+        </record>
+        <record id="breed_fish_1" model="kach_vet.breed">
+            <field name="name">Tilapia</field>
+            <field name="species_id" ref="species_fish"/>
+        </record>
+        <record id="species_rabbit" model="kach_vet.species">
+            <field name="name">Rabbits</field>
+            <field name="code">rabbit</field>
+            <field name="kind">other</field>
+            <field name="group_unit">Colony</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="breed_rabbit_0" model="kach_vet.breed">
+            <field name="name">New Zealand White</field>
+            <field name="species_id" ref="species_rabbit"/>
+        </record>
+        <record id="breed_rabbit_1" model="kach_vet.breed">
+            <field name="name">Chinchilla</field>
+            <field name="species_id" ref="species_rabbit"/>
+        </record>
+        <record id="species_other" model="kach_vet.species">
+            <field name="name">Other species</field>
+            <field name="code">other</field>
+            <field name="kind">other</field>
+            <field name="group_unit">Group</field>
+            <field name="sequence">100</field>
+        </record>
+        <record id="topic_0" model="kach_vet.topic">
+            <field name="name">Diseases</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="topic_1" model="kach_vet.topic">
+            <field name="name">Symptoms</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="topic_2" model="kach_vet.topic">
+            <field name="name">Vaccination</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="topic_3" model="kach_vet.topic">
+            <field name="name">Parasites</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="topic_4" model="kach_vet.topic">
+            <field name="name">Nutrition</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="topic_5" model="kach_vet.topic">
+            <field name="name">Reproduction</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="topic_6" model="kach_vet.topic">
+            <field name="name">Biosecurity</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="topic_7" model="kach_vet.topic">
+            <field name="name">Farm management</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="topic_8" model="kach_vet.topic">
+            <field name="name">Hygiene</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="topic_9" model="kach_vet.topic">
+            <field name="name">Medication</field>
+            <field name="sequence">100</field>
+        </record>
+        <record id="topic_10" model="kach_vet.topic">
+            <field name="name">Preventive care</field>
+            <field name="sequence">110</field>
+        </record>
+        <record id="topic_11" model="kach_vet.topic">
+            <field name="name">Product education</field>
+            <field name="sequence">120</field>
+        </record>
+        <record id="seq_kach_vet_consultation" model="ir.sequence">
+            <field name="name">VetCare consultation</field>
+            <field name="code">kach_vet.consultation</field>
+            <field name="prefix">AV/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_kach_vet_farm" model="ir.sequence">
+            <field name="name">VetCare farm</field>
+            <field name="code">kach_vet.farm</field>
+            <field name="prefix">FARM-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="cron_kach_vet_reminders" model="ir.cron">
+            <field name="name">KACH VetCare: send care reminders</field>
+            <field name="model_id" ref="model_kach_vet_reminder"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_kach_vet_reminders()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+        </record>
+    </data>
+</odoo>

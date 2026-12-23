@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="kach_vet_species_tree" model="ir.ui.view">
+        <field name="name">kach_vet.species.kach_vet.tree</field>
+        <field name="model">kach_vet.species</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="sequence" widget="handle"/>
+                <field name="name" widget="kach_vet_sub" options="{'sub': 'code'}" class="fw-bold"/>
+                <field name="code" column_invisible="True"/>
+                <field name="kind" widget="kach_vet_tag"/>
+                <field name="group_unit"/>
+                <field name="breed_count" string="Breeds" class="kach_vet_num"/>
+                <field name="farm_count" string="Farms" class="kach_vet_num"/>
+                <field name="animal_count" string="Animals" class="kach_vet_num"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_species_form" model="ir.ui.view">
+        <field name="name">kach_vet.species.kach_vet.form</field>
+        <field name="model">kach_vet.species</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <sheet>
+                    <div class="kach_vet_card kach_vet_pad">
+                        <div class="kach_vet_up kach_vet_mb">Species</div>
+                        <div class="kach_vet_frow kach_vet_c3">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Name <span class="kach_vet_req">*</span></span><field name="name"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Code <span class="kach_vet_req">*</span></span><field name="code"/><span class="kach_vet_hint">Used by the app API.</span></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Kind <span class="kach_vet_req">*</span></span><field name="kind"/></div>
+                        </div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Group called</span><field name="group_unit"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Active</span><field name="active"/></div>
+                        </div>
+                    </div>
+                    <div class="kach_vet_card kach_vet_pad">
+                        <div class="kach_vet_up kach_vet_mb">Breeds</div>
+                        <field name="breed_ids" nolabel="1" context="{'active_test': False}">
+                            <tree editable="bottom"><field name="name"/><field name="note"/><field name="active" widget="boolean_toggle"/></tree>
+                        </field>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_species" model="ir.actions.act_window">
+        <field name="name">Species &amp; breeds</field>
+        <field name="res_model">kach_vet.species</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'kach_vet_create_label': 'New species', 'kach_vet_subtitle_for': 'kach_vet.species', 'kach_vet_subtitle': "Species and breeds offered in the app. Codes are what the API uses."}</field>
+    </record>
+
+    <record id="kach_vet_topic_tree" model="ir.ui.view">
+        <field name="name">kach_vet.topic.kach_vet.tree</field>
+        <field name="model">kach_vet.topic</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom" js_class="kach_vet_list" class="kach_vet_list">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_topics" model="ir.actions.act_window">
+        <field name="name">Knowledge topics</field>
+        <field name="res_model">kach_vet.topic</field>
+        <field name="view_mode">tree</field>
+        <field name="context">{'kach_vet_create_label': 'New topic', 'kach_vet_subtitle_for': 'kach_vet.topic', 'kach_vet_subtitle': "Topics used to file and search Knowledge Centre content."}</field>
+    </record>
+
+    <record id="kach_vet_api_tree" model="ir.ui.view">
+        <field name="name">kach_vet.api.client.kach_vet.tree</field>
+        <field name="model">kach_vet.api.client</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="name" class="fw-bold"/>
+                <field name="key_prefix" string="Key starts with"/>
+                <field name="allowed_ips" optional="show"/>
+                <field name="last_used"/>
+                <field name="active" widget="kach_vet_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_api_form" model="ir.ui.view">
+        <field name="name">kach_vet.api.client.kach_vet.form</field>
+        <field name="model">kach_vet.api.client</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <header>
+                    <button name="action_generate_key" type="object" string="Generate new key" class="btn-primary"
+                            confirm="The current key stops working at once. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="kach_vet_banner kach_vet_blue">
+                        <span>The app's secure backend layer sends this key in the X-KachVet-Key header. Never put it inside the mobile app itself.</span>
+                    </div>
+                    <div class="kach_vet_card kach_vet_pad">
+                        <div class="kach_vet_up kach_vet_mb">API client</div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Name <span class="kach_vet_req">*</span></span><field name="name" placeholder="e.g. VetCare backend (production)"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Key starts with</span><field name="key_prefix"/></div>
+                        </div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Allowed IPs</span><field name="allowed_ips" placeholder="Empty = any"/><span class="kach_vet_hint">Comma-separated addresses of the backend servers.</span></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Last used</span><field name="last_used"/></div>
+                        </div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Active</span><field name="active"/></div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="kach_vet_api_key_wizard_form" model="ir.ui.view">
+        <field name="name">kach_vet.api.key.wizard.kach_vet.form</field>
+        <field name="model">kach_vet.api.key.wizard</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <div class="kach_vet_banner kach_vet_amber">
+                    <span>Copy this key now. It is stored only as a hash and cannot be shown again.</span>
+                </div>
+                <div class="kach_vet_fld">
+                    <span class="o_form_label kach_vet_lbl">API key</span>
+                    <field name="key" widget="CopyClipboardChar"/>
+                </div>
+                <footer>
+                    <button string="Done" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_api_clients" model="ir.actions.act_window">
+        <field name="name">API clients</field>
+        <field name="res_model">kach_vet.api.client</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'kach_vet_create_label': 'New API client', 'kach_vet_subtitle_for': 'kach_vet.api.client', 'kach_vet_subtitle': "Services allowed to call the KACH VetCare API (/kach_vet/api/v1)."}</field>
+    </record>
+
+    <record id="kach_vet_event_search" model="ir.ui.view">
+        <field name="name">kach_vet.event.kach_vet.search</field>
+        <field name="model">kach_vet.event</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="query"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="article_id"/>
+                <filter name="kach_vet_tab_pv" string="Product views" domain="[('event_type', '=', 'product_view')]"/>
+                <filter name="kach_vet_tab_av" string="Content views" domain="[('event_type', '=', 'article_view')]"/>
+                <filter name="kach_vet_tab_search" string="Searches" domain="[('event_type', '=', 'search')]"/>
+                <filter name="kach_vet_tab_reg" string="Registrations" domain="[('event_type', '=', 'register')]"/>
+                <separator/>
+                <filter name="kach_vet_scope_30" string="Last 30 days" domain="[('create_date', '&gt;=', (context_today() - relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <filter name="kach_vet_scope_all" string="All time" domain="[]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_type" string="Event" context="{'group_by': 'event_type'}"/>
+                    <filter name="g_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="g_article" string="Content" context="{'group_by': 'article_id'}"/>
+                    <filter name="g_query" string="Search text" context="{'group_by': 'query'}"/>
+                    <filter name="g_state" string="State / region" context="{'group_by': 'state_id'}"/>
+                    <filter name="g_day" string="Day" context="{'group_by': 'create_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_event_tree" model="ir.ui.view">
+        <field name="name">kach_vet.event.kach_vet.tree</field>
+        <field name="model">kach_vet.event</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="0" edit="0">
+                <field name="create_date" string="When"/>
+                <field name="event_type" widget="kach_vet_tag"/>
+                <field name="partner_id" widget="kach_vet_person"/>
+                <field name="product_id"/>
+                <field name="article_id"/>
+                <field name="query"/>
+                <field name="state_id" optional="show"/>
+                <field name="platform" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_event_pivot" model="ir.ui.view">
+        <field name="name">kach_vet.event.kach_vet.pivot</field>
+        <field name="model">kach_vet.event</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="event_type" type="col"/>
+                <field name="create_date" interval="month" type="row"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="kach_vet_event_graph" model="ir.ui.view">
+        <field name="name">kach_vet.event.kach_vet.graph</field>
+        <field name="model">kach_vet.event</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="create_date" interval="week"/>
+                <field name="event_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_events" model="ir.actions.act_window">
+        <field name="name">App analytics</field>
+        <field name="res_model">kach_vet.event</field>
+        <field name="view_mode">tree,pivot,graph</field>
+        <field name="search_view_id" ref="kach_vet_event_search"/>
+        <field name="context">{'kach_vet_create_label': 'New', 'kach_vet_subtitle_for': 'kach_vet.event', 'kach_vet_subtitle': "Registrations, product and content views and searches reported by the app.", 'search_default_kach_vet_scope_30': 1}</field>
+    </record>
+
+    <record id="kach_vet_hr_employee_form" model="ir.ui.view">
+        <field name="name">hr.employee.kach_vet</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="KACH VetCare" name="kach_vet" groups="kach_vet.group_kach_vet_manager">
+                    <group>
+                        <group>
+                            <field name="kach_vet_is_vet" widget="boolean_toggle"/>
+                            <field name="kach_vet_role" invisible="not kach_vet_is_vet"/>
+                            <field name="kach_vet_licence" invisible="not kach_vet_is_vet"/>
+                        </group>
+                        <group>
+                            <field name="kach_vet_species_ids" widget="many2many_tags" invisible="not kach_vet_is_vet"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_professionals" model="ir.actions.act_window">
+        <field name="name">Professionals</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="domain">[('kach_vet_is_vet', '=', True)]</field>
+        <field name="context">{'default_kach_vet_is_vet': True}</field>
+    </record>
+
+</odoo>

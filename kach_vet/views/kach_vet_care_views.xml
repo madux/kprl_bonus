@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="kach_vet_reminder_search" model="ir.ui.view">
+        <field name="name">kach_vet.reminder.kach_vet.search</field>
+        <field name="model">kach_vet.reminder</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="animal_id"/>
+                <field name="farm_id"/>
+                <filter name="kach_vet_tab_due7" string="Due in 7 days" domain="[('state', 'in', ('scheduled', 'sent')), ('due_date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter name="kach_vet_tab_overdue" string="Overdue" domain="[('overdue', '=', True)]" context="{'kach_vet_always': True}"/>
+                <filter name="kach_vet_tab_sched" string="Scheduled" domain="[('state', '=', 'scheduled')]"/>
+                <filter name="kach_vet_tab_sent" string="Sent" domain="[('state', '=', 'sent')]"/>
+                <filter name="kach_vet_tab_done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="kach_vet_scope_open" string="Open reminders" domain="[('state', 'in', ('scheduled', 'sent'))]"/>
+                <filter name="kach_vet_scope_all" string="All reminders" domain="[]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_type" string="Type" context="{'group_by': 'reminder_type'}"/>
+                    <filter name="g_due" string="Due week" context="{'group_by': 'due_date:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_reminder_tree" model="ir.ui.view">
+        <field name="name">kach_vet.reminder.kach_vet.tree</field>
+        <field name="model">kach_vet.reminder</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" decoration-danger="overdue">
+                <field name="overdue" column_invisible="True"/>
+                <field name="due_date"/>
+                <field name="name" class="fw-bold"/>
+                <field name="reminder_type" widget="kach_vet_tag"/>
+                <field name="partner_id" widget="kach_vet_person"/>
+                <field name="product_id" optional="show"/>
+                <field name="state" widget="kach_vet_status"/>
+                <button name="action_send_now" type="object" string="Send now" icon="fa-paper-plane" invisible="state != 'scheduled'"/>
+                <button name="action_done" type="object" string="Done" icon="fa-check" invisible="state not in ('scheduled', 'sent')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_reminder_calendar" model="ir.ui.view">
+        <field name="name">kach_vet.reminder.kach_vet.calendar</field>
+        <field name="model">kach_vet.reminder</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <calendar date_start="due_date" color="partner_id" mode="month" quick_create="0">
+                <field name="partner_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="kach_vet_reminder_form" model="ir.ui.view">
+        <field name="name">kach_vet.reminder.kach_vet.form</field>
+        <field name="model">kach_vet.reminder</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <header>
+                    <button name="action_send_now" type="object" string="Send now" class="btn-primary" invisible="state != 'scheduled'"/>
+                    <button name="action_done" type="object" string="Mark done" invisible="state not in ('scheduled', 'sent')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state not in ('scheduled', 'sent')"/>
+                    <button name="action_reset" type="object" string="Reschedule" invisible="state in ('scheduled',)"/>
+                    <field name="state" widget="statusbar" statusbar_visible="scheduled,sent,done"/>
+                </header>
+                <sheet>
+
+
+                    <div class="kach_vet_split">
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Reminder</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Title <span class="kach_vet_req">*</span></span>
+                                        <field name="name" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Type <span class="kach_vet_req">*</span></span>
+                                        <field name="reminder_type" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Due on <span class="kach_vet_req">*</span></span>
+                                        <field name="due_date" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Notify days before</span>
+                                        <field name="notify_days_before" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Owner <span class="kach_vet_req">*</span></span>
+                                        <field name="partner_id" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Product</span>
+                                        <field name="product_id" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Animal</span>
+                                        <field name="animal_id" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Farm</span>
+                                        <field name="farm_id" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Source</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">From record</span>
+                                        <field name="record_id" readonly="1"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">From consultation</span>
+                                        <field name="consultation_id" readonly="1"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Sent on</span>
+                                        <field name="sent_on" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Done on</span>
+                                        <field name="done_on" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad kach_vet_preview">
+                                <div class="kach_vet_up kach_vet_mb">Note to the customer</div>
+                                <field name="note" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+                <!--
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+                -->
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_reminders" model="ir.actions.act_window">
+        <field name="name">Care reminders</field>
+        <field name="res_model">kach_vet.reminder</field>
+        <field name="view_mode">tree,form,calendar</field>
+        <field name="search_view_id" ref="kach_vet_reminder_search"/>
+        <field name="context">{'kach_vet_create_label': 'New reminder', 'kach_vet_subtitle_for': 'kach_vet.reminder', 'kach_vet_subtitle': "Vaccination, deworming, medication and follow-up reminders. They go out daily to the app.", 'search_default_kach_vet_scope_open': 1}</field>
+    </record>
+
+    <record id="kach_vet_notification_search" model="ir.ui.view">
+        <field name="name">kach_vet.notification.kach_vet.search</field>
+        <field name="model">kach_vet.notification</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title"/>
+                <field name="partner_id"/>
+                <filter name="kach_vet_tab_unread" string="Unread" domain="[('is_read', '=', False)]"/>
+                <filter name="kach_vet_tab_rem" string="Reminders" domain="[('notification_type', '=', 'reminder')]"/>
+                <filter name="kach_vet_tab_cons" string="Consultations" domain="[('notification_type', '=', 'consultation')]"/>
+                <filter name="kach_vet_tab_content" string="Content" domain="[('notification_type', '=', 'content')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_type" string="Type" context="{'group_by': 'notification_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_notification_tree" model="ir.ui.view">
+        <field name="name">kach_vet.notification.kach_vet.tree</field>
+        <field name="model">kach_vet.notification</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="0">
+                <field name="create_date" string="Sent"/>
+                <field name="title" class="fw-bold"/>
+                <field name="notification_type" widget="kach_vet_tag"/>
+                <field name="partner_id" widget="kach_vet_person"/>
+                <field name="is_read" widget="kach_vet_toggle" readonly="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_notifications" model="ir.actions.act_window">
+        <field name="name">App notifications</field>
+        <field name="res_model">kach_vet.notification</field>
+        <field name="view_mode">tree</field>
+        <field name="search_view_id" ref="kach_vet_notification_search"/>
+        <field name="context">{'kach_vet_create_label': 'New', 'kach_vet_subtitle_for': 'kach_vet.notification', 'kach_vet_subtitle': "What each customer sees in the app's Notifications tab."}</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="kach_vet_customer_search" model="ir.ui.view">
+        <field name="name">res.partner.kach_vet.search</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', '|', ('name', 'ilike', self), ('phone', 'ilike', self), ('email', 'ilike', self)]"/>
+                <field name="city"/>
+                <field name="state_id"/>
+                <field name="kach_vet_rep_id"/>
+                <filter name="kach_vet_tab_farmer" string="Farmers" domain="[('kach_vet_type', '=', 'farmer')]"/>
+                <filter name="kach_vet_tab_pet" string="Pet owners" domain="[('kach_vet_type', '=', 'pet_owner')]"/>
+                <filter name="kach_vet_tab_vet" string="Professionals" domain="[('kach_vet_type', '=', 'vet')]"/>
+                <filter name="kach_vet_tab_dist" string="Distributors" domain="[('kach_vet_type', '=', 'distributor')]"/>
+                <filter name="kach_vet_tab_customer" string="KPRL customers" domain="[('kach_vet_type', '=', 'customer')]"/>
+                <filter name="kach_vet_tab_noconsent" string="No consent yet" domain="[('kach_vet_consent', '=', False)]"/>
+                <separator/>
+                <filter name="kach_vet_scope_all" string="All customers" domain="[]"/>
+                <filter name="kach_vet_scope_app" string="Registered in the app" domain="[('kach_vet_source', '=', 'app')]"/>
+                <filter name="kach_vet_scope_mine" string="My customers" domain="[('kach_vet_rep_id.user_id', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_type" string="Customer type" context="{'group_by': 'kach_vet_type'}"/>
+                    <filter name="g_state" string="State" context="{'group_by': 'state_id'}"/>
+                    <filter name="g_rep" string="Rep" context="{'group_by': 'kach_vet_rep_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="kach_vet_customer_tree" model="ir.ui.view">
+        <field name="name">res.partner.kach_vet.tree</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="name" widget="kach_vet_sub" options="{'sub': 'company_name'}" class="fw-bold"/>
+                <field name="company_name" column_invisible="True"/>
+                <field name="kach_vet_type" widget="kach_vet_tag"/>
+                <field name="phone"/>
+                <field name="city" optional="show"/>
+                <field name="state_id" optional="show"/>
+                <field name="kach_vet_rep_id" widget="kach_vet_person" optional="show"/>
+                <field name="kach_vet_farm_count" string="Farms" class="kach_vet_num"/>
+                <field name="kach_vet_animal_count" string="Animals" class="kach_vet_num"/>
+                <field name="kach_vet_consent" widget="kach_vet_toggle" string="Consent" readonly="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_customer_kanban" model="ir.ui.view">
+        <field name="name">res.partner.kach_vet.kanban</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban js_class="kach_vet_kanban" class="kach_vet_kanban">
+                <field name="kach_vet_consent"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click kach_vet_pc">
+                            <div class="kach_vet_row kach_vet_between">
+                                <span class="kach_vet_t kach_vet_ell"><field name="name"/></span>
+                                <field name="kach_vet_type" widget="kach_vet_tag"/>
+                            </div>
+                            <div class="kach_vet_small kach_vet_muted"><field name="city"/> <field name="state_id"/></div>
+                            <div class="kach_vet_meta">
+                                <span class="kach_vet_tag kach_vet_green"><field name="kach_vet_farm_count"/> farms</span>
+                                <span class="kach_vet_tag kach_vet_violet"><field name="kach_vet_animal_count"/> animals</span>
+                                <span class="kach_vet_tag kach_vet_red" t-if="!record.kach_vet_consent.raw_value">No consent</span>
+                            </div>
+                            <div class="kach_vet_pc_foot">
+                                <span class="kach_vet_ell"><field name="phone"/></span>
+                                <span class="kach_vet_acts_r"><a type="open" class="kach_vet_lnk">Open</a></span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="kach_vet_customer_form" model="ir.ui.view">
+        <field name="name">res.partner.kach_vet.form</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+
+                <sheet>
+                    <field name="is_company" invisible="1"/>
+                    <field name="type" invisible="1"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_kach_vet_farms" type="object" class="oe_stat_button" icon="fa-home">
+                            <field name="kach_vet_farm_count" widget="statinfo" string="Farms"/>
+                        </button>
+                        <button name="action_kach_vet_animals" type="object" class="oe_stat_button" icon="fa-paw">
+                            <field name="kach_vet_animal_count" widget="statinfo" string="Animals"/>
+                        </button>
+                        <button name="action_kach_vet_consultations" type="object" class="oe_stat_button" icon="fa-stethoscope">
+                            <field name="kach_vet_consultation_count" widget="statinfo" string="Consultations"/>
+                        </button>
+                    </div>
+                    <div class="kach_vet_banner kach_vet_red" invisible="kach_vet_consent">
+                        <span>This customer has not accepted the data protection agreement. Their data must not be used until they do.</span>
+                    </div>
+                    <div class="kach_vet_split">
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Customer</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Full name <span class="kach_vet_req">*</span></span>
+                                        <field name="name" placeholder="e.g. Aisha Bello"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Customer type <span class="kach_vet_req">*</span></span>
+                                        <field name="kach_vet_type" required="1"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Business / farm company</span>
+                                        <field name="company_name" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Registered through</span>
+                                        <field name="kach_vet_source" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Phone</span>
+                                        <field name="phone" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">WhatsApp / mobile</span>
+                                        <field name="mobile" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Email</span>
+                                        <field name="email" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Location</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Address</span>
+                                        <field name="street" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Town / LGA</span>
+                                        <field name="city" />
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">State</span>
+                                        <field name="state_id" options="{'no_create': True}"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Country</span>
+                                        <field name="country_id" options="{'no_create': True}"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">KPRL relationship</div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Sales / technical rep</span>
+                                        <field name="kach_vet_rep_id" widget="kach_vet_people" options="{'title': 'Choose the rep'}"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Data protection accepted</span>
+                                        <field name="kach_vet_consent" />
+                                        <span class="kach_vet_hint">The app collects this at sign-up.</span>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Accepted on</span>
+                                        <field name="kach_vet_consent_date" />
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld kach_vet_full_row">
+                                        <span class="o_form_label kach_vet_lbl">Tags</span>
+                                        <field name="category_id" widget="many2many_tags"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Farms</div>
+                                <field name="kach_vet_farm_ids" nolabel="1" readonly="1">
+                                    <tree>
+                                        <field name="code"/><field name="name"/><field name="species_id"/>
+                                        <field name="headcount_current"/><field name="mortality_rate" string="Mortality %"/>
+                                    </tree>
+                                </field>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Animals</div>
+                                <field name="kach_vet_animal_ids" nolabel="1" readonly="1">
+                                    <tree>
+                                        <field name="name"/><field name="tag_no"/><field name="species_id"/><field name="breed_id"/>
+                                        <field name="age_label"/><field name="status" widget="kach_vet_status"/>
+                                    </tree>
+                                </field>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="kach_vet_card kach_vet_pad kach_vet_preview">
+                                <div class="kach_vet_up kach_vet_mb">Customer summary</div>
+                                <field name="kach_vet_preview" nolabel="1" readonly="1"/>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+                <!--
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+                -->
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_customers" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">tree,kanban,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'sequence': 1, 'view_id': ref('kach_vet_customer_tree')}), (0, 0, {'view_mode': 'kanban', 'sequence': 2, 'view_id': ref('kach_vet_customer_kanban')}), (0, 0, {'view_mode': 'form', 'sequence': 3, 'view_id': ref('kach_vet_customer_form')})]"/>
+        <field name="search_view_id" ref="kach_vet_customer_search"/>
+        <field name="domain">[('kach_vet_type', '!=', False)]</field>
+        <field name="context">{'kach_vet_create_label': 'New customer', 'kach_vet_subtitle_for': 'res.partner', 'kach_vet_subtitle': "Farmers, pet owners, professionals and distributors registered on KACH VetCare.", 'default_kach_vet_type': 'farmer', 'default_kach_vet_source': 'backoffice'}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Register your first VetCare customer</p></field>
+    </record>
+
+</odoo>

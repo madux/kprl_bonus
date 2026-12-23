@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.KachVetIcon"><t t-out="svg"/></t>
+
+    <!-- ============================================================ list + kanban laid out like the design's table card:
+         page subtitle, then one card holding quick tabs, the search bar (+ scope, export), the table and the pager footer -->
+    <t t-name="kach_vet.KachVetTableTop">
+        <p class="kach_vet_page_sub" t-if="kachVetSubtitle" t-esc="kachVetSubtitle"/>
+        <div class="kach_vet_tcard_top">
+            <div class="kach_vet_tabs_row" t-if="kachVet.tabs.length">
+                <div class="kach_vet_qtabs">
+                    <t t-foreach="kachVet.tabs" t-as="tab" t-key="tab.id">
+                        <button type="button" t-att-class="{'kach_vet_on': tab.active}" t-on-click="() => this.kachVetSelectTab(tab)">
+                            <t t-esc="tab.label"/><span class="kach_vet_n" t-esc="tab.count"/>
+                        </button>
+                    </t>
+                </div>
+            </div>
+            <div class="kach_vet_tools">
+                <SearchBar/>
+                <div class="kach_vet_scope" t-if="kachVet.scopes.length">
+                    <button type="button" class="kach_vet_btn" t-on-click="() => this.kachVet.scopeOpen = !this.kachVet.scopeOpen">
+                        <KachVetIcon name="'users'" size="15"/><span t-esc="kachVetScopeLabel"/><KachVetIcon name="'chevd'" size="14"/>
+                    </button>
+                    <div class="kach_vet_menu" t-if="kachVet.scopeOpen">
+                        <t t-foreach="kachVet.scopes" t-as="scope" t-key="scope.id">
+                            <button type="button" t-on-click="() => this.kachVetSelectScope(scope)">
+                                <span class="kach_vet_grow" t-esc="scope.label"/><KachVetIcon t-if="scope.active" name="'check'" size="14"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+                <button type="button" class="kach_vet_btn kach_vet_icon" title="Export" t-if="kachVetCanExport" t-on-click="() => this.onExportData()">
+                    <KachVetIcon name="'download'" size="16"/>
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.KachVetTableFoot">
+        <t t-set="pg" t-value="kachVetPg"/>
+        <div class="kach_vet_tfoot" t-if="pg">
+            <span><t t-esc="pg.from"/> to <t t-esc="pg.to"/> of <t t-esc="pg.total"/><t t-if="pg.more">+</t></span>
+            <div class="kach_vet_pager">
+                <span class="kach_vet_ab_hide">Rows</span>
+                <select t-on-change="(ev) => this.kachVetRows(ev)">
+                    <t t-foreach="[10, 25, 50, 80, 100]" t-as="n" t-key="n">
+                        <option t-att-value="n" t-att-selected="n === pg.limit" t-esc="n"/>
+                    </t>
+                </select>
+                <button type="button" t-att-disabled="pg.page &lt;= 1" t-on-click="() => this.kachVetGo(pg.page - 1)"><KachVetIcon name="'chevl'" size="14"/></button>
+                <t t-foreach="pg.list" t-as="it" t-key="it.key">
+                    <span t-if="it.gap">…</span>
+                    <button t-else="" type="button" t-att-class="{'kach_vet_on': it.n === pg.page}" t-on-click="() => this.kachVetGo(it.n)" t-esc="it.n"/>
+                </t>
+                <button type="button" t-att-disabled="pg.page &gt;= pg.pages" t-on-click="() => this.kachVetGo(pg.page + 1)"><KachVetIcon name="'chev'" size="14"/></button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.KachVetListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//button[hasclass('o_list_button_add')]" position="replace">
+            <button type="button" class="btn btn-primary o_list_button_add kach_vet_btn_new" data-hotkey="c" t-on-click="onClickCreate" data-bounce-button="">
+                <KachVetIcon name="'plus'" size="15"/> <t t-esc="kachVetCreateLabel"/>
+            </button>
+        </xpath>
+        <!-- the search bar moves out of the top bar into the table card -->
+        <xpath expr="//t[@t-set-slot='layout-actions']" position="replace"/>
+        <xpath expr="//t[@t-set-slot='control-panel-navigation-additional']" position="replace"/>
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <t t-call="kach_vet.KachVetTableTop"/>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <t t-call="kach_vet.KachVetTableFoot"/>
+        </xpath>
+    </t>
+
+    <t t-name="kach_vet.KachVetKanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//button[hasclass('o-kanban-button-new')]" position="replace">
+            <button type="button" class="btn btn-primary o-kanban-button-new kach_vet_btn_new" accesskey="c" t-on-click="() => this.createRecord()" data-bounce-button="">
+                <KachVetIcon name="'plus'" size="15"/> <t t-esc="kachVetCreateLabel"/>
+            </button>
+        </xpath>
+        <xpath expr="//t[@t-set-slot='layout-actions']" position="replace"/>
+        <xpath expr="//t[@t-set-slot='control-panel-navigation-additional']" position="replace"/>
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <t t-call="kach_vet.KachVetTableTop"/>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <t t-call="kach_vet.KachVetTableFoot"/>
+        </xpath>
+    </t>
+
+    <!-- ============================================================ field widgets -->
+    <t t-name="kach_vet.KachVetStatusField">
+        <span t-if="label" t-attf-class="kach_vet_status {{cls}}" t-esc="label"/>
+    </t>
+    <t t-name="kach_vet.KachVetTagField">
+        <span t-if="label" t-attf-class="kach_vet_tag {{cls}}" t-esc="label"/>
+    </t>
+    <t t-name="kach_vet.KachVetPersonField">
+        <span class="kach_vet_person" t-if="value">
+            <span class="kach_vet_av kach_vet_sm" t-attf-style="background:{{color}}" t-esc="initials"/>
+            <span class="kach_vet_person_txt"><b t-esc="value.name"/><small t-if="sub" t-esc="sub"/></span>
+        </span>
+        <span t-else="" class="kach_vet_muted">—</span>
+    </t>
+    <t t-name="kach_vet.KachVetSubField">
+        <span class="kach_vet_subcell"><span t-att-class="{'kach_vet_mono': props.mono}" t-esc="value"/><small t-if="sub" t-esc="sub"/></span>
+    </t>
+    <t t-name="kach_vet.KachVetToggleField">
+        <button type="button" t-att-class="{'kach_vet_toggle': 1, 'kach_vet_on': on}" t-att-aria-pressed="on ? 'true' : 'false'"
+                t-att-disabled="props.readonly" t-on-click.stop="flip"/>
+    </t>
+    <t t-name="kach_vet.KachVetSquareField">
+        <button type="button" t-att-class="{'kach_vet_square': 1, 'kach_vet_on': on}" role="switch" t-att-aria-checked="on ? 'true' : 'false'"
+                t-att-disabled="props.readonly" t-on-click.stop="flip"/>
+    </t>
+    <t t-name="kach_vet.KachVetChipsField">
+        <div class="kach_vet_chips">
+            <t t-foreach="state.options" t-as="opt" t-key="opt.id">
+                <span t-att-class="{'kach_vet_chip': 1, 'kach_vet_on': isOn(opt.id), 'kach_vet_ro': props.readonly}" t-on-click="() => this.pick(opt)" t-esc="opt.name"/>
+            </t>
+            <span t-if="!state.options.length" class="kach_vet_muted kach_vet_small">Nothing to choose</span>
+        </div>
+    </t>
+    <t t-name="kach_vet.KachVetMany2ManyField">
+        <div class="kach_vet_dd" t-ref="root">
+            <div class="kach_vet_dd_btn" t-att-class="{'kach_vet_ro': props.readonly}" t-on-click="toggleOpen">
+                <t t-foreach="selected" t-as="s" t-key="s.id">
+                    <span class="kach_vet_chip kach_vet_on kach_vet_xs"><t t-esc="s.name"/><i t-if="!props.readonly" t-on-click.stop="() => this.remove(s.id)">×</i></span>
+                </t>
+                <span t-if="!selected.length" class="kach_vet_muted" t-esc="props.placeholder or 'Everyone'"/>
+                <span class="kach_vet_grow"/><KachVetIcon name="'chevd'" size="14"/>
+            </div>
+            <div class="kach_vet_dd_pop" t-if="state.open">
+                <div class="kach_vet_dd_search"><KachVetIcon name="'search'" size="14"/><input placeholder="Search" t-model="state.q"/></div>
+                <div class="kach_vet_dd_list">
+                    <div t-if="state.loading" class="kach_vet_muted kach_vet_pad">Loading…</div>
+                    <t t-foreach="filtered" t-as="opt" t-key="opt.id">
+                        <button type="button" t-att-class="{'kach_vet_dd_opt': 1, 'kach_vet_on': isOn(opt.id)}" t-on-click="() => this.pick(opt)">
+                            <span t-att-class="{'kach_vet_chk': 1, 'kach_vet_on': isOn(opt.id)}"><KachVetIcon t-if="isOn(opt.id)" name="'check'" size="11"/></span>
+                            <span class="kach_vet_grow" t-esc="opt.name"/>
+                        </button>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+    <!-- ============================================================ people picker (design: peoplePicker / empField) -->
+    <t t-name="kach_vet.KachVetPeopleField">
+        <div class="kach_vet_ppf" t-att-class="{'kach_vet_ppf_ro': props.readonly}">
+            <t t-if="!multi">
+                <t t-set="row" t-value="info.rows[0]"/>
+                <button type="button" class="kach_vet_ppf_btn" t-att-class="{'kach_vet_ppf_set': row}" t-att-disabled="props.readonly" t-on-click="open">
+                    <t t-if="row">
+                        <t t-out="avatar(row.name, 'kach_vet_sm')"/>
+                        <span class="kach_vet_ppf_txt"><b t-esc="row.name"/><small><t t-esc="row.role"/><t t-if="row.role and row.level"> · </t><t t-esc="row.level"/></small></span>
+                        <span class="kach_vet_grow"/>
+                        <span class="kach_vet_lnk kach_vet_small" t-if="!props.readonly">Change</span>
+                    </t>
+                    <t t-elif="props.record.data[props.name]">
+                        <span class="kach_vet_ppf_txt"><b t-esc="props.record.data[props.name][1]"/></span>
+                    </t>
+                    <t t-else="">
+                        <span class="kach_vet_muted"><KachVetIcon name="'search'" size="15"/> Choose a person…</span>
+                    </t>
+                </button>
+            </t>
+            <t t-else="">
+                <div class="kach_vet_ppf_chips">
+                    <t t-foreach="info.rows" t-as="row" t-key="row.id">
+                        <span class="kach_vet_ppf_chip">
+                            <t t-out="avatar(row.name, 'kach_vet_xs')"/><span t-esc="row.name"/>
+                            <i t-if="!props.readonly" title="Remove" t-on-click="() => this.remove(row)">×</i>
+                        </span>
+                    </t>
+                    <button type="button" class="kach_vet_btn kach_vet_sm" t-if="!props.readonly" t-on-click="open">
+                        <KachVetIcon name="'search'" size="14"/><t t-if="info.rows.length">Change people</t><t t-else="">Choose people…</t>
+                    </button>
+                    <span class="kach_vet_muted kach_vet_small" t-if="props.readonly and !info.rows.length">No one</span>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.KachVetPeopleDialog">
+        <Dialog title="props.title" size="'xl'" contentClass="'kach_vet_pp_dialog'">
+            <p class="kach_vet_pp_sub" t-if="props.sub" t-esc="props.sub"/>
+            <div class="kach_vet_pp_bar">
+                <label class="kach_vet_tsrch">
+                    <KachVetIcon name="'search'" size="16"/>
+                    <input type="text" placeholder="Type a name, role, level or branch" t-att-value="state.q" t-on-input="onSearch" autofocus="autofocus"/>
+                </label>
+                <select class="kach_vet_in kach_vet_pp_dept" t-on-change="onDept">
+                    <option value="">All departments</option>
+                    <t t-foreach="state.depts" t-as="d" t-key="d.id">
+                        <option t-att-value="d.id" t-att-selected="('' + d.id) === state.dept" t-esc="d.name"/>
+                    </t>
+                </select>
+            </div>
+            <div class="kach_vet_empty" t-if="!state.loading and !state.rows.length"><b>No one matches</b>Try another name or department.</div>
+            <t t-foreach="groups" t-as="g" t-key="g.name">
+                <div class="kach_vet_pp_grp">
+                    <h5><t t-esc="g.name"/> <span><t t-esc="g.rows.length"/> people</span></h5>
+                    <div class="kach_vet_pp_list">
+                        <t t-foreach="g.rows" t-as="row" t-key="row.id">
+                            <div class="kach_vet_pp_item" t-att-class="{'kach_vet_on': isOn(row), 'kach_vet_dis': row.reason}" t-on-click="() => this.toggle(row)">
+                                <span class="kach_vet_rad"/>
+                                <t t-out="avatar(row.name)"/>
+                                <div class="kach_vet_pp_txt">
+                                    <div class="kach_vet_b kach_vet_ell" t-esc="row.name"/>
+                                    <div t-if="row.reason" class="kach_vet_small kach_vet_neg kach_vet_ell" t-esc="row.reason"/>
+                                    <div t-else="" class="kach_vet_small kach_vet_muted kach_vet_ell">
+                                        <t t-esc="row.role or '—'"/><t t-if="row.level"> · <t t-esc="row.level"/></t><t t-if="row.branch"> · <t t-esc="row.branch"/></t>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </t>
+            <div class="kach_vet_muted kach_vet_small kach_vet_center" t-if="state.total > state.rows.length">
+                Showing <t t-esc="state.rows.length"/> of <t t-esc="state.total"/>. Refine your search to see more.
+            </div>
+            <t t-set-slot="footer">
+                <span class="kach_vet_muted"><t t-esc="state.sel.length"/> selected</span>
+                <span class="kach_vet_grow"/>
+                <button type="button" class="kach_vet_btn kach_vet_ghost" t-if="props.multi and state.sel.length" t-on-click="clear">Clear</button>
+                <button type="button" class="kach_vet_btn" t-on-click="props.close">Cancel</button>
+                <button type="button" class="kach_vet_btn kach_vet_p" t-att-disabled="!state.sel.length" t-on-click="confirm" t-esc="props.confirmLabel or 'Confirm'"/>
+            </t>
+        </Dialog>
+    </t>
+
+    <!-- ============================================================ KACH VetCare home dashboard -->
+    <t t-name="kach_vet.KachVetDashboard">
+        <div class="o_action kach_vet_page" t-if="state.d">
+            <t t-set="d" t-value="state.d"/>
+            <div class="kach_vet_ph">
+                <div><h1><t t-esc="greeting"/>, <t t-esc="firstName"/></h1>
+                    <p>KACH VetCare · <t t-esc="d.company"/> · customers, animals, Ask a Vet and content at a glance</p></div>
+                <div class="kach_vet_acts">
+                    <button class="kach_vet_btn" t-on-click="() => this.open('kach_vet.action_kach_vet_events')"><KachVetIcon name="'chart'"/>Analytics</button>
+                    <div class="kach_vet_rel">
+                        <button class="kach_vet_btn kach_vet_p" t-on-click="() => this.state.qa = !this.state.qa"><KachVetIcon name="'plus'"/>Quick actions <KachVetIcon name="'chevd'"/></button>
+                        <div class="kach_vet_menu kach_vet_menu_r" t-if="state.qa">
+                            <button t-on-click="() => this.quickNew('res.partner', {form_view_ref: 'kach_vet.kach_vet_customer_form', default_kach_vet_type: 'farmer', default_kach_vet_source: 'backoffice'})"><KachVetIcon name="'user'"/>New customer</button>
+                            <button t-on-click="() => this.quickNew('kach_vet.farm')"><KachVetIcon name="'home'"/>New farm / flock</button>
+                            <button t-on-click="() => this.quickNew('kach_vet.animal')"><KachVetIcon name="'target'"/>New animal</button>
+                            <button t-on-click="() => this.quickNew('kach_vet.consultation')"><KachVetIcon name="'inbox'"/>New consultation</button>
+                            <div class="kach_vet_sep"/>
+                            <button t-on-click="() => this.quickNew('product.template', {form_view_ref: 'kach_vet.kach_vet_product_form', default_kach_vet_is_vet_product: true, default_detailed_type: 'product'})"><KachVetIcon name="'piggy'"/>New KACH product</button>
+                            <button t-on-click="() => this.quickNew('kach_vet.article')"><KachVetIcon name="'file'"/>New Knowledge Centre content</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="kach_vet_tiles">
+                <t t-foreach="tiles" t-as="t" t-key="t.l">
+                    <div class="kach_vet_tile" t-attf-style="--kach_vet-c: {{t.c}}" t-on-click="() => this.tile(t)">
+                        <div class="kach_vet_ti"><KachVetIcon name="t.i" size="22"/></div><b t-esc="t.v"/><span t-esc="t.l"/>
+                    </div>
+                </t>
+            </div>
+            <div class="kach_vet_drow" style="grid-template-columns:2fr 1fr">
+                <div class="kach_vet_card" style="height:320px">
+                    <div class="kach_vet_card_h"><div><h3><KachVetIcon name="'chart'"/> Consultations per month</h3><div class="kach_vet_sub">Ask a Vet requests raised, last 6 months</div></div></div>
+                    <div class="kach_vet_card_b"><t t-out="trendChart"/></div>
+                </div>
+                <div class="kach_vet_card" style="height:320px">
+                    <div class="kach_vet_card_h"><h3>Animals by species</h3><span class="kach_vet_small kach_vet_muted">Farm headcount + pets</span></div>
+                    <div class="kach_vet_card_b">
+                        <t t-if="d.species.length" t-out="speciesDonut"/>
+                        <t t-else="" t-out="empty('No animals registered yet')"/>
+                    </div>
+                </div>
+            </div>
+            <div class="kach_vet_drow" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                <div class="kach_vet_card" style="height:360px">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'inbox'"/> Cases for you</h3>
+                        <span class="kach_vet_lnk kach_vet_small" t-on-click="() => this.open('kach_vet.action_kach_vet_consultations')">View all</span></div>
+                    <div class="kach_vet_card_b kach_vet_scroll">
+                        <t t-foreach="d.waiting" t-as="w" t-key="w.id">
+                            <div class="kach_vet_lrow kach_vet_click" t-on-click="() => this.openCase(w)">
+                                <span t-attf-class="kach_vet_av kach_vet_sm kach_vet_sq kach_vet_soft"><KachVetIcon name="w.mine ? 'user' : 'inbox'" size="14"/></span>
+                                <div class="kach_vet_grow kach_vet_min0"><div class="kach_vet_small kach_vet_b kach_vet_ell" t-esc="w.title"/><div class="kach_vet_tiny kach_vet_muted kach_vet_ell" t-esc="w.sub"/></div>
+                                <span t-attf-class="kach_vet_status {{urgencyCls(w.urgency)}}" t-esc="w.mine ? 'Mine' : 'New'"/>
+                            </div>
+                        </t>
+                        <t t-if="!d.waiting.length" t-out="empty('All caught up')"/>
+                    </div>
+                </div>
+                <div class="kach_vet_card" style="height:360px">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'shield'"/> Awaiting approval</h3></div>
+                    <div class="kach_vet_card_b kach_vet_scroll">
+                        <t t-foreach="d.approvals" t-as="a" t-key="a.model + a.id">
+                            <div class="kach_vet_lrow">
+                                <span class="kach_vet_av kach_vet_sm kach_vet_sq kach_vet_soft"><KachVetIcon name="a.model == 'product.template' ? 'piggy' : 'file'" size="14"/></span>
+                                <div class="kach_vet_grow kach_vet_min0"><div class="kach_vet_small kach_vet_b kach_vet_ell" t-esc="a.title"/><div class="kach_vet_tiny kach_vet_muted" t-esc="a.sub"/></div>
+                                <button class="kach_vet_btn kach_vet_xs kach_vet_soft" t-on-click="() => this.openApproval(a)">Review</button>
+                            </div>
+                        </t>
+                        <t t-if="!d.approvals.length" t-out="empty('Nothing to approve')"/>
+                    </div>
+                </div>
+                <div class="kach_vet_card" style="height:360px">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'alert'"/> Needs attention</h3></div>
+                    <div class="kach_vet_card_b kach_vet_scroll">
+                        <t t-foreach="d.attention" t-as="a" t-key="a.key">
+                            <div class="kach_vet_lrow kach_vet_click" t-on-click="() => this.attention(a)">
+                                <span t-attf-class="kach_vet_tag kach_vet_{{a.level}} kach_vet_cnt" t-esc="a.count"/>
+                                <span class="kach_vet_grow kach_vet_small" t-esc="a.label"/><KachVetIcon name="'chev'"/>
+                            </div>
+                        </t>
+                        <t t-if="!d.attention.length" t-out="empty('Nothing needs attention')"/>
+                    </div>
+                </div>
+            </div>
+            <div class="kach_vet_drow" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                <div class="kach_vet_card" style="height:310px">
+                    <div class="kach_vet_card_h"><h3>Customers by type</h3></div>
+                    <div class="kach_vet_card_b kach_vet_click" t-on-click="() => this.open('kach_vet.action_kach_vet_customers')"><t t-out="bars(d.by_type, '#e0569f')"/></div>
+                </div>
+                <div class="kach_vet_card" style="height:310px">
+                    <div class="kach_vet_card_h"><h3>Customers by state</h3><span class="kach_vet_small kach_vet_muted">Top 10</span></div>
+                    <div class="kach_vet_card_b"><t t-out="bars(d.by_state, '#7C3AED')"/></div>
+                </div>
+                <div class="kach_vet_card" style="height:310px">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'search'"/> Top searches</h3><span class="kach_vet_small kach_vet_muted">30 days</span></div>
+                    <div class="kach_vet_card_b">
+                        <t t-if="d.searches.length" t-out="bars(d.searches, '#2563EB')"/>
+                        <t t-else="" t-out="empty('No searches yet')"/>
+                    </div>
+                </div>
+            </div>
+            <div class="kach_vet_drow" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                <div class="kach_vet_card" style="height:300px">
+                    <div class="kach_vet_card_h"><h3>Most viewed products</h3><span class="kach_vet_small kach_vet_muted">30 days</span></div>
+                    <div class="kach_vet_card_b kach_vet_scroll">
+                        <t t-foreach="d.top_products" t-as="p" t-key="p.id">
+                            <div class="kach_vet_lrow kach_vet_click" t-on-click="() => this.openProduct(p)">
+                                <span class="kach_vet_tag kach_vet_rose kach_vet_cnt" t-esc="p.value"/><span class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="p.label"/><KachVetIcon name="'chev'"/>
+                            </div>
+                        </t>
+                        <t t-if="!d.top_products.length" t-out="empty('No product views yet')"/>
+                    </div>
+                </div>
+                <div class="kach_vet_card" style="height:300px">
+                    <div class="kach_vet_card_h"><h3>Most viewed content</h3><span class="kach_vet_small kach_vet_muted">30 days</span></div>
+                    <div class="kach_vet_card_b kach_vet_scroll">
+                        <t t-foreach="d.top_articles" t-as="a" t-key="a.id">
+                            <div class="kach_vet_lrow kach_vet_click" t-on-click="() => this.openArticle(a)">
+                                <span class="kach_vet_tag kach_vet_blue kach_vet_cnt" t-esc="a.value"/><span class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="a.label"/><KachVetIcon name="'chev'"/>
+                            </div>
+                        </t>
+                        <t t-if="!d.top_articles.length" t-out="empty('No content views yet')"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>
