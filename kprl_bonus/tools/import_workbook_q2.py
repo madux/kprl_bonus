@@ -233,7 +233,7 @@ def main():
             eng = Teng.create({"period_id": pid})
     Role = env["kprl.role.parameter"]
     roles = {}
-    for key in ("gm", "nsm", "headtech", "rsm", "asm", "rsm_asm"):
+    for key in ("gm", "nsm", "headtech", "rsm", "asm"):
         r = Role.search([("role", "=", key)], limit=1)
         if not r:
             note("skip", "role " + key, "missing - seed data first")
@@ -246,7 +246,7 @@ def main():
             upsert("kprl.role.share.lines",
                    [("role_share_line_id", "=", eng_id), ("role_id", "=", roles[key].id), ("period_id", "=", pid)],
                    {"role_share_line_id": eng_id, "period_id": pid, "role_id": roles[key].id,
-                    "share_rate": share, "dual_factor": (data["params"].get("rsm_asm_dual_factor") or 55.0) / 100.0},
+                    "share_rate": share},
                    "share %s %s" % (PERIOD_NAME, key))
         for key in ("SW1", "NORTH", "SW2", "SE/SS", "NATIONAL"):
             terr = terrs.get(key)

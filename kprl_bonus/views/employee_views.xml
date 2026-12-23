@@ -49,6 +49,7 @@
             <field name="priority">32</field>
             <field name="arch" type="xml">
                 <tree>
+                    <field name="active" column_invisible="1"/>
                     <field name="staff_id"/>
                     <field name="name"/>
                     <field name="work_email"/>
@@ -102,6 +103,7 @@
                                style="white-space:pre-wrap"/>
                     </div>
                     <!-- Field declarations for modifiers -->
+                    <field name="active" invisible="1"/>
                     <field name="status" invisible="1"/>
                     <field name="aip_eligible" invisible="1"/>
                     <field name="payout_period_name" invisible="1"/>
@@ -435,7 +437,7 @@
                                         <group>
                                             <field name="sales_role"/>
                                             <field name="territory_id"
-                                                   required="sales_role in ('rsm', 'rsm_asm', 'asm')"
+                                                   required="sales_role in ('rsm', 'asm')"
                                                    invisible="sales_role in ('gm', 'nsm', 'headtech')"
                                                    options="{'no_create': True}"/>
                                         </group>

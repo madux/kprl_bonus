@@ -158,8 +158,6 @@
                                     <field name="rsm_pool_rate_max" string="RSM Pool Share — Upper Bound"/>
                                     <field name="asm_pool_share_min" string="ASM Pool Share — Lower Bound"/>
                                     <field name="asm_pool_share_max" string="ASM Pool Share — Upper Bound"/>
-                                    <field name="rsm_asm_dual_factor_min" string="Dual Factor (%) — Lower Bound"/>
-                                    <field name="rsm_asm_dual_factor_max" string="Dual Factor (%) — Upper Bound"/>
                                 </group>
                                 <group string="AIP &amp; KPI Bounds (%)">
                                     <field name="aip_annual_rate_min" string="AIP Annual — Lower Bound"/>
@@ -200,8 +198,6 @@
                                 <field name="pool_share_total" readonly="1"
                                        decoration-danger="pool_share_total != 100"
                                        decoration-success="pool_share_total == 100"/>
-                                <field name="rsm_asm_dual_factor"/>
-                                <field name="rsm_asm_dual_factor_approver"/>
                             </group>
                         </page>
 
@@ -316,14 +312,18 @@
                             <div class="alert alert-info"><i class="fa fa-info-circle"/> Multiplier = Floor + (weighted KPI score) x Range. Floor 0.80 + Range 0.40 -&gt; band 0.80-1.20. Normalization spreads clustered product-knowledge scores.</div>
                         </page>
 
-                        <!-- Section K: RSM+ASM Separate Thresholds (v15) -->
-                        <page name="dual_thresholds" string="Section K — Dual Role">
-                            <group string="Section K — RSM+ASM (Dual Role) Separate Thresholds (v15)">
-                                <field name="k1_dual_min_sales"/>
-                                <field name="k2_dual_min_retrieval"/>
-                                <field name="k3_dual_sales_floor"/>
-                                <field name="k4_dual_retrieval_floor"/>
+                        <!-- Sales rule set (Option D) -->
+                        <page name="sales_rule_set" string="Sales Rule Set">
+                            <group string="Sales Rules (Option D) - changeable per period by Finance / CEO">
+                                <field name="sales_rule_set"/>
+                                <field name="retrieval_leg"/>
+                                <field name="retrieval_leg_sales_floor"/>
+                                <field name="min_collection_for_any_bonus"/>
+                                <field name="rsm_own_sales_credit"/>
+                                <field name="include_walkin_in_national"/>
+                                <field name="payout_round_places"/>
                             </group>
+                            <div class="alert alert-info"><i class="fa fa-info-circle"/> Gate thresholds (Section H / C), shares, rates, caps and the leadership premium are the other settings these rules use. Past periods keep the rule set they were run with.</div>
                         </page>
 
                         <!-- Section L: Company Scorecard & Engine Switches (v23) -->

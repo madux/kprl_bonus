@@ -62,7 +62,7 @@ DEPT_MAP = {
 POOL_MAP = {"SUP-POOL": "SUP", "OPM": "OPM", "SALES": "SALES"}
 TRACK_MAP = {"Ops": "ops", "Sales": "sales", "Ops+Sales": "both"}
 SALES_ROLE_MAP = {"GM": "gm", "NSM": "nsm", "HeadTech": "headtech",
-                  "ASM": "asm", "RSM": "rsm", "RSM+ASM": "rsm_asm",
+                  "ASM": "asm", "RSM": "rsm", "RSM+ASM": "rsm",  # scrapped role: regional managers are RSM
                   "None": "none", None: "none"}
 # (cell, parameter field, conversion). Conversions: pct = fraction*100
 # (Odoo stores percent-numbers), frac = as-is fraction, money = as-is,
@@ -81,7 +81,6 @@ CONTROL_MAP = [
     ("B28", "head_technical_poolshare", "pct"),
     ("B29", "rsm_pool_share", "pct"),
     ("B30", "asm_pool_share", "pct"),
-    ("B31", "rsm_asm_dual_factor", "pct"),
     ("B34", "b34_top_mgmt_min_sales_attainment", "pct"),
     ("B35", "b35_top_mgmt_min_retrieval_rate", "pct"),
     ("B36", "b36_rsm_min_territory_sales_attainment", "pct"),
@@ -119,10 +118,6 @@ CONTROL_MAP = [
     ("B101", "kpi_multiplier_floor", "frac"),
     ("B102", "kpi_multiplier_range", "frac"),
     ("B103", "pk_normalization_enabled", "onoff"),
-    ("B109", "k1_dual_min_sales", "pct"),
-    ("B110", "k2_dual_min_retrieval", "pct"),
-    ("B111", "k3_dual_sales_floor", "pct"),
-    ("B112", "k4_dual_retrieval_floor", "pct"),
     ("B120", "l1_pool_funding_method", "select"),
     ("B121", "l2_manual_pool_rate_override", "pctblank"),
     ("B122", "l3_gmp_compliance_status", "lower"),

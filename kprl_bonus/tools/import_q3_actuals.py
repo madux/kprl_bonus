@@ -151,7 +151,7 @@ def find_employee(source_name):
     if not want:
         return env["kprl.employee"], "no alias defined"  # noqa: F821
     Emp = env["kprl.employee"].with_context(active_test=False)  # noqa: F821
-    hits = Emp.search([("sales_role", "in", ("rsm", "asm", "rsm_asm"))]).filtered(
+    hits = Emp.search([("sales_role", "in", ("rsm", "asm"))]).filtered(
         lambda e: all(any(tok.startswith(w) for tok in tokens(e.name)) for w in want))
     if len(hits) == 1:
         return hits, ""

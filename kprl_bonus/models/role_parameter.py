@@ -12,7 +12,6 @@ class RoleParameter(models.Model):
         ('headtech', 'Head Tech'),
         ('rsm', 'RSM'),
         ('asm', 'ASM'),
-        ('rsm_asm', 'RSM + ASM'),
     ], string='Sales Role', required=True)
     sales_floor = fields.Float(
         string='Sales Floor',

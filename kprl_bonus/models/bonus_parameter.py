@@ -158,15 +158,36 @@ class BonusParameter(models.Model):
     gm_poolshare_rate_max = fields.Float(default=12)
     gm_poolshare_rate_approver = fields.Char(default='Finance Director')
 
-    rsm_asm_dual_factor = fields.Float(
-        string='RSM+ASM Dual Role Compensation Factor (%)', digits=(5, 2), default=55.0,
-        help="Whole percent like the workbook (55 = 55%). Applied to (RSM + ASM) pool share.")
+    # -- Sales rule set (Option D, approved Dec 2026). Per period, CEO-approved. --
+    sales_rule_set = fields.Selection(
+        [('v31', 'Workbook v31'), ('option_d', 'Option D (approved Dec 2026)')],
+        string='Sales Rule Set', default='option_d', required=True,
+        help='v31: sales gate is the master gate, RSM paid on territory only, no minimum collection.\n'
+             'Option D: collection and sales pots gated separately, RSM own-sales credit, '
+             'minimum collection rate for any bonus, eligibility flag, RSM+ASM role removed.')
+    rsm_own_sales_credit = fields.Float(
+        string='RSM Own-Sales Credit (x ASM share)', digits=(5, 2), default=0.5,
+        help='Option D: an RSM is also paid on own sales at ASM share x this factor '
+             '(0.5 x 56% = 28%), on top of the territory at the RSM share.')
+    retrieval_leg = fields.Selection(
+        [('inside_sales_gate', 'Inside the sales gate (v31)'),
+         ('separate_after_floor', 'Separate from the sales gate (Option D)')],
+        string='Collection Pot Gating', default='separate_after_floor')
+    retrieval_leg_sales_floor = fields.Float(
+        string='Attainment Needed Before Collection Pot Pays (%)', digits=(5, 2), default=0.0,
+        help='Option D: 0 = the collection pot needs no minimum sales attainment.')
+    min_collection_for_any_bonus = fields.Float(
+        string='Minimum Collection Rate for Any Bonus (%)', digits=(5, 2), default=70.0,
+        help='Option D: below this collection rate the payout is 0, applied last (overrides floor and cap), every role.')
+    payout_round_places = fields.Integer(string='Payout Rounding (decimal places)', default=2,
+                                         help='Final sales payout is rounded half-up to this many places.')
+    include_walkin_in_national = fields.Boolean(
+        string='Add Walk-in / Office Sales to National Totals', default=False,
+        help='Option D: national sales = sum of everyone\'s own sales. Tick to also add the walk-in territory figures.')
+
     pool_share_total = fields.Float(
         string='Pool Share Total (%)', digits=(5, 2), compute='_compute_pool_share_total',
         help="GM + NSM + Head Technical + RSM + ASM shares. Must equal 100%.")
-    rsm_asm_dual_factor_min = fields.Float(default=55.0, digits=(5, 2))
-    rsm_asm_dual_factor_max = fields.Float(default=85.0, digits=(5, 2))
-    rsm_asm_dual_factor_approver = fields.Char(default='Finance Director')
 
     # -- Section C: Sales Eligibility Thresholds (Finance + HR Director) --
     b34_top_mgmt_min_sales_attainment = fields.Float(string='Top Management — Min Sales Attainment (%)', digits=(5, 2), default=75.0, help='Min attainment to unlock commission at full strength; distinct from entry floor Sec H')
@@ -263,14 +284,14 @@ class BonusParameter(models.Model):
     # -- Section G: Governance, Caps & Policy (Board-approved) --
     g_bonus_pool_cap_pct = fields.Float(string='Bonus Pool Cap (% of EBITDA)', digits=(5, 2), default=10.0, help='Hard ceiling: effective pool cannot exceed this share of EBITDA (workbook Cap_PoolPctEBITDA = 0.10)')
     g_individual_quarterly_cap = fields.Float(string='Individual Quarterly Cap (N)', digits='Product Price', default=2000000, help='Max any one person can receive per quarter')
-    g_leadership_premium = fields.Float(string='Leadership Premium (manager vs top subordinate)', digits=(5, 2), default=1.20, help='RSM / RSM+ASM commission floored at this multiple of the top subordinate in territory')
+    g_leadership_premium = fields.Float(string='Leadership Premium (manager vs top subordinate)', digits=(5, 2), default=1.20, help='RSM commission floored at this multiple of the top subordinate in territory')
     g_gmp_self_report_relief = fields.Float(string='GMP Self-Report Relief (penalty x)', digits=(5, 2), default=0.50, help='If GMP issue is self-reported, the penalty is multiplied by this (0.5 = halved)')
     g_company_gmp_self_reported = fields.Boolean(string='Company GMP Self-Reported?', default=False)
 
     # -- Section H: Sales Entry-Gate Ramp Floors (v9) --
     h1_top_mgmt_sales_floor = fields.Float(string='Top Mgmt — Sales Entry Floor (%)', digits=(5, 2), default=50.0, help='Ramp start for GM/NSM/HeadTech sales. Below this = 0')
-    h2_rsm_sales_floor = fields.Float(string='RSM — Sales Entry Floor (%)', digits=(5, 2), default=65.0, help='Ramp start for RSM/RSM+ASM territory sales')
-    h3_asm_sales_floor = fields.Float(string='ASM — Sales Entry Floor (%)', digits=(5, 2), default=65.0)
+    h2_rsm_sales_floor = fields.Float(string='RSM — Sales Entry Floor (%)', digits=(5, 2), default=55.0, help='Ramp start for RSM territory sales')
+    h3_asm_sales_floor = fields.Float(string='ASM — Sales Entry Floor (%)', digits=(5, 2), default=55.0)
     h4_top_mgmt_retrieval_floor = fields.Float(string='Top Mgmt — Retrieval Entry Floor (%)', digits=(5, 2), default=65.0, help='Ramp start for the retrieval leg (secondary gate)')
     h5_rsm_retrieval_floor = fields.Float(string='RSM — Retrieval Entry Floor (%)', digits=(5, 2), default=70.0)
     h6_asm_retrieval_floor = fields.Float(string='ASM — Retrieval Entry Floor (%)', digits=(5, 2), default=70.0, help='If Floor = Min the gate becomes a HARD CLIFF at Min')
@@ -286,12 +307,6 @@ class BonusParameter(models.Model):
     accelerator_threshold_2 = fields.Float(string='Accelerator Threshold 2 (%)', digits=(5, 2))
     accelerator_mult_2 = fields.Float(string='Accelerator Multiplier 2', digits=(5, 4))
     individual_cap = fields.Float(string='Individual Cap (%)', digits=(5, 2))
-
-    # -- Section K: RSM+ASM (Dual Role) Separate Thresholds (v15) --
-    k1_dual_min_sales = fields.Float(string='RSM+ASM — Min Territory Sales Attainment (%)', digits=(5, 2), default=75.0, help='Full-credit point for dual-role territory sales')
-    k2_dual_min_retrieval = fields.Float(string='RSM+ASM — Min Territory Retrieval Rate (%)', digits=(5, 2), default=75.0)
-    k3_dual_sales_floor = fields.Float(string='RSM+ASM — Sales Entry Floor (%)', digits=(5, 2), default=65.0, help='Below this = 0; floor->min ramps 0->100%')
-    k4_dual_retrieval_floor = fields.Float(string='RSM+ASM — Retrieval Entry Floor (%)', digits=(5, 2), default=70.0)
 
     # -- Section L: Company Scorecard & Engine Switches (v23) --
     l1_pool_funding_method = fields.Selection([('sku','SKU Contributions'),('ebitda','EBITDA-scaled Rate')], string='Pool Funding Method', default='sku', help='L1: SKU Contributions vs EBITDA-scaled Rate')
@@ -503,8 +518,7 @@ class BonusParameter(models.Model):
                     'revenue_weight', 'ebitda_weight', 'gmp_weight',
                     'extended_kpi_weight', 'ebitda_scaling_start',
                     'ebitda_max_rate_threshold', 'gm_poolshare_rate', 'national_sm_pool',
-                    'head_technical_poolshare', 'rsm_pool_share', 'asm_pool_share',
-                    'rsm_asm_dual_factor')
+                    'head_technical_poolshare', 'rsm_pool_share', 'asm_pool_share')
     def _check_bounds(self):
         field_pairs = [
             ('min_pool_rate', 'min_pool_rate_min', 'min_pool_rate_max'),
@@ -528,7 +542,6 @@ class BonusParameter(models.Model):
             ('national_sm_pool', 'national_sm_poolshare_min', 'national_sm_poolshare_max'),
             ('head_technical_poolshare', 'head_technical_poolshare_min', 'head_technical_poolshare_max'),
             ('gm_poolshare_rate', 'gm_poolshare_rate_min', 'gm_poolshare_rate_max'),
-            ('rsm_asm_dual_factor', 'rsm_asm_dual_factor_min', 'rsm_asm_dual_factor_max'),
         ]
         for rec in self:
             for val_field, min_field, max_field in field_pairs:
@@ -596,9 +609,7 @@ class BonusParameter(models.Model):
                      'h3_asm_sales_floor', 'b38_asm_min_personal_sales_attainment',
                      'h4_top_mgmt_retrieval_floor', 'b35_top_mgmt_min_retrieval_rate',
                      'h5_rsm_retrieval_floor', 'b37_rsm_min_territory_retrieval_rate',
-                     'h6_asm_retrieval_floor', 'b39_asm_min_personal_retrieval_rate',
-                     'k1_dual_min_sales', 'k2_dual_min_retrieval',
-                     'k3_dual_sales_floor', 'k4_dual_retrieval_floor')
+                     'h6_asm_retrieval_floor', 'b39_asm_min_personal_retrieval_rate')
     def _check_floor_min_order(self):
         pairs = [
             ('h1_top_mgmt_sales_floor', 'b34_top_mgmt_min_sales_attainment'),
@@ -607,8 +618,6 @@ class BonusParameter(models.Model):
             ('h4_top_mgmt_retrieval_floor', 'b35_top_mgmt_min_retrieval_rate'),
             ('h5_rsm_retrieval_floor', 'b37_rsm_min_territory_retrieval_rate'),
             ('h6_asm_retrieval_floor', 'b39_asm_min_personal_retrieval_rate'),
-            ('k3_dual_sales_floor', 'k1_dual_min_sales'),
-            ('k4_dual_retrieval_floor', 'k2_dual_min_retrieval'),
         ]
         for rec in self:
             bad = []
@@ -740,28 +749,7 @@ class BonusParameter(models.Model):
         if not self.env.user.has_group('kprl_bonus.group_kprl_ceo'):
             raise AccessError(_('Only the CEO / Superadmin may %s bonus configuration.') % action)
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            self._normalize_dual_factor(vals)
-        return super().create(vals_list)
-
-    @staticmethod
-    def _normalize_dual_factor(vals):
-        # Dual factor is a whole percent (55 = 55%); accept the workbook fraction (0.55).
-        val = vals.get('rsm_asm_dual_factor')
-        if val and 0.0 < val <= 1.0:
-            vals['rsm_asm_dual_factor'] = val * 100.0
-        return vals
-
-    @api.onchange('rsm_asm_dual_factor')
-    def _onchange_rsm_asm_dual_factor(self):
-        for rec in self:
-            if rec.rsm_asm_dual_factor and 0.0 < rec.rsm_asm_dual_factor <= 1.0:
-                rec.rsm_asm_dual_factor = rec.rsm_asm_dual_factor * 100.0
-
     def write(self, vals):
-        self._normalize_dual_factor(vals)
         # Approved (locked) configuration can only be changed by the CEO.
         if (not self.env.user.has_group('kprl_bonus.group_kprl_ceo')
                 and not self.env.su
@@ -787,8 +775,6 @@ class BonusParameter(models.Model):
     def _sync_role_table(self):
         for rec in self:
             rows = {
-                'rsm_asm': (rec.k3_dual_sales_floor, rec.k1_dual_min_sales, rec.k4_dual_retrieval_floor, rec.k2_dual_min_retrieval,
-                           ((rec.rsm_pool_share or 0.0) + (rec.asm_pool_share or 0.0)) * (rec.rsm_asm_dual_factor or 0.0) / 100.0),
                 'rsm': (rec.h2_rsm_sales_floor, rec.b36_rsm_min_territory_sales_attainment, rec.h5_rsm_retrieval_floor, rec.b37_rsm_min_territory_retrieval_rate, rec.rsm_pool_share),
                 'asm': (rec.h3_asm_sales_floor, rec.b38_asm_min_personal_sales_attainment, rec.h6_asm_retrieval_floor, rec.b39_asm_min_personal_retrieval_rate, rec.asm_pool_share),
                 'gm': (rec.h1_top_mgmt_sales_floor, rec.b34_top_mgmt_min_sales_attainment, rec.h4_top_mgmt_retrieval_floor, rec.b35_top_mgmt_min_retrieval_rate, rec.gm_poolshare_rate),

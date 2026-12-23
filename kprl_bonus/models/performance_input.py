@@ -22,6 +22,13 @@ class PerformanceInput(models.Model):
     retrieval_pct = fields.Float(string='Retrieval %', digits=(5, 2),
                                  compute='_compute_sales_pcts')
 
+    sales_years = fields.Integer(
+        string='Sales Years', help='Whole years in sales for THIS period (loyalty boost = +3% per full 3 years). '
+        'Under the Option D rules a blank or 0 means no loyalty boost (x1.00); older periods (v31) fall back to the Employee Master tenure.')
+    eligible_in_period = fields.Boolean(
+        string='Eligible in period?', default=True,
+        help='Untick for anyone who has left, or a new hire not yet confirmed. Their sales payout is 0 '
+             '(the amount is kept as Unspent); their sales and collections still count for the team.')
     appraisal_score = fields.Float(string='Appraisal Score', digits=(5, 2))
     retain_score = fields.Float(string='Retain Score', digits=(5, 2))
     own_target = fields.Float(string='Own Target', digits='Product Price')
@@ -114,7 +121,7 @@ class PerformanceInput(models.Model):
         string='Lead Premium',
         default=0.0,
         digits=(16, 2),
-        help='Premium applied to the highest ASM sub-base for RM and RSM+ASM roles.',
+        help='Premium applied to the highest ASM sub-base for the RSM role.',
     )
     note = fields.Text(string='Notes')
 
@@ -138,7 +145,7 @@ class PerformanceInput(models.Model):
     def _auto_refresh_sales(self):
         """Automatic payout: push the new inputs into the period's sales engine
         lines and Territory Payouts (regions with auto-calculate on)."""
-        recs = self.filtered(lambda p: p.employee_id.sales_role in ('rsm', 'rsm_asm', 'asm')
+        recs = self.filtered(lambda p: p.employee_id.sales_role in ('rsm', 'asm')
                              and p.employee_id.territory_id.auto_compute)
         if not recs:
             return

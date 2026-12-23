@@ -170,14 +170,14 @@ class PayoutSimulator(models.TransientModel):
 
         role = sales_engine.normalize_role(self.employee_id.sales_role)
         territory = self.employee_id.territory_id
-        if territory and role in sales_engine.RSM_ROLES + sales_engine.DUAL_ROLES:
+        if territory and role in sales_engine.RSM_ROLES:
             sales_staff = self.env["kprl.employee"].with_context(
                 active_test=False
             ).search([
                 ("territory_id", "=", territory.id),
                 ("sales_role", "in", tuple(
                     sales_engine.TOP_ROLES + sales_engine.RSM_ROLES
-                    + sales_engine.ASM_ROLES + sales_engine.DUAL_ROLES
+                    + sales_engine.ASM_ROLES
                 )),
             ])
             if territory.rsm_id:
@@ -206,7 +206,7 @@ class PayoutSimulator(models.TransientModel):
             else:
                 rsm = territory.rsm_id or sales_staff.filtered(
                     lambda staff: sales_engine.normalize_role(staff.sales_role)
-                    in sales_engine.RSM_ROLES + sales_engine.DUAL_ROLES
+                    in sales_engine.RSM_ROLES
                 )[:1]
                 rsm_perf = perfs_by_employee.get(rsm.id) if rsm else None
                 territory_target = (

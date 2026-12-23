@@ -15,8 +15,8 @@
                 <field name="national_actual_sales"/>
                 <field name="national_actual_retrivals"/>
                 <field name="national_sales_target"/>
-                <field name="sales_commission_rate"/>
-                <field name="retrival_commission_rate"/>
+                <field name="sales_commission_rate" readonly="1"/>
+                <field name="retrival_commission_rate" readonly="1"/>
                 <field name="total_gross_commission"/>
                 <field name="total_eligible_commission"/>
                 <field name="total_sales_payout"/>
@@ -37,9 +37,9 @@
             <form string="Territory Engine">
 
                 <sheet>
-                    <div class="alert alert-info text-center mb-0" role="alert">
+                    <!-- <div class="alert alert-info text-center mb-0" role="alert">
                         <span><a href="https://docs.google.com/document/d/1rPugHagQJ7IufwC1l0p6n32CputAE5KOOFBp61btxhQ/edit?tab=t.h58si2xk5g29">See documentation!</a></span>
-                    </div>      
+                    </div>       -->
                     <div class="oe_title">
                         <h1>
                             <field name="period_id"
@@ -92,9 +92,9 @@
 
                         <group string="Commission Rates">
 
-                            <field name="sales_commission_rate"/>
+                            <field name="sales_commission_rate" readonly="1"/>
 
-                            <field name="retrival_commission_rate"/>
+                            <field name="retrival_commission_rate" readonly="1"/>
 
                         </group>
 
@@ -115,6 +115,9 @@
 
                             <field name="total_sales_payout"/>
 
+                        </group>
+                        <group string="Rules used at last rebuild" invisible="not rules_snapshot">
+                            <field name="rules_snapshot" nolabel="1" readonly="1" colspan="2"/>
                         </group>
 
                     </group>
@@ -157,7 +160,7 @@
                                             type="object"
                                             string="Regional ASM Performance"
                                             icon="fa-users"
-                                            invisible="sales_role not in ['rsm', 'rsm_asm']"/>
+                                            invisible="sales_role != 'rsm'"/>
 
                                     <field name="sales_attain" readonly="1" force_save="1"/>
 
@@ -211,7 +214,6 @@
 
                                     <field name="role_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"/> 
                                     <field name="share_rate"/> 
-                                    <field name="dual_factor"/>  
                                 </tree>
 
                             </field>
@@ -340,6 +342,12 @@
                 <field name="gross_commission"/> 
                 <field name="eligible_commission"/> 
                 <field name="sales_payout"/> 
+                <field name="winner" optional="show"/>
+                <field name="unspent" optional="hide"/>
+                <field name="performance_pay" optional="hide"/>
+                <field name="rsm_floor" optional="hide"/>
+                <field name="sales_years" optional="hide"/>
+                <field name="eligible_in_period" optional="hide"/>
             </tree>
 
         </field>
@@ -418,7 +426,7 @@
                                     string="View Regional ASM Performance"
                                     class="oe_highlight"
                                     icon="fa-users"
-                                    invisible="sales_role not in ['rsm', 'rsm_asm']"/>
+                                    invisible="sales_role != 'rsm'"/>
 
                         </page>
 

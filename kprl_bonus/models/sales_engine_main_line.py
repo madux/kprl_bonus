@@ -1,3 +1,11 @@
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def _dec(value):
+    """Exact Decimal of a stored float/None (via repr, so 0.1 -> Decimal('0.1'))."""
+    if value is None or value is False:
+        return Decimal(0)
+    return value if isinstance(value, Decimal) else Decimal(repr(float(value)))
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError, AccessError, UserError
 
@@ -244,6 +252,8 @@ class KprlTerritoryEngineLines(models.Model):
                     'customer_coverage_rate': perf.customer_coverage_rate,
                     'product_knowledge_score': perf.product_knowledge_score,
                     'new_customer_acquisition': perf.new_customer_acquisition,
+                    'sales_years': perf.sales_years,
+                    'eligible_in_period': perf.eligible_in_period,
                 })
             changed = {k: v for k, v in vals.items() if line[k] != v}
             if changed:
@@ -326,7 +336,7 @@ class KprlTerritoryEngineLines(models.Model):
         self.ensure_one()
         if not self.employee_id:
             raise UserError('Select an employee before opening team performance.')
-        if self.sales_role not in ('rsm', 'rsm_asm'):
+        if self.sales_role != 'rsm':
             raise UserError(
                 'Regional ASM performance is available from an RSM line.'
             )
@@ -535,8 +545,8 @@ class KprlTerritoryEngineLines(models.Model):
                 if national_target:
                     line.sales_attain = national_sales / national_target
 
-            # RSM / RSM + ASM
-            elif role in ('rsm', 'rsm_asm'):
+            # RSM
+            elif role == 'rsm':
                 territory_target = (
                     line.territory_id._effective_target_for(
                         line.territory_engine_id)
@@ -608,8 +618,8 @@ class KprlTerritoryEngineLines(models.Model):
                         national_retrival / national_sales
                     )
 
-            # RSM / RSM + ASM
-            elif role in ('rsm', 'rsm_asm'):
+            # RSM
+            elif role == 'rsm':
                 if line.territory_sales:
                     line.retrival_rate = (
                         line.territory_retrival /
@@ -687,9 +697,6 @@ class KprlTerritoryEngineLines(models.Model):
                 else:
                     line.sales_gate = 0.0
 
-            # Update parent engine total/helper field
-            if line.territory_engine_id:
-                line.territory_engine_id.total_sales_gate = line.sales_gate
 
     retrival_gate = fields.Float(
         string='Retrival Gate',
@@ -752,11 +759,6 @@ class KprlTerritoryEngineLines(models.Model):
                 else:
                     line.retrival_gate = 0.0
 
-            # Update parent Territory Engine
-            if line.territory_engine_id:
-                line.territory_engine_id.total_retrival_gate = (
-                    line.retrival_gate
-                )
 
     eff_pool_share = fields.Float(
         string='Eff Pool Share',
@@ -774,25 +776,18 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_engine_id.period_id.parameter_ids.gm_poolshare_rate',
         'territory_engine_id.period_id.parameter_ids.national_sm_pool',
         'territory_engine_id.period_id.parameter_ids.head_technical_poolshare',
-        'territory_engine_id.period_id.parameter_ids.rsm_asm_dual_factor',
         'territory_engine_id.kprl_role_share_line_ids.share_rate',
-        'territory_engine_id.kprl_role_share_line_ids.dual_factor',
         'territory_engine_id.kprl_role_share_line_ids.role_id',
     )
     def _compute_eff_pool_share(self):
-        """SALES ENGINE col O: role share; RSM+ASM = (RSM+ASM) x DualFactor."""
+        """SALES ENGINE col O: role share (Control Panel / Role Share line)."""
         for line in self:
             line.eff_pool_share = 0.0
             engine = line.territory_engine_id
             role = line.role_id.role if line.role_id else False
             if not line.employee_id or not engine or not engine.period_id or not role:
                 continue
-            shares, dual = engine._sales_shares()
-            if role == 'rsm_asm':
-                line.eff_pool_share = (
-                    (shares.get('rsm', 0.0) + shares.get('asm', 0.0)) * dual)
-            else:
-                line.eff_pool_share = shares.get(role, 0.0)
+            line.eff_pool_share = engine._sales_shares().get(role, 0.0)
 
     commission_sales = fields.Float(
         string='Commission Sales',
@@ -814,10 +809,14 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_engine_id.period_id.parameter_ids.gm_poolshare_rate',
         'territory_engine_id.period_id.parameter_ids.national_sm_pool',
         'territory_engine_id.period_id.parameter_ids.head_technical_poolshare',
-        'territory_engine_id.period_id.parameter_ids.rsm_asm_dual_factor',
         'territory_engine_id.kprl_role_share_line_ids.share_rate',
-        'territory_engine_id.kprl_role_share_line_ids.dual_factor',
         'territory_engine_id.kprl_role_share_line_ids.role_id',
+        'territory_engine_id.period_id.parameter_ids.sales_rule_set',
+        'territory_engine_id.period_id.parameter_ids.rsm_own_sales_credit',
+        'territory_engine_id.period_id.parameter_ids.retrieval_leg',
+        'territory_engine_id.period_id.parameter_ids.retrieval_leg_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.min_collection_for_any_bonus',
+        'territory_engine_id.period_id.parameter_ids.payout_round_places',
     )
     def _compute_commission_sales(self):
         RoleShareLine = self.env['kprl.role.share.lines']
@@ -830,8 +829,9 @@ class KprlTerritoryEngineLines(models.Model):
                     line.commission_sales = 0.0
                 continue
 
-            # Shares + dual factor: Control Panel (Section B), overridable
-            shares, dual_factor = engine._sales_shares()
+            # Shares: Control Panel (Section B), overridable per engine
+            shares = engine._sales_shares()
+            rules = engine._rules()
 
             national_sales = engine.national_actual_sales or 0.0
             raw_sales_rate = engine.sales_commission_rate or 0.0
@@ -864,21 +864,16 @@ class KprlTerritoryEngineLines(models.Model):
                     commission_base = (
                         line.territory_sales * shares.get('rsm', 0.0)
                     )
+                    if rules.option_d:
+                        # Option D: own sales credited again at ASM share x credit
+                        commission_base += (
+                            line.own_sales * shares.get('asm', 0.0) * rules.own_credit)
 
                 elif role == 'asm':
                     commission_base = (
                         line.own_sales * shares.get('asm', 0.0)
                     )
 
-                elif role == 'rsm_asm':
-                    commission_base = (
-                        (
-                            line.territory_sales * shares.get('rsm', 0.0)
-                            +
-                            line.own_sales * shares.get('asm', 0.0)
-                        )
-                        * dual_factor
-                    )
 
                 else:
                     commission_base = 0.0
@@ -909,10 +904,14 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_engine_id.period_id.parameter_ids.gm_poolshare_rate',
         'territory_engine_id.period_id.parameter_ids.national_sm_pool',
         'territory_engine_id.period_id.parameter_ids.head_technical_poolshare',
-        'territory_engine_id.period_id.parameter_ids.rsm_asm_dual_factor',
         'territory_engine_id.kprl_role_share_line_ids.share_rate',
-        'territory_engine_id.kprl_role_share_line_ids.dual_factor',
         'territory_engine_id.kprl_role_share_line_ids.role_id',
+        'territory_engine_id.period_id.parameter_ids.sales_rule_set',
+        'territory_engine_id.period_id.parameter_ids.rsm_own_sales_credit',
+        'territory_engine_id.period_id.parameter_ids.retrieval_leg',
+        'territory_engine_id.period_id.parameter_ids.retrieval_leg_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.min_collection_for_any_bonus',
+        'territory_engine_id.period_id.parameter_ids.payout_round_places',
     )
     def _compute_commission_retrival(self):
         RoleShareLine = self.env['kprl.role.share.lines']
@@ -925,7 +924,8 @@ class KprlTerritoryEngineLines(models.Model):
                     line.commission_retrival = 0.0
                 continue
 
-            shares, dual_factor = engine._sales_shares()
+            shares = engine._sales_shares()
+            rules = engine._rules()
 
             national_retrival = engine.national_actual_retrivals or 0.0
             raw_retr_rate = engine.retrival_commission_rate or 0.0
@@ -953,19 +953,15 @@ class KprlTerritoryEngineLines(models.Model):
                     commission_base = (
                         line.territory_retrival * shares.get('rsm', 0.0)
                     )
+                    if rules.option_d:
+                        commission_base += (
+                            line.own_retrival * shares.get('asm', 0.0) * rules.own_credit)
 
                 elif role == 'asm':
                     commission_base = (
                         line.own_retrival * shares.get('asm', 0.0)
                     )
 
-                elif role == 'rsm_asm':
-                    commission_base = (
-                        (
-                            line.territory_retrival * shares.get('rsm', 0.0)
-                            + line.own_retrival * shares.get('asm', 0.0)
-                        ) * dual_factor
-                    )
 
                 else:
                     commission_base = 0.0
@@ -1011,6 +1007,13 @@ class KprlTerritoryEngineLines(models.Model):
         'commission_sales',
         'retrival_gate',
         'commission_retrival',
+        'sales_attain',
+        'territory_engine_id.period_id.parameter_ids.sales_rule_set',
+        'territory_engine_id.period_id.parameter_ids.rsm_own_sales_credit',
+        'territory_engine_id.period_id.parameter_ids.retrieval_leg',
+        'territory_engine_id.period_id.parameter_ids.retrieval_leg_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.min_collection_for_any_bonus',
+        'territory_engine_id.period_id.parameter_ids.payout_round_places',
     )
     def _compute_eligible_commission(self):
         for line in self:
@@ -1019,7 +1022,17 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.employee_id:
                 continue
 
-            # Workbook SALES ENGINE col S: M*(P+N*Q). The sales gate is the
+            rules = line.territory_engine_id._rules() if line.territory_engine_id else None
+            if rules and rules.option_d and rules.separate_legs:
+                # Option D S8: the two pots are gated separately; the collection
+                # pot needs only `retrieval_leg_sales_floor` attainment (0 = none).
+                leg_ok = (line.sales_attain or 0.0) >= rules.leg_floor
+                line.eligible_commission = (
+                    (line.sales_gate or 0.0) * (line.commission_sales or 0.0)
+                    + ((line.retrival_gate or 0.0) if leg_ok else 0.0)
+                    * (line.commission_retrival or 0.0))
+                continue
+            # Workbook v31 col S: M*(P+N*Q). The sales gate is the
             # master entry gate scaling both legs; the retrieval gate only
             # scales the retrieval leg. No sales gate => nothing is paid.
             line.eligible_commission = (line.sales_gate or 0.0) * (
@@ -1062,9 +1075,16 @@ class KprlTerritoryEngineLines(models.Model):
         help="employee tenure_years (5 / 3) * 0.03"
     )
 
+    sales_years = fields.Integer(
+        string='Sales Years', help='Whole years in sales for this period (Performance Input). '
+        '0 = not entered: Employee Master tenure is used.')
+    eligible_in_period = fields.Boolean(string='Eligible in period?', default=True)
+
     @api.depends(
         'employee_id',
         'yrs',
+        'sales_years',
+        'territory_engine_id.period_id.parameter_ids.sales_rule_set',
     )
     def _compute_tenure_mult(self):
         for line in self:
@@ -1073,7 +1093,13 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.employee_id:
                 continue
 
-            years = line.employee_id._tenure_bracket_years()
+            rules = line.territory_engine_id._rules() if line.territory_engine_id else None
+            if rules and rules.option_d:
+                # Option D: years in SALES for this period, as entered (0 = none).
+                # Never the HR employment date (spec common mistake #10).
+                years = line.sales_years or 0
+            else:
+                years = line.sales_years or line.employee_id._tenure_bracket_years()
 
             # Excel:
             # 1 + MIN(0.12, INT(Yrs / 3) * 0.03)
@@ -1087,10 +1113,17 @@ class KprlTerritoryEngineLines(models.Model):
 
             line.tenure_mult = 1.0 + tenure_increment
 
-            if line.territory_engine_id:
-                line.territory_engine_id.total_tenure_mult = (
-                    line.tenure_mult
-                )
+
+    performance_pay = fields.Float(string='Performance Pay', compute='_compute_sales_payout',
+                                   store=True, digits=(16, 2),
+                                   help='Eligible x KPI x Tenure x Accelerator (spec S10).')
+    rsm_floor = fields.Float(string='RSM Floor', compute='_compute_sales_payout',
+                             store=True, digits=(16, 2),
+                             help='RSM sales gate x leadership premium x best ASM sub-base (spec S11b).')
+    unspent = fields.Float(string='Unspent', compute='_compute_sales_payout', store=True,
+                           digits=(16, 2), help='What an ineligible person would have been paid; KPRL keeps it.')
+    winner = fields.Char(string='Decided By', compute='_compute_sales_payout', store=True,
+                         help='performance / leadership floor / cap / collection below minimum / not eligible / none')
 
     sales_payout = fields.Float(
         string='Sales Payout',
@@ -1138,6 +1171,11 @@ class KprlTerritoryEngineLines(models.Model):
         'role_id.role',
         'territory_id',
         'sub_base',
+        'retrival_rate',
+        'eligible_in_period',
+        'territory_engine_id.period_id.parameter_ids.sales_rule_set',
+        'territory_engine_id.period_id.parameter_ids.min_collection_for_any_bonus',
+        'territory_engine_id.period_id.parameter_ids.payout_round_places',
 
         # Territory configuration
         'territory_engine_id.period_id.parameter_ids.i1_accelerator_kick_in',
@@ -1164,11 +1202,16 @@ class KprlTerritoryEngineLines(models.Model):
 
             lines = engine.kprl_employee_engine_line_ids
 
+            rules = engine._rules()
             for line in lines:
                 line.sales_payout = 0.0
+                line.performance_pay = 0.0
+                line.rsm_floor = 0.0
+                line.unspent = 0.0
+                line.winner = False
 
-                if not line.employee_id:
-                    continue
+                if not line.employee_id or not line.role_id:
+                    continue  # no sales role: not a sales-engine row, nothing to decide
 
                 # ---------------------------------------------------------
                 # Find configuration for this employee's territory
@@ -1181,10 +1224,13 @@ class KprlTerritoryEngineLines(models.Model):
                 # ---------------------------------------------------------
                 # Configuration values
                 # ---------------------------------------------------------
-                accel_kick_in = config.accel_kick_in or 0.0
-                cap_stretch = config.cap_stretch or 0.0
-                cap_indiv_max = config.cap_indiv_max or 0.0
-                lead_premium = config.lead_premium or 0.0
+                # Spec A2: the payout chain runs on Decimal (stored floats are
+                # converted through repr so 0.1 is exactly 0.1); only the final
+                # amount is rounded.
+                accel_kick_in = _dec(config.accel_kick_in)
+                cap_stretch = _dec(config.cap_stretch)
+                cap_indiv_max = _dec(config.cap_indiv_max)
+                lead_premium = _dec(config.lead_premium)
 
                 # ---------------------------------------------------------
                 # Excel:
@@ -1193,7 +1239,7 @@ class KprlTerritoryEngineLines(models.Model):
                 #       Cap_Stretch,
                 #       Cap_IndivMax)
                 # ---------------------------------------------------------
-                if line.sales_attain > accel_kick_in:
+                if _dec(line.sales_attain) > accel_kick_in:
                     payout_cap = cap_stretch
                 else:
                     payout_cap = cap_indiv_max
@@ -1209,21 +1255,20 @@ class KprlTerritoryEngineLines(models.Model):
                 # × Accel Factor
                 # ---------------------------------------------------------
                 normal_payout = (
-                    (line.eligible_commission or 0.0)
-                    * (line.kpi_mult or 0.0)
-                    * (line.tenure_mult or 0.0)
-                    * (line.accel_factor or 0.0)
+                    _dec(line.eligible_commission)
+                    * _dec(line.kpi_mult)
+                    * _dec(line.tenure_mult)
+                    * _dec(line.accel_factor)
                 )
 
                 # ---------------------------------------------------------
                 # Lead Premium
                 # ---------------------------------------------------------
-                lead_premium_payout = 0.0
+                lead_premium_payout = Decimal(0)
 
                 role = line.role_id.role if line.role_id else False
 
-                # Your actual stored role value is used here.
-                if role in ('rsm', 'rsm_asm'):
+                if role == 'rsm':
 
                     # Excel MAXIFS:
                     #
@@ -1242,11 +1287,11 @@ class KprlTerritoryEngineLines(models.Model):
                     )
 
                     max_asm_sub_base = max(
-                        asm_lines.mapped('sub_base') or [0.0]
+                        [_dec(v) for v in asm_lines.mapped('sub_base')] or [Decimal(0)]
                     )
 
                     lead_premium_payout = (
-                        (line.sales_gate or 0.0)
+                        _dec(line.sales_gate)
                         * lead_premium
                         * max_asm_sub_base
                     )
@@ -1272,10 +1317,30 @@ class KprlTerritoryEngineLines(models.Model):
                 #     Payout Cap
                 # )
                 # ---------------------------------------------------------
-                line.sales_payout = min(
-                    payout_cap,
-                    payout_before_cap,
-                )
+                payout = min(payout_cap, payout_before_cap)
+                line.performance_pay = float(normal_payout)
+                line.rsm_floor = float(lead_premium_payout)
+                if not rules.option_d:
+                    line.sales_payout = float(payout)
+                    continue
+                # Option D S12: minimum collection runs LAST (overrides floor
+                # and cap), then S13 eligibility; final amount rounded half-up.
+                if _dec(line.retrival_rate) < _dec(rules.min_collection):
+                    winner, payout = 'collection below minimum', Decimal(0)
+                elif payout_before_cap > payout_cap:
+                    winner = 'cap'
+                elif lead_premium_payout > normal_payout:
+                    winner = 'leadership floor'
+                elif payout > 0:
+                    winner = 'performance'
+                else:
+                    winner = 'none'
+                if not line.eligible_in_period:
+                    line.unspent = float(payout)
+                    winner, payout = 'not eligible', Decimal(0)
+                line.winner = winner
+                line.sales_payout = float(payout.quantize(
+                    Decimal(1).scaleb(-int(rules.round_places)), rounding=ROUND_HALF_UP))
 
 
     sub_base = fields.Float(
@@ -1323,26 +1388,23 @@ class KprlTerritoryEngineLines(models.Model):
             if not config:
                 continue
 
-            cap_indiv_max = config.cap_indiv_max or 0.0
+            cap_indiv_max = _dec(config.cap_indiv_max)
 
             # Excel:
-            # S18 * X18 * Z18
+            # S18 * X18 * Z18   (Decimal, spec A2)
             base_amount = (
-                (line.eligible_commission or 0.0)
-                * (line.kpi_mult or 0.0)
-                * (line.tenure_mult or 0.0)
+                _dec(line.eligible_commission)
+                * _dec(line.kpi_mult)
+                * _dec(line.tenure_mult)
             )
 
             # Excel:
             # MIN(Cap_IndivMax, S18*X18*Z18)
-            line.sub_base = min(
+            line.sub_base = float(min(
                 cap_indiv_max,
                 base_amount,
-            )
+            ))
 
-            # Update parent total
-            if line.territory_engine_id:
-                line.territory_engine_id.total_sub_base = line.sub_base
 
     accel_factor = fields.Float(
         string='Acceleration Factor',
@@ -1409,10 +1471,6 @@ class KprlTerritoryEngineLines(models.Model):
                 1.0 + (accel_boost * median_value)
             )
 
-            if line.territory_engine_id:
-                line.territory_engine_id.total_accel_factor = (
-                    line.accel_factor
-                )
 
     pk_effective = fields.Float(
         string='Effective Product Knowledge',
@@ -1510,10 +1568,9 @@ class KprlTerritoryEngineLines(models.Model):
         store=True,
         help=(
             "RSM Territory Key is populated only when the employee's role "
-            "is RSM or RSM + ASM. It uses the line's Territory.\n\n"
+            "is RSM. It uses the line's Territory.\n\n"
             "Calculation:\n"
             "• RSM (rsm) → RSM Territory Key = Territory\n"
-            "• RSM + ASM (rsm_asm) → RSM Territory Key = Territory\n"
             "• All other roles → RSM Territory Key is empty."
         ),
     )
@@ -1533,7 +1590,7 @@ class KprlTerritoryEngineLines(models.Model):
 
             role = line.role_id.role if line.role_id else False
 
-            if role in ('rsm', 'rsm_asm'):
+            if role == 'rsm':
                 line.rsm_territory_key = line.territory_id
     sales_floor = fields.Float(
         string='Sales Floor',
@@ -1559,6 +1616,19 @@ class KprlTerritoryEngineLines(models.Model):
         'role_id',
         'role_id.role',
         'role_id.sales_floor',
+        'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.h1_top_mgmt_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b34_top_mgmt_min_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h4_top_mgmt_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b35_top_mgmt_min_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h2_rsm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b36_rsm_min_territory_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h5_rsm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b37_rsm_min_territory_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h3_asm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b38_asm_min_personal_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h6_asm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b39_asm_min_personal_retrieval_rate',
     )
     def _compute_sales_floor(self):
         for line in self:
@@ -1570,7 +1640,7 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.role_id:
                 continue
 
-            line.sales_floor = line.role_id.sales_floor or 0.0
+            line.sales_floor = line.territory_engine_id._role_gates(line.role_id.role)[0] if line.territory_engine_id else (line.role_id.sales_floor or 0.0)
     min_sales = fields.Float(
         string='Minimum Sales',
         compute='_compute_min_sales',
@@ -1595,6 +1665,19 @@ class KprlTerritoryEngineLines(models.Model):
         'role_id',
         'role_id.role',
         'role_id.min_sales_attainment',
+        'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.h1_top_mgmt_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b34_top_mgmt_min_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h4_top_mgmt_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b35_top_mgmt_min_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h2_rsm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b36_rsm_min_territory_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h5_rsm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b37_rsm_min_territory_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h3_asm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b38_asm_min_personal_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h6_asm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b39_asm_min_personal_retrieval_rate',
     )
     def _compute_min_sales(self):
         for line in self:
@@ -1606,10 +1689,8 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.role_id:
                 continue
 
-            line.min_sales = line.role_id.min_sales_attainment or 0.0
+            line.min_sales = line.territory_engine_id._role_gates(line.role_id.role)[1] if line.territory_engine_id else (line.role_id.min_sales_attainment or 0.0)
 
-            if line.territory_engine_id:
-                line.territory_engine_id.total_min_sales = line.min_sales
 
     retrival_floor = fields.Float(
         string='Retrival Floor',
@@ -1635,6 +1716,19 @@ class KprlTerritoryEngineLines(models.Model):
         'role_id',
         'role_id.role',
         'role_id.retr_floor',
+        'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.h1_top_mgmt_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b34_top_mgmt_min_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h4_top_mgmt_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b35_top_mgmt_min_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h2_rsm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b36_rsm_min_territory_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h5_rsm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b37_rsm_min_territory_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h3_asm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b38_asm_min_personal_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h6_asm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b39_asm_min_personal_retrieval_rate',
     )
     def _compute_retrival_floor(self):
         for line in self:
@@ -1646,12 +1740,8 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.role_id:
                 continue
 
-            line.retrival_floor = line.role_id.retr_floor or 0.0
+            line.retrival_floor = line.territory_engine_id._role_gates(line.role_id.role)[2] if line.territory_engine_id else (line.role_id.retr_floor or 0.0)
 
-            if line.territory_engine_id:
-                line.territory_engine_id.total_retrival_floor = (
-                    line.retrival_floor
-                )
 
 
     min_retrival = fields.Float(
@@ -1677,6 +1767,19 @@ class KprlTerritoryEngineLines(models.Model):
         'role_id',
         'role_id.role',
         'role_id.min_retrieval_rate',
+        'territory_engine_id.period_id',
+        'territory_engine_id.period_id.parameter_ids.h1_top_mgmt_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b34_top_mgmt_min_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h4_top_mgmt_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b35_top_mgmt_min_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h2_rsm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b36_rsm_min_territory_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h5_rsm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b37_rsm_min_territory_retrieval_rate',
+        'territory_engine_id.period_id.parameter_ids.h3_asm_sales_floor',
+        'territory_engine_id.period_id.parameter_ids.b38_asm_min_personal_sales_attainment',
+        'territory_engine_id.period_id.parameter_ids.h6_asm_retrieval_floor',
+        'territory_engine_id.period_id.parameter_ids.b39_asm_min_personal_retrieval_rate',
     )
     def _compute_min_retrival(self):
         for line in self:
@@ -1688,12 +1791,8 @@ class KprlTerritoryEngineLines(models.Model):
             if not line.role_id:
                 continue
 
-            line.min_retrival = line.role_id.min_retrieval_rate or 0.0
+            line.min_retrival = line.territory_engine_id._role_gates(line.role_id.role)[3] if line.territory_engine_id else (line.role_id.min_retrieval_rate or 0.0)
 
-            if line.territory_engine_id:
-                line.territory_engine_id.total_min_retrival = (
-                    line.min_retrival
-                )
 
     own_target = fields.Float(
         string='Own Target'

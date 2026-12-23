@@ -195,8 +195,8 @@
                     <notebook invisible="not id">
                         <page string="RSM / ASM Team" name="team">
                             <field name="latest_line_ids" readonly="1">
-                                <tree decoration-bf="role in ('rsm','rsm_asm')"
-                                      decoration-info="role in ('rsm','rsm_asm')">
+                                <tree decoration-bf="role == 'rsm'"
+                                      decoration-info="role == 'rsm'">
                                     <field name="role" widget="badge"/>
                                     <field name="employee_id"/>
                                     <field name="own_target" widget="monetary"/>

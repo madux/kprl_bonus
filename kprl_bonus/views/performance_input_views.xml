@@ -22,6 +22,8 @@
                 <field name="own_sales" widget="monetary" optional="show"/>
                 <field name="own_retrievals" widget="monetary" optional="show"/>
                 <field name="prod_know" optional="show"/>
+                <field name="sales_years" optional="show"/>
+                <field name="eligible_in_period" optional="show"/>
                 <field name="call_rep" optional="show"/>
                 <field name="coverage" optional="show"/>
                 <field name="new_cust" optional="show"/>

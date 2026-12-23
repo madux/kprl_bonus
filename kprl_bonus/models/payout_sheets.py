@@ -42,8 +42,9 @@ TERRITORY_DETAIL_COLUMNS = [
     ("Own Target", 18), ("Own Sales", 18),
     ("Retrieval Rate", 12), ("Retrieval Gate", 12), ("Own Retrievals", 18),
     ("Commission (Sales)", 18), ("Commission (Retrieval)", 18), ("Amount to Pay", 18),
+    ("Decided By", 24), ("Unspent (ineligible)", 18),
 ]
-TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12, 15, 16, 17, 18)  # basis columns are text (not additive)
+TERRITORY_DETAIL_AMOUNT_COLS = (10, 11, 12, 15, 16, 17, 18, 20)  # basis columns are text (not additive)
 
 NATIONAL_SHEET_COLUMNS = [
     ("No", 6), ("Period", 16), ("Role", 14), ("Staff ID", 14), ("Name", 28),
@@ -52,8 +53,9 @@ NATIONAL_SHEET_COLUMNS = [
     ("Pool Share", 10), ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
     ("Eligible Commission", 18), ("KPI Mult", 10), ("Tenure Mult", 10),
     ("Sales Payout", 18), ("Amount to Pay", 18),
+    ("Decided By", 24), ("Unspent (ineligible)", 18),
 ]
-NATIONAL_SHEET_AMOUNT_COLS = (13, 14, 15, 18, 19)
+NATIONAL_SHEET_AMOUNT_COLS = (13, 14, 15, 18, 19, 21)
 
 
 def _money(v):
@@ -133,15 +135,15 @@ def territory_sheets(env, period):
         ])
     # RSM / ASM of every region with their own payout
     role_label = dict(env['kprl.territory.payout.line']._fields['role']._description_selection(env))
-    role_order = {'rsm': 0, 'rsm_asm': 0, 'asm': 1}
+    role_order = {'rsm': 0, 'asm': 1}
     detail = []
     n = 0
     for po in payouts:
         for ln in po.line_ids.sorted(lambda l: (role_order.get(l.role, 2), l.id)):
             n += 1
             emp = ln.employee_id
-            # RSM / RSM+ASM are measured on the REGION; ASM on own figures.
-            if ln.role in ('rsm', 'rsm_asm'):
+            # RSM is measured on the REGION; ASM on own figures.
+            if ln.role == 'rsm':
                 basis_target, basis_sales = po.sheet_target, po.sheet_sales
             else:
                 basis_target, basis_sales = ln.own_target, ln.own_sales
@@ -154,7 +156,8 @@ def territory_sheets(env, period):
                 _money(ln.commission), _money(ln.own_target), _money(ln.own_sales),
                 _pct(ln.retrival_rate_pct), '%.2f' % float(ln.retrival_gate or 0.0),
                 _money(ln.own_retrival), _money(ln.commission_sales),
-                _money(ln.commission_retrival), _money(ln.commission)])
+                _money(ln.commission_retrival), _money(ln.commission),
+                ln.winner or '', _money(ln.unspent)])
     # GM / NSM / Head Tech: national roles, from the SALES ENGINE rows
     national = []
     engine = env['kprl.territory.engine'].search([('period_id', '=', period.id)], limit=1)
@@ -180,7 +183,8 @@ def territory_sheets(env, period):
             _money(ln.eligible_commission),
             '%.4f' % float(ln.kpi_mult or 0.0),
             '%.2f' % float(ln.tenure_mult or 0.0),
-            _money(ln.sales_payout), _money(ln.sales_payout)])
+            _money(ln.sales_payout), _money(ln.sales_payout),
+            ln.winner or '', _money(ln.unspent)])
     national_total = sum(r[18] for r in national)
     regional_total = sum(float(po.commission_payable or 0.0) for po in payouts)
     engine_total = float(engine.total_sales_payout or 0.0) if engine else 0.0

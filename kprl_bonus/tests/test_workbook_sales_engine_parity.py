@@ -67,9 +67,14 @@ for r in rows:
     })
 results = {x["employee_id"]: x for x in S.calculate_sales_batch(entries, pol)}
 
+# The combined RSM+ASM role was scrapped (Option D). The v31 workbook still has
+# those rows; the engine refuses them, so only the surviving roles are compared.
 for r in rows:
     name = cell(r, col("C"))
     x = results[r]
+    if cell(r, col("D")) == "RSM+ASM":
+        assert x.get("final_payout") is None and "no longer exists" in x.get("blocked_reason", "")
+        continue
     for label, letter, key, tol in (
             ("attain", "K", "sales_attainment", 1e-6), ("retr_rate", "L", "retrieval_rate", 1e-6),
             ("sales_gate", "M", "sales_gate", 1e-6), ("retr_gate", "N", "retrieval_gate", 1e-6),
@@ -86,6 +91,8 @@ for r in rows:
 # property tests: the sales gate is the master gate
 for r in rows:
     x = results[r]
+    if cell(r, col("D")) == "RSM+ASM":
+        continue
     if (x["sales_gate"] or 0.0) == 0.0:
         check("%s gate0 => eligible 0" % cell(r, col("C")), x.get("eligible_commission") or 0.0, 0.0, 1e-9)
 

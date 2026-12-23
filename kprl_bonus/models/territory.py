@@ -107,7 +107,7 @@ class Territory(models.Model):
         lines = engine.kprl_employee_engine_line_ids.filtered(
             lambda l: l.territory_id == self and l.employee_id)
         if self.target_source == 'rsm':
-            rsm = lines.filtered(lambda l: l.sales_role in ('rsm', 'rsm_asm'))[:1]
+            rsm = lines.filtered(lambda l: l.sales_role == 'rsm')[:1]
             return rsm.own_target if rsm else 0.0
         return sum(lines.mapped('own_target'))
 
@@ -127,9 +127,9 @@ class Territory(models.Model):
         perfs = Perf.search([('period_id', '=', period.id),
                              ('employee_id.territory_id', '=', self.id)])
         emps = Emp.search([('territory_id', '=', self.id),
-                           ('sales_role', 'in', ('rsm', 'rsm_asm', 'asm')),
+                           ('sales_role', 'in', ('rsm', 'asm')),
                            ('is_active', '=', True)]) | perfs.mapped('employee_id').filtered(
-            lambda e: e.sales_role in ('rsm', 'rsm_asm', 'asm'))
+            lambda e: e.sales_role in ('rsm', 'asm'))
         pmap = {p.employee_id.id: p for p in perfs}
         engine = self.env['kprl.territory.engine'].sudo().search(
             [('period_id', '=', period.id)], limit=1)
@@ -137,7 +137,7 @@ class Territory(models.Model):
         if engine:
             for l in engine.kprl_employee_engine_line_ids:
                 lmap[l.employee_id.id] = l
-        order = {'rsm': 0, 'rsm_asm': 0, 'asm': 1}
+        order = {'rsm': 0, 'asm': 1}
         rows = []
         for emp in emps.sorted(lambda e: (order.get(e.sales_role, 2), e.name or '')):
             p = pmap.get(emp.id)
@@ -161,13 +161,13 @@ class Territory(models.Model):
         self.ensure_one()
         rows = self._team_rows(period)
         if self.target_source == 'rsm':
-            rsm = [r for r in rows if r['role'] in ('rsm', 'rsm_asm')][:1]
+            rsm = [r for r in rows if r['role'] == 'rsm'][:1]
             target = rsm[0]['target'] if rsm else 0.0
         else:
             target = sum(r['target'] for r in rows)
         sales = sum(r['sales'] for r in rows)
         cash = sum(r['cash'] for r in rows)
-        rsm_count = len([r for r in rows if r['role'] in ('rsm', 'rsm_asm')])
+        rsm_count = len([r for r in rows if r['role'] == 'rsm'])
         warnings = []
         if not self.is_walkin:
             if not rsm_count:
@@ -217,7 +217,7 @@ class Territory(models.Model):
         for terr in self:
             emps = self.env['kprl.employee'].search([
                 ('territory_id', '=', terr.id),
-                ('sales_role', 'in', ('rsm', 'rsm_asm', 'asm')),
+                ('sales_role', 'in', ('rsm', 'asm')),
                 ('is_active', '=', True)])
             if not emps and not terr.is_walkin:
                 empty_regions.append(terr.name)

@@ -360,6 +360,4 @@ def _gate_pair(policy, role):
         return _p("top_sales_gate", (0.50, 0.75)), _p("top_retrieval_gate", (0.65, 0.80))
     if role in ("rsm",):
         return _p("rsm_sales_gate", (0.65, 0.80)), _p("rsm_retrieval_gate", (0.70, 0.80))
-    if role in ("rsm_asm", "rsm+asm", "dual"):
-        return _p("dual_sales_gate", (0.65, 0.75)), _p("dual_retrieval_gate", (0.70, 0.75))
     return _p("asm_sales_gate", (0.65, 0.80)), _p("asm_retrieval_gate", (0.70, 0.85))

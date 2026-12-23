@@ -3,7 +3,7 @@ from odoo.exceptions import UserError
 
 
 class TerritoryAddMember(models.TransientModel):
-    """Put an existing employee into a region as RSM / RSM+ASM / ASM
+    """Put an existing employee into a region as RSM / ASM
     (sets Region + Sales Role on the Employee Master)."""
     _name = 'kprl.territory.add.member'
     _description = 'Add RSM / ASM to a region'
@@ -11,7 +11,7 @@ class TerritoryAddMember(models.TransientModel):
     territory_id = fields.Many2one('kprl.territory', string='Region', required=True)
     employee_id = fields.Many2one('kprl.employee', string='Employee', required=True)
     sales_role = fields.Selection(
-        [('rsm', 'RSM (regional manager)'), ('rsm_asm', 'RSM + ASM (also sells)'),
+        [('rsm', 'RSM (regional manager)'),
          ('asm', 'ASM (sales agent)')], string='Role in this region',
         required=True, default='asm')
     current_rsm = fields.Char(string='Current RSM', compute='_compute_current_rsm')
@@ -21,16 +21,16 @@ class TerritoryAddMember(models.TransientModel):
         for rec in self:
             rsm = self.env['kprl.employee'].search([
                 ('territory_id', '=', rec.territory_id.id),
-                ('sales_role', 'in', ('rsm', 'rsm_asm')), ('is_active', '=', True)])
+                ('sales_role', '=', 'rsm'), ('is_active', '=', True)])
             rec.current_rsm = ', '.join(rsm.mapped('name')) or 'None yet'
 
     def action_add(self):
         self.ensure_one()
         emp = self.employee_id
-        if self.sales_role in ('rsm', 'rsm_asm'):
+        if self.sales_role == 'rsm':
             other = self.env['kprl.employee'].search([
                 ('territory_id', '=', self.territory_id.id),
-                ('sales_role', 'in', ('rsm', 'rsm_asm')),
+                ('sales_role', '=', 'rsm'),
                 ('is_active', '=', True), ('id', '!=', emp.id)])
             if other:
                 raise UserError('%s already has an RSM (%s). A region has one RSM: '

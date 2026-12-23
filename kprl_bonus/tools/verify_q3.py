@@ -84,7 +84,7 @@ def main():
     check("walk-in (Office) sales", close(sum(walk.mapped("territory_sales")), WALKIN_SALES))
 
     print("\n-- Sales team is commission-only (no SKU pool share)")
-    sales_emps = Emp.search([("sales_role", "in", ("rsm", "asm", "rsm_asm"))])
+    sales_emps = Emp.search([("sales_role", "in", ("rsm", "asm"))])
     pays = env["kprl.bonus.payout"].search(  # noqa: F821
         [("period_id", "=", period.id), ("employee_id", "in", sales_emps.ids)])
     with_ops = pays.filtered(lambda p: p.has_ops_leg)

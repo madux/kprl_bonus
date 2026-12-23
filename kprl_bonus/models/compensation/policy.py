@@ -59,7 +59,17 @@ class PolicySnapshot:
     headtech_share: float = 0.05
     rsm_share: float = 0.22
     asm_share: float = 0.56
-    dual_factor: float = 0.55
+
+    # Rule set (per period, Control Panel). 'v31' = workbook v31 behaviour
+    # (sales gate is the master gate, RSM paid on territory only, no minimum
+    # collection). 'option_d' = approved Dec-2026 rules: pots gated
+    # separately, RSM own-sales credit, minimum collection for any bonus.
+    sales_rule_set: str = "v31"
+    rsm_own_sales_credit: float = 0.50       # fraction of ASM share (0.5 = 28%)
+    retrieval_leg: str = "inside_sales_gate"  # | "separate_after_floor"
+    retrieval_leg_sales_floor: float = 0.0    # attainment needed before collection pot pays
+    min_collection_for_any_bonus: float = 0.0  # 0.70 under option_d
+    payout_round_places: int = 2
 
     # Sales gates: (entry_floor, minimum) fractions per class
     top_sales_gate: tuple = (0.50, 0.75)
@@ -68,8 +78,6 @@ class PolicySnapshot:
     rsm_retrieval_gate: tuple = (0.70, 0.80)
     asm_sales_gate: tuple = (0.65, 0.80)
     asm_retrieval_gate: tuple = (0.70, 0.85)
-    dual_sales_gate: tuple = (0.65, 0.75)
-    dual_retrieval_gate: tuple = (0.70, 0.75)
 
     # Sales KPI weights (must sum to 1.0)
     kpi_pk: float = 0.40
@@ -187,7 +195,12 @@ class PolicySnapshot:
             headtech_share=pct("head_technical_poolshare", default=0.05),
             rsm_share=pct("rsm_pool_share", default=0.22),
             asm_share=pct("asm_pool_share", default=0.56),
-            dual_factor=_pct(get("rsm_asm_dual_factor", default=None), 0.55) if get("rsm_asm_dual_factor", default=None) else 0.55,
+            sales_rule_set=str(get("sales_rule_set", default="v31") or "v31"),
+            rsm_own_sales_credit=float(get("rsm_own_sales_credit", default=0.5) if get("rsm_own_sales_credit", default=None) is not None else 0.5),
+            retrieval_leg=str(get("retrieval_leg", default="inside_sales_gate") or "inside_sales_gate"),
+            retrieval_leg_sales_floor=_pct(get("retrieval_leg_sales_floor", default=None), 0.0),
+            min_collection_for_any_bonus=_pct(get("min_collection_for_any_bonus", default=None), 0.0),
+            payout_round_places=int(get("payout_round_places", default=2) if get("payout_round_places", default=None) is not None else 2),
             top_sales_gate=(pct("h1_top_mgmt_sales_floor", default=0.50),
                             pct("b34_top_mgmt_min_sales_attainment", default=0.75)),
             top_retrieval_gate=(pct("h4_top_mgmt_retrieval_floor", default=0.65),
@@ -200,10 +213,6 @@ class PolicySnapshot:
                             pct("b38_asm_min_personal_sales_attainment", default=0.80)),
             asm_retrieval_gate=(pct("h6_asm_retrieval_floor", default=0.70),
                                 pct("b39_asm_min_personal_retrieval_rate", default=0.85)),
-            dual_sales_gate=(pct("k3_dual_sales_floor", default=0.65),
-                             pct("k1_dual_min_sales", default=0.75)),
-            dual_retrieval_gate=(pct("k4_dual_retrieval_floor", default=0.70),
-                                 pct("k2_dual_min_retrieval", default=0.75)),
             kpi_pk=pct("sales_pk_weight", default=0.40),
             kpi_call=pct("sales_call_weight", default=0.10),
             kpi_coverage=pct("sales_coverage_weight", default=0.30),

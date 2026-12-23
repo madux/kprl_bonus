@@ -23,7 +23,7 @@ def asm_entry(**kw):
 # role shares
 check("asm share", S.role_share("asm", pol), 0.56)
 check("rsm share", S.role_share("rsm", pol), 0.22)
-check("dual share", S.role_share("rsm_asm", pol), (0.22 + 0.56) * 0.55)
+check("dual role has no share (scrapped)", S.role_share("rsm_asm", pol), 0.0)
 check("gm share", S.role_share("gm", pol), 0.09)
 # ASM full calc: attain 0.82 -> sales gate ramp (0.65->0.80) = 1.0
 r = S.calculate_sales_payout(asm_entry(), pol)

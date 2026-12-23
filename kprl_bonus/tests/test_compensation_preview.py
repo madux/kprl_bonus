@@ -85,7 +85,7 @@ check("missing appraisal blocked", r3["status"], "blocked")
 check("present zero appraises", preview_payout(emp(), perf(appraisal=0.0), pol, {})["operations_breakdown"]["appraisal_multiplier"], 0.0)
 
 # 3. both-track and sales-role employees run both engines
-both = emp(pool_type="SUP", track="both", sales_role="rsm_asm")
+both = emp(pool_type="SUP", track="both", sales_role="rsm")
 both["grade"] = {"code": "SENMGT", "name": "Senior Management", "yp_points": 10.0,
                  "skill_max": 2.0, "aip_eligible": True, "is_senior_mgmt_tier": True}
 rb = preview_payout(both, perf(own_target=100.0, own_sales=80.0, own_retrieval=70.0), pol, {})

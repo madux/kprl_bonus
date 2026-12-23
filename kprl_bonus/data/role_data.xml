@@ -51,15 +51,5 @@
             <!-- Pool share from specification -->
             <field name="pool_share">0.56</field>
         </record>
-        <record id="kprl_role_rsm_asm" model="kprl.role.parameter">
-            <field name="role">rsm_asm</field>
-            <!-- Gate thresholds from specification (Section K) -->
-            <field name="sales_floor">0.65</field>
-            <field name="min_sales_attainment">0.75</field>
-            <field name="retr_floor">0.70</field>
-            <field name="min_retrieval_rate">0.75</field>
-            <!-- Pool share from specification (derived from dual role factor) -->
-            <field name="pool_share">0.4290</field>
-        </record>
     </data>
 </odoo>

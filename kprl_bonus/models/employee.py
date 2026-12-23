@@ -262,10 +262,10 @@ class Employee(models.Model):
         ('headtech', 'Head Tech'),
         ('rsm', 'RSM'),
         ('asm', 'ASM'),
-        ('rsm_asm', 'RSM + ASM'),
         ('none', 'None'),
     ], string='Sales Role', default='none')
     territory_id = fields.Many2one('kprl.territory', string='Territory')
+
     email = fields.Char(string='Email')
     phone = fields.Char(string='Phone')
     is_active = fields.Boolean(string='Is Active', default=True)

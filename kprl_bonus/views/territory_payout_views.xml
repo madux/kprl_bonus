@@ -122,8 +122,8 @@
                         </page>
                         <page string="RSM &amp; ASM Payouts" name="team">
                             <field name="line_ids" readonly="1">
-                                <tree decoration-bf="role in ('rsm','rsm_asm')"
-                                      decoration-info="role in ('rsm','rsm_asm')">
+                                <tree decoration-bf="role == 'rsm'"
+                                      decoration-info="role == 'rsm'">
                                     <field name="role" widget="badge"/>
                                     <field name="employee_id"/>
                                     <field name="own_target" widget="monetary"/>
@@ -136,6 +136,8 @@
                                     <field name="commission_sales" widget="monetary" optional="show"/>
                                     <field name="commission_retrival" widget="monetary" optional="show"/>
                                     <field name="commission" widget="monetary" sum="Total"/>
+                                    <field name="winner" optional="show"/>
+                                    <field name="unspent" widget="monetary" optional="hide"/>
                                 </tree>
                             </field>
                         </page>

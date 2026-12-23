@@ -140,10 +140,10 @@ class TerritoryPayout(models.Model):
         out = Markup('<div class="kt-team">')
         for w in warnings:
             out += Markup('<div class="kt-warn">%s</div>') % w
-        rsm = [r for r in rows if r['role'] in ('rsm', 'rsm_asm')]
+        rsm = [r for r in rows if r['role'] == 'rsm']
         asm = [r for r in rows if r['role'] == 'asm']
         for r in rsm:
-            label = 'RSM + ASM' if r['role'] == 'rsm_asm' else 'RSM'
+            label = 'RSM'
             comm = '' if r['commission'] is None else n(r['commission'])
             out += Markup(
                 '<div class="kt-rsm"><div class="kt-head"><span class="kt-name">%s</span>'
@@ -264,7 +264,7 @@ class TerritoryPayout(models.Model):
             lambda l: l.territory_id == territory and l.employee_id)
         if not lines:
             return False
-        rsm_lines = lines.filtered(lambda l: l.sales_role in ('rsm', 'rsm_asm'))
+        rsm_lines = lines.filtered(lambda l: l.sales_role == 'rsm')
         asm_lines = lines.filtered(lambda l: l.sales_role == 'asm')
         rsm = rsm_lines[:1]
         rsm_target = rsm.own_target if rsm else 0.0
@@ -313,7 +313,7 @@ class TerritoryPayout(models.Model):
                          'state': 'computed'})
             rec = self.create(vals)
         rec.line_ids.unlink()
-        order = {'rsm': 0, 'rsm_asm': 0, 'asm': 1}
+        order = {'rsm': 0, 'asm': 1}
         for ln in lines.sorted(lambda l: (order.get(l.sales_role, 2), l.id)):
             self.env['kprl.territory.payout.line'].create({
                 'payout_id': rec.id,
@@ -329,6 +329,8 @@ class TerritoryPayout(models.Model):
                 'commission_sales': ln.commission_sales,
                 'commission_retrival': ln.commission_retrival,
                 'commission': ln.sales_payout,
+                'winner': ln.winner or '',
+                'unspent': ln.unspent,
             })
         return rec
 
@@ -343,7 +345,7 @@ class TerritoryPayoutLine(models.Model):
     employee_id = fields.Many2one('kprl.employee', string='Staff')
     role = fields.Selection([
         ('gm', 'GM'), ('nsm', 'NSM'), ('headtech', 'Head Tech'),
-        ('rsm', 'RSM'), ('asm', 'ASM'), ('rsm_asm', 'RSM + ASM')],
+        ('rsm', 'RSM'), ('asm', 'ASM')],
         string='Role')
     own_target = fields.Float(digits='Product Price')
     own_sales = fields.Float(digits='Product Price')
@@ -355,3 +357,6 @@ class TerritoryPayoutLine(models.Model):
     commission_sales = fields.Float(string='Sales Commission', digits='Product Price')
     commission_retrival = fields.Float(string='Retrieval Commission', digits='Product Price')
     commission = fields.Float(string='Payout', digits='Product Price')
+    winner = fields.Char(string='Decided By')
+    unspent = fields.Float(string='Unspent', digits='Product Price',
+                           help='What an ineligible person would have been paid; KPRL keeps it.')
