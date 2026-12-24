@@ -11,7 +11,7 @@ def check(label, got, want, tol=1e-6):
     print(("PASS " if ok else "FAIL ") + label + " got=%r want=%r" % (got, want))
     if not ok:
         FAILS.append(label)
-pol = PolicySnapshot()
+pol = PolicySnapshot.v31()  # this file checks the OLD v31 formulas
 def asm_entry(**kw):
     d = {"role": "asm", "own_target": 100e6, "own_sales": 82e6, "own_retrieval": 74e6,
          "territory_sales": None, "territory_retrieval": None, "territory_target": None,

@@ -64,19 +64,21 @@ class PolicySnapshot:
     # (sales gate is the master gate, RSM paid on territory only, no minimum
     # collection). 'option_d' = approved Dec-2026 rules: pots gated
     # separately, RSM own-sales credit, minimum collection for any bonus.
-    sales_rule_set: str = "v31"
+    # DEFAULT = the approved rules (spec, CEO/MD 22 Dec 2026). The old v31
+    # behaviour is only available explicitly, through PolicySnapshot.v31().
+    sales_rule_set: str = "option_d"
     rsm_own_sales_credit: float = 0.50       # fraction of ASM share (0.5 = 28%)
-    retrieval_leg: str = "inside_sales_gate"  # | "separate_after_floor"
+    retrieval_leg: str = "separate_after_floor"  # | "inside_sales_gate" (v31)
     retrieval_leg_sales_floor: float = 0.0    # attainment needed before collection pot pays
-    min_collection_for_any_bonus: float = 0.0  # 0.70 under option_d
+    min_collection_for_any_bonus: float = 0.70  # payout 0 below this collection rate
     payout_round_places: int = 2
 
     # Sales gates: (entry_floor, minimum) fractions per class
     top_sales_gate: tuple = (0.50, 0.75)
     top_retrieval_gate: tuple = (0.65, 0.80)
-    rsm_sales_gate: tuple = (0.65, 0.80)
+    rsm_sales_gate: tuple = (0.55, 0.80)
     rsm_retrieval_gate: tuple = (0.70, 0.80)
-    asm_sales_gate: tuple = (0.65, 0.80)
+    asm_sales_gate: tuple = (0.55, 0.80)
     asm_retrieval_gate: tuple = (0.70, 0.85)
 
     # Sales KPI weights (must sum to 1.0)
@@ -123,6 +125,16 @@ class PolicySnapshot:
     dept_blend: float = 0.40
 
     warnings: tuple = field(default_factory=tuple)
+
+    @classmethod
+    def v31(cls, **overrides):
+        """The OLD workbook-v31 rule set (history / comparison only): sales
+        gate is the master gate, no minimum collection, 65% RSM/ASM gate start."""
+        vals = dict(sales_rule_set="v31", retrieval_leg="inside_sales_gate",
+                    min_collection_for_any_bonus=0.0,
+                    rsm_sales_gate=(0.65, 0.80), asm_sales_gate=(0.65, 0.80))
+        vals.update(overrides)
+        return cls(**vals)
 
     @classmethod
     def from_mapping(cls, obj, source_id=0, period_id=0, version=1):
@@ -195,11 +207,12 @@ class PolicySnapshot:
             headtech_share=pct("head_technical_poolshare", default=0.05),
             rsm_share=pct("rsm_pool_share", default=0.22),
             asm_share=pct("asm_pool_share", default=0.56),
-            sales_rule_set=str(get("sales_rule_set", default="v31") or "v31"),
+            # A Control Panel without the setting runs the APPROVED rules, never v31.
+            sales_rule_set=str(get("sales_rule_set", default="option_d") or "option_d"),
             rsm_own_sales_credit=float(get("rsm_own_sales_credit", default=0.5) if get("rsm_own_sales_credit", default=None) is not None else 0.5),
-            retrieval_leg=str(get("retrieval_leg", default="inside_sales_gate") or "inside_sales_gate"),
+            retrieval_leg=str(get("retrieval_leg", default="separate_after_floor") or "separate_after_floor"),
             retrieval_leg_sales_floor=_pct(get("retrieval_leg_sales_floor", default=None), 0.0),
-            min_collection_for_any_bonus=_pct(get("min_collection_for_any_bonus", default=None), 0.0),
+            min_collection_for_any_bonus=_pct(get("min_collection_for_any_bonus", default=None), 0.70),
             payout_round_places=int(get("payout_round_places", default=2) if get("payout_round_places", default=None) is not None else 2),
             top_sales_gate=(pct("h1_top_mgmt_sales_floor", default=0.50),
                             pct("b34_top_mgmt_min_sales_attainment", default=0.75)),

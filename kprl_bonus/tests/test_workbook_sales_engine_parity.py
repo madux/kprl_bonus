@@ -38,7 +38,7 @@ eff_target = {dash.cell(r, 8).value: dash.cell(r, 13).value for r in range(19, 2
 ROLE = {"GM": "gm", "NSM": "nsm", "HeadTech": "headtech", "RSM": "rsm",
         "ASM": "asm", "RSM+ASM": "rsm_asm"}
 
-pol = PolicySnapshot()  # defaults must equal the workbook CONTROL PANEL
+pol = PolicySnapshot.v31()  # defaults must equal the workbook CONTROL PANEL
 rows = []
 for r in range(18, 98):
     if not cell(r, col("B")):

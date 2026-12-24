@@ -69,6 +69,15 @@
                     <field name="missing_territory_config" invisible="1"/>
                     <field name="missing_performance" invisible="1"/>
                     <field name="has_missing_config" invisible="1"/>
+                    <field name="old_rules_in_use" invisible="1"/>
+                    <div class="alert alert-danger" role="alert" invisible="not old_rules_in_use">
+                        <strong><i class="fa fa-exclamation-triangle"/> This period is on the OLD v31 rules, not the approved rules.</strong>
+                        The collection pot is cut by the sales gate. Change it on the Control Panel (Sales Rule Set), then Rebuild.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not national_data_warning">
+                        <strong><i class="fa fa-exclamation-circle"/> GM / NSM / Head Tech inputs to check before paying:</strong>
+                        <field name="national_data_warning" nolabel="1" class="d-block"/>
+                    </div>
                     <div class="alert alert-danger" role="alert" invisible="not has_missing_config">
                         <strong><i class="fa fa-exclamation-circle"/> Complete these so sales payouts can calculate:</strong>
                         <ul class="mb-0 mt-2">
@@ -87,6 +96,12 @@
                             <field name="national_actual_retrivals"/>
 
                             <field name="national_sales_target"/>
+
+                            <field name="walkin_sales"/>
+
+                            <field name="walkin_retrival"/>
+
+                            <field name="walkin_beneficiaries"/>
 
                         </group>
 

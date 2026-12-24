@@ -107,13 +107,13 @@ def ada(att, coll):
          "product_knowledge": .75, "call_report": .75, "customer_coverage": .75,
          "new_customer": .75, "years_of_service": 3}
     return (S.calculate_sales_payout(e, pol_d)["final_payout"],
-            S.calculate_sales_payout(e, PolicySnapshot())["final_payout"])
+            S.calculate_sales_payout(e, PolicySnapshot.v31())["final_payout"])
 for att, coll, new, old in ((.75, .80, 304550.40, None), (.60, .80, 152275.20, None),
                             (.50, .80, 101516.80, None), (.75, .65, 0.0, None),
                             (1.10, .80, 552758.98, None)):
     check("Ada %s/%s" % (att, coll), ada(att, coll)[0], new, 0.01)
 # v31 reference rows from the same table use the 65% starting gate
-v31 = PolicySnapshot()
+v31 = PolicySnapshot.v31()
 for att, coll, old in ((.75, .80, 228412.80), (.60, .80, 0.0), (.75, .65, 126896.00), (1.10, .80, 552758.98)):
     s = 100e6 * att
     e = {"role": "asm", "own_target": 100e6, "own_sales": s, "own_retrieval": s * coll,
@@ -146,6 +146,37 @@ assert S.calculate_sales_payout(dict(e, role="rsm_asm"), pol_d)["final_payout"] 
 # setting is data, not code: lowering the minimum collection pays Wuam
 r = S.calculate_sales_batch(entries, PolicySnapshot(**dict(OPT_D, min_collection_for_any_bonus=0.60)))
 check("config change moves result", {x["employee_id"]: x for x in r}["KPRL-046"]["final_payout"] > 0, True, 0)
+
+# National roles (spec A1 / S3 / S6 / S8): GM 9%, NSM 8%, Head Tech (NTSM) 5%
+# of NATIONAL sales and collections, each pot behind its own gate.
+nat = {"own_target": 0, "own_sales": 0, "own_retrieval": 0, "national_sales": 534187947.01,
+       "national_retrieval": 391281206.87, "national_target": 908500000,
+       "product_knowledge": 0.8, "call_report": 0.8, "customer_coverage": 0.9,
+       "new_customer": 0.67, "years_of_service": 8}
+gm = S.calculate_sales_payout(dict(nat, role="gm"), pol_d)
+check("GM collection pot", gm["retrieval_commission"], 211291.85, 0.01)
+check("GM eligible = M*P + N*Q", gm["eligible_commission"], 183864.07, 0.01)
+check("GM payout (spec A3)", gm["final_payout"], 218595.26, 0.01)
+ht = S.calculate_sales_payout(dict(nat, role="headtech"), pol_d)
+check("Head Tech sales pot = national x 5% x 0.4%", ht["sales_commission"], 534187947.01 * 0.05 * 0.004, 0.01)
+check("Head Tech collection pot = national x 5% x 0.6%", ht["retrieval_commission"], 391281206.87 * 0.05 * 0.006, 0.01)
+check("Head Tech eligible", ht["eligible_commission"],
+      ht["sales_gate"] * ht["sales_commission"] + ht["retrieval_gate"] * ht["retrieval_commission"], 0.01)
+# national sales under the 50% gate start: sales pot pays nothing, the
+# collection pot still pays (the retrievals must never be dropped).
+low = dict(nat, national_sales=400e6, national_retrieval=360e6)
+for role in ("gm", "nsm", "headtech"):
+    r = S.calculate_sales_payout(dict(low, role=role), pol_d)
+    check("%s sales gate 0 below 50%%" % role, r["sales_gate"], 0.0, 1e-9)
+    check("%s still paid on collections" % role, r["eligible_commission"], r["retrieval_commission"], 0.01)
+    check("%s payout > 0" % role, r["final_payout"] > 0, True, 0)
+# a Control Panel without the rule-set setting runs the approved rules, not v31
+check("missing setting -> approved rules",
+      PolicySnapshot.from_mapping({}).sales_rule_set == "option_d", True, 0)
+check("default policy = approved rules", PolicySnapshot().sales_rule_set == "option_d"
+      and PolicySnapshot().retrieval_leg == "separate_after_floor", True, 0)
+check("default policy pays Q3 total 1,510,719.64",
+      sum(x["final_payout"] or 0 for x in S.calculate_sales_batch(entries, PolicySnapshot())), 1510719.64, 0.05)
 
 if FAILS:
     print("FAILURES: %d" % len(FAILS))

@@ -491,13 +491,11 @@ class KprlTerritoryEngineLines(models.Model):
             for line in engine.kprl_employee_engine_line_ids:
                 if not line.employee_id or not line.territory_id:
                     line.territory_retrival = 0.0
-                    line.territory_engine_id.total_territory_retrival = line.territory_retrival
                 else:
                     line.territory_retrival = territory_totals.get(
                         line.territory_id.id,
                         0.0
                     )
-                    line.territory_engine_id.total_territory_retrival = line.territory_retrival
 
 
     sales_attain = fields.Float(
@@ -518,6 +516,11 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_engine_id.kprl_employee_engine_line_ids.own_target',
         'territory_engine_id.national_actual_sales',
         'territory_engine_id.national_sales_target',
+        'territory_engine_id.walkin_sales',
+        'territory_engine_id.walkin_retrival',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_gm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_nsm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_headtech',
     )
     def _compute_sales_attain(self):
         for line in self:
@@ -530,17 +533,11 @@ class KprlTerritoryEngineLines(models.Model):
 
             # GM / NSM / Head Tech
             if role in ('gm', 'nsm', 'headtech'):
-                national_sales = (
-                    line.territory_engine_id.national_actual_sales
-                    if line.territory_engine_id
-                    else 0.0
-                )
-
-                national_target = (
-                    line.territory_engine_id.national_sales_target
-                    if line.territory_engine_id
-                    else 0.0
-                )
+                # Spec S3: national sales vs national target (+ walk-in /
+                # OFFICE sales only if the CEO credited this role).
+                national_sales, _retr, national_target = (
+                    line.territory_engine_id._national_figures(role)
+                    if line.territory_engine_id else (0.0, 0.0, 0.0))
 
                 if national_target:
                     line.sales_attain = national_sales / national_target
@@ -589,6 +586,11 @@ class KprlTerritoryEngineLines(models.Model):
         'territory_sales',
         'territory_engine_id.national_actual_retrivals',
         'territory_engine_id.national_actual_sales',
+        'territory_engine_id.walkin_sales',
+        'territory_engine_id.walkin_retrival',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_gm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_nsm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_headtech',
     )
     def _compute_retrival_rate(self):
         for line in self:
@@ -601,17 +603,9 @@ class KprlTerritoryEngineLines(models.Model):
 
             # GM / NSM / Head Tech
             if role in ('gm', 'nsm', 'headtech'):
-                national_retrival = (
-                    line.territory_engine_id.national_actual_retrivals
-                    if line.territory_engine_id
-                    else 0.0
-                )
-
-                national_sales = (
-                    line.territory_engine_id.national_actual_sales
-                    if line.territory_engine_id
-                    else 0.0
-                )
+                national_sales, national_retrival, _target = (
+                    line.territory_engine_id._national_figures(role)
+                    if line.territory_engine_id else (0.0, 0.0, 0.0))
 
                 if national_sales:
                     line.retrival_rate = (
@@ -802,6 +796,11 @@ class KprlTerritoryEngineLines(models.Model):
         'own_sales',
         'territory_sales',
         'territory_engine_id.national_actual_sales',
+        'territory_engine_id.walkin_sales',
+        'territory_engine_id.walkin_retrival',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_gm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_nsm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_headtech',
         'territory_engine_id.sales_commission_rate',
         'territory_engine_id.period_id',
         'territory_engine_id.period_id.parameter_ids.rsm_pool_share',
@@ -833,7 +832,6 @@ class KprlTerritoryEngineLines(models.Model):
             shares = engine._sales_shares()
             rules = engine._rules()
 
-            national_sales = engine.national_actual_sales or 0.0
             raw_sales_rate = engine.sales_commission_rate or 0.0
             sales_commission_rate = raw_sales_rate / 100.0 if raw_sales_rate > 0.01 else raw_sales_rate
 
@@ -845,19 +843,10 @@ class KprlTerritoryEngineLines(models.Model):
 
                 role = line.role_id.role
 
-                if role == 'gm':
+                if role in ('gm', 'nsm', 'headtech'):
+                    # Spec S6: national sales x the role's share (9 / 8 / 5%).
                     commission_base = (
-                        national_sales * shares.get('gm', 0.0)
-                    )
-
-                elif role == 'nsm':
-                    commission_base = (
-                        national_sales * shares.get('nsm', 0.0)
-                    )
-
-                elif role == 'headtech':
-                    commission_base = (
-                        national_sales * shares.get('headtech', 0.0)
+                        engine._national_figures(role)[0] * shares.get(role, 0.0)
                     )
 
                 elif role == 'rsm':
@@ -897,6 +886,11 @@ class KprlTerritoryEngineLines(models.Model):
         'own_retrival',
         'territory_retrival',
         'territory_engine_id.national_actual_retrivals',
+        'territory_engine_id.walkin_sales',
+        'territory_engine_id.walkin_retrival',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_gm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_nsm',
+        'territory_engine_id.period_id.parameter_ids.walkin_benefit_headtech',
         'territory_engine_id.retrival_commission_rate',
         'territory_engine_id.period_id',
         'territory_engine_id.period_id.parameter_ids.rsm_pool_share',
@@ -927,7 +921,6 @@ class KprlTerritoryEngineLines(models.Model):
             shares = engine._sales_shares()
             rules = engine._rules()
 
-            national_retrival = engine.national_actual_retrivals or 0.0
             raw_retr_rate = engine.retrival_commission_rate or 0.0
             retr_comm_rate = raw_retr_rate / 100.0 if raw_retr_rate > 0.01 else raw_retr_rate
 
@@ -940,14 +933,11 @@ class KprlTerritoryEngineLines(models.Model):
                 role = line.role_id.role
 
                 # Determine commission base
-                if role == 'gm':
-                    commission_base = national_retrival * shares.get('gm', 0.0)
-
-                elif role == 'nsm':
-                    commission_base = national_retrival * shares.get('nsm', 0.0)
-
-                elif role == 'headtech':
-                    commission_base = national_retrival * shares.get('headtech', 0.0)
+                if role in ('gm', 'nsm', 'headtech'):
+                    # Spec S6: national collections x the role's share.
+                    commission_base = (
+                        engine._national_figures(role)[1] * shares.get(role, 0.0)
+                    )
 
                 elif role == 'rsm':
                     commission_base = (
@@ -1844,8 +1834,6 @@ class KprlTerritoryEngineLines(models.Model):
             pk, call, cov, new = line._kpi_inputs()
             line.kpi_mult = floor + (
                 pk * w_pk + call * w_call + cov * w_cov + new * w_new) * rng
-            if line.territory_engine_id:
-                line.territory_engine_id.total_kpi_mult = line.kpi_mult
 
     def _kpi_inputs(self):
         """(PK effective, Call Rep, Coverage, New Cust): workbook columns

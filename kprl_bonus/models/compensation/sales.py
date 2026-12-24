@@ -23,7 +23,8 @@ ASM_ROLES = ("asm",)
 
 def is_option_d(p):
     p = p if isinstance(p, dict) else p.__dict__
-    return str(p.get("sales_rule_set") or "v31").lower() == "option_d"
+    # Approved rules unless a policy explicitly says v31.
+    return str(p.get("sales_rule_set") or "option_d").lower() == "option_d"
 
 
 # ---------------------------------------------------------------------------
@@ -233,7 +234,7 @@ def _calc(sales, policy, highest_asm_sub_base=0):
                 "commissionable_sales_base": s_base,
                 "commissionable_retrieval_base": r_base,
                 "sales_commission": s_comm, "retrieval_commission": r_comm})
-    if opt_d and p.get("retrieval_leg") == "separate_after_floor":
+    if opt_d and (p.get("retrieval_leg") or "separate_after_floor") == "separate_after_floor":
         # Option D S8: the two pots are gated separately; the collection pot
         # needs only retrieval_leg_sales_floor attainment (0 = none).
         leg_ok = attain >= _dz(p.get("retrieval_leg_sales_floor", 0.0) or 0.0)
@@ -273,7 +274,7 @@ def _calc(sales, policy, highest_asm_sub_base=0):
         out["final_payout"] = payout
         return out
     # Option D S12: minimum collection runs LAST, overriding floor and cap.
-    min_coll = _dz(p.get("min_collection_for_any_bonus", 0.0) or 0.0)
+    min_coll = _dz(p.get("min_collection_for_any_bonus", 0.70) or 0.0)
     rate = retr_rate or ZERO
     if rate < min_coll:
         winner, payout = "collection below minimum", ZERO

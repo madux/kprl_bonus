@@ -320,9 +320,17 @@
                                 <field name="retrieval_leg_sales_floor"/>
                                 <field name="min_collection_for_any_bonus"/>
                                 <field name="rsm_own_sales_credit"/>
-                                <field name="include_walkin_in_national"/>
                                 <field name="payout_round_places"/>
                             </group>
+                            <group string="Walk-in / Office sales: who benefits (CEO decides, per period)">
+                                <field name="walkin_benefit_gm" groups="kprl_bonus.group_kprl_ceo"/>
+                                <field name="walkin_benefit_nsm" groups="kprl_bonus.group_kprl_ceo"/>
+                                <field name="walkin_benefit_headtech" groups="kprl_bonus.group_kprl_ceo"/>
+                                <field name="walkin_benefit_gm" readonly="1" groups="!kprl_bonus.group_kprl_ceo"/>
+                                <field name="walkin_benefit_nsm" readonly="1" groups="!kprl_bonus.group_kprl_ceo"/>
+                                <field name="walkin_benefit_headtech" readonly="1" groups="!kprl_bonus.group_kprl_ceo"/>
+                            </group>
+                            <div class="alert alert-warning"><i class="fa fa-info-circle"/> Walk-in / Office sales have no sales person. A ticked role is measured and paid on the national figures <b>plus</b> the walk-in sales and retrievals of this period. Nobody ticked = the walk-in sales earn nobody a commission.</div>
                             <div class="alert alert-info"><i class="fa fa-info-circle"/> Gate thresholds (Section H / C), shares, rates, caps and the leadership premium are the other settings these rules use. Past periods keep the rule set they were run with.</div>
                         </page>
 
