@@ -53,7 +53,7 @@ NATIONAL_SHEET_COLUMNS = [
     ("Pool Share", 10), ("Commission (Sales)", 18), ("Commission (Retrieval)", 18),
     ("Eligible Commission", 18), ("KPI Mult", 10), ("Tenure Mult", 10),
     ("Sales Payout", 18), ("Amount to Pay", 18),
-    ("Decided By", 24), ("Unspent (ineligible)", 18),
+    ("Decided By", 24), ("Unspent (ineligible)", 18), ("Walk-in / Office included", 14),
 ]
 NATIONAL_SHEET_AMOUNT_COLS = (13, 14, 15, 18, 19, 21)
 
@@ -162,18 +162,22 @@ def territory_sheets(env, period):
     national = []
     engine = env['kprl.territory.engine'].search([('period_id', '=', period.id)], limit=1)
     nat_order = {'gm': 0, 'nsm': 1, 'headtech': 2}
+    walkin_roles = engine._walkin_roles() if engine else ()
     nat_label = {'gm': 'GM', 'nsm': 'NSM', 'headtech': 'Head Tech'}
     nat_lines = engine.kprl_employee_engine_line_ids.filtered(
         lambda l: l.employee_id and l.sales_role in nat_order
     ).sorted(lambda l: (nat_order[l.sales_role], l.id)) if engine else []
     for i, ln in enumerate(nat_lines, start=1):
         emp = ln.employee_id
+        # The figures THIS person is measured on (walk-in added only if the
+        # CEO credited the role on the Control Panel).
+        nat_sales, nat_retr, nat_target = engine._national_figures(ln.sales_role)
         national.append([
             i, period.name or '', nat_label[ln.sales_role],
             emp.staff_id or '', emp.name or '',
-            '{:,.2f}'.format(_money(engine.national_sales_target)),
-            '{:,.2f}'.format(_money(engine.national_actual_sales)),
-            '{:,.2f}'.format(_money(engine.national_actual_retrivals)),
+            '{:,.2f}'.format(_money(nat_target)),
+            '{:,.2f}'.format(_money(nat_sales)),
+            '{:,.2f}'.format(_money(nat_retr)),
             _pct((ln.sales_attain or 0.0) * 100.0),
             _pct((ln.retrival_rate or 0.0) * 100.0),
             '%.2f' % float(ln.sales_gate or 0.0),
@@ -184,7 +188,8 @@ def territory_sheets(env, period):
             '%.4f' % float(ln.kpi_mult or 0.0),
             '%.2f' % float(ln.tenure_mult or 0.0),
             _money(ln.sales_payout), _money(ln.sales_payout),
-            ln.winner or '', _money(ln.unspent)])
+            ln.winner or '', _money(ln.unspent),
+            'Yes' if ln.sales_role in walkin_roles else 'No'])
     national_total = sum(r[18] for r in national)
     regional_total = sum(float(po.commission_payable or 0.0) for po in payouts)
     engine_total = float(engine.total_sales_payout or 0.0) if engine else 0.0

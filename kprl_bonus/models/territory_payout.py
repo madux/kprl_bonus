@@ -85,7 +85,8 @@ class TerritoryPayout(models.Model):
         engines = self.env['kprl.territory.engine'].sudo().search([
             ('period_id', 'in', self.mapped('period_id').ids)])
         Engine = self.env['kprl.territory.engine']
-        for fname in ('national_actual_sales', 'national_actual_retrivals'):
+        for fname in ('national_actual_sales', 'national_actual_retrivals',
+                      'walkin_sales', 'walkin_retrival'):
             self.env.add_to_compute(Engine._fields[fname], engines)
 
     @api.model_create_multi

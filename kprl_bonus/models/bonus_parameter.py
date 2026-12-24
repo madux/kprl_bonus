@@ -160,7 +160,7 @@ class BonusParameter(models.Model):
 
     # -- Sales rule set (Option D, approved Dec 2026). Per period, CEO-approved. --
     sales_rule_set = fields.Selection(
-        [('v31', 'Workbook v31'), ('option_d', 'Option D (approved Dec 2026)')],
+        [('v31', 'Old rules (v31) - NOT approved'), ('option_d', 'Approved rules (spec, Dec 2026)')],
         string='Sales Rule Set', default='option_d', required=True,
         help='v31: sales gate is the master gate, RSM paid on territory only, no minimum collection.\n'
              'Option D: collection and sales pots gated separately, RSM own-sales credit, '
@@ -181,9 +181,24 @@ class BonusParameter(models.Model):
         help='Option D: below this collection rate the payout is 0, applied last (overrides floor and cap), every role.')
     payout_round_places = fields.Integer(string='Payout Rounding (decimal places)', default=2,
                                          help='Final sales payout is rounded half-up to this many places.')
+    # Legacy all-or-nothing switch: replaced by the three per-role boxes below
+    # (kept so old data is not lost; no longer read by the engine).
     include_walkin_in_national = fields.Boolean(
-        string='Add Walk-in / Office Sales to National Totals', default=False,
-        help='Option D: national sales = sum of everyone\'s own sales. Tick to also add the walk-in territory figures.')
+        string='Add Walk-in / Office Sales to National Totals (old switch)', default=False)
+    # Walk-in / OFFICE sales have no sales person. The CEO decides, per
+    # period, which national role is credited with them. A ticked role is
+    # measured and paid on national figures + the walk-in sales and
+    # retrievals; default nobody (spec S1: sum of people's own figures).
+    walkin_benefit_gm = fields.Boolean(
+        string='GM benefits from Walk-in / Office sales', default=False,
+        help='Tick to add the walk-in / OFFICE sales and retrievals of this period to the '
+             'national figures the GM is measured and paid on. CEO only.')
+    walkin_benefit_nsm = fields.Boolean(
+        string='NSM benefits from Walk-in / Office sales', default=False,
+        help='Same, for the National Sales Manager. CEO only.')
+    walkin_benefit_headtech = fields.Boolean(
+        string='Head Tech (NTSM) benefits from Walk-in / Office sales', default=False,
+        help='Same, for the Head Technical Team / NTSM. CEO only.')
 
     pool_share_total = fields.Float(
         string='Pool Share Total (%)', digits=(5, 2), compute='_compute_pool_share_total',
@@ -757,6 +772,11 @@ class BonusParameter(models.Model):
             raise AccessError(_(
                 'This configuration is approved and locked. Only the CEO / '
                 'Superadmin can change it (or reset it to draft).'))
+        walkin_keys = {k for k in vals if k.startswith('walkin_benefit_')}
+        if (walkin_keys and not self.env.su
+                and not self.env.user.has_group('kprl_bonus.group_kprl_ceo')):
+            raise AccessError(_(
+                'Only the CEO decides who benefits from Walk-in / Office sales.'))
         governance_keys = set(vals.keys()) & set(self.GOVERNANCE_FIELDS)
         if governance_keys and not self.env.user.has_group(
                 'kprl_bonus.group_kprl_ceo'):

@@ -91,7 +91,8 @@ both["grade"] = {"code": "SENMGT", "name": "Senior Management", "yp_points": 10.
 rb = preview_payout(both, perf(own_target=100.0, own_sales=80.0, own_retrieval=70.0), pol, {})
 check("both engines", rb["classification"]["engines"], ["operations", "sales"])
 check("sen-mgt subpool", rb["classification"]["sub_pool"], "SEN-MGT")
-check("sen-mgt deferral", rb["classification"]["deferral_rate"], 0.20)
+# CONTROL PANEL B44 (v31.7): Senior Management quarterly deferred rate = 15%
+check("sen-mgt deferral", rb["classification"]["deferral_rate"], 0.15)
 rs = preview_payout(emp(pool_type="SALES", track="sales", sales_role="asm"),
                     perf(appraisal=0.8, behaviour=20.0,
                          own_target=100e6, own_sales=82e6, own_retrieval=74e6,

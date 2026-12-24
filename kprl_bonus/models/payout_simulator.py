@@ -271,6 +271,16 @@ class PayoutSimulator(models.TransientModel):
             ctx["national_sales"] = float(period.national_actual_sales or 0.0) or None
             ctx["national_retrieval"] = float(period.national_actual_retrievals or 0.0) or None
             ctx["national_target"] = float(period.national_sales_target or 0.0) or None
+            # Same figures as the Sales Engine row of a national role: national
+            # totals + walk-in / OFFICE sales only if the CEO credited the role.
+            role = self.employee_id.sales_role if self.employee_id else False
+            sales_engine = self.env["kprl.territory.engine"].search(
+                [("period_id", "=", period.id)], limit=1)
+            if sales_engine and role in sales_engine.NATIONAL_ROLES:
+                n_sales, n_retr, n_target = sales_engine._national_figures(role)
+                ctx["national_sales"] = float(n_sales) or None
+                ctx["national_retrieval"] = float(n_retr) or None
+                ctx["national_target"] = float(n_target) or None
             ctx["floor_eligible"] = bool(
                 ctx["ebitda_margin"] is not None and ctx["ebitda_margin"] >= partial)
         if self.employee_id and self.employee_id.exists():

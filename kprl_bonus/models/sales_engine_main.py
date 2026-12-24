@@ -27,19 +27,19 @@ class KprlTerritoryEngine(models.Model):
 
     national_actual_sales = fields.Float(
         string='National Actual Sales',
-        compute='_compute_engine_totals',
+        compute='_compute_national_inputs',
         store=True
     )
 
     national_actual_retrivals = fields.Float(
         string='National Actual Retrivals',
-        compute='_compute_engine_totals',
+        compute='_compute_national_inputs',
         store=True
     )
 
     national_sales_target = fields.Float(
         string='National Sales Target',
-        compute='_compute_engine_totals',
+        compute='_compute_national_inputs',
         store=True
     )
 
@@ -53,13 +53,13 @@ class KprlTerritoryEngine(models.Model):
 
     total_sales_attain = fields.Float(
         string='National Sales Attainment',
-        compute='_compute_engine_totals', store=True, digits=(8, 4),
+        compute='_compute_national_inputs', store=True, digits=(8, 4),
         help='National actual sales / national sales target (SALES ENGINE K for GM/NSM).'
     )
 
     total_retrival_rate = fields.Float(
         string='National Retrieval Rate',
-        compute='_compute_engine_totals', store=True, digits=(8, 4),
+        compute='_compute_national_inputs', store=True, digits=(8, 4),
         help='National retrievals / national sales (SALES ENGINE L for GM/NSM).'
     )
 
@@ -77,13 +77,13 @@ class KprlTerritoryEngine(models.Model):
 
     total_commission_sales = fields.Float(
         string='Total Commission Sales',
-        compute='_compute_engine_totals',
+        compute='_compute_payout_totals',
         store=True
     )
 
     total_commission_retrival = fields.Float(
         string='Total Commission Retrival',
-        compute='_compute_engine_totals',
+        compute='_compute_payout_totals',
         store=True
     )
 
@@ -165,19 +165,19 @@ class KprlTerritoryEngine(models.Model):
 
     total_gross_commission = fields.Float(
         string='Total Gross Commission',
-        compute='_compute_engine_totals',
+        compute='_compute_payout_totals',
         store=True
     )
 
     total_eligible_commission = fields.Float(
         string='Total Eligible Commission',
-        compute='_compute_engine_totals',
+        compute='_compute_payout_totals',
         store=True
     )
 
     total_sales_payout = fields.Float(
         string='TOTAL SALES PAYOUT',
-        compute='_compute_engine_totals',
+        compute='_compute_payout_totals',
         store=True
     )
 
@@ -192,67 +192,136 @@ class KprlTerritoryEngine(models.Model):
         string='Sales Territory Configuration',
     )
 
+    walkin_sales = fields.Float(
+        string='Walk-in / Office Sales', compute='_compute_national_inputs', store=True,
+        help='Sales typed on the walk-in / OFFICE territory payout of this period. Added to the '
+             'national figures only of the roles the CEO ticked on the Control Panel.')
+    walkin_retrival = fields.Float(
+        string='Walk-in / Office Retrievals', compute='_compute_national_inputs', store=True)
+    walkin_beneficiaries = fields.Char(
+        string='Walk-in Sales Benefit', compute='_compute_walkin_beneficiaries',
+        help='Who is credited with the walk-in / OFFICE sales this period (Control Panel, CEO).')
+
+    SALES_ROLES = ('gm', 'nsm', 'headtech', 'rsm', 'asm')
+    NATIONAL_ROLES = ('gm', 'nsm', 'headtech')
+
+    # NOTE: the national INPUTS and the payout TOTALS are two separate computes
+    # on purpose. As one method they formed a loop (GM/NSM/Head Tech line ->
+    # national sales -> payout totals -> every line's payout -> that line's
+    # gate), and Odoo then handed a national line its OLD stored gate: one of
+    # GM / NSM was left with sales gate 0 and the engine total went stale.
     @api.depends(
         'kprl_employee_engine_line_ids',
         'kprl_employee_engine_line_ids.employee_id',
+        'kprl_employee_engine_line_ids.role_id',
         'kprl_employee_engine_line_ids.own_sales',
         'kprl_employee_engine_line_ids.own_retrival',
         'kprl_employee_engine_line_ids.own_target',
-        'kprl_employee_engine_line_ids.employee_id.sales_role',
-        'kprl_employee_engine_line_ids.gross_commission',
-        'kprl_employee_engine_line_ids.eligible_commission',
-        'kprl_employee_engine_line_ids.sales_payout',
-        'kprl_employee_engine_line_ids.commission_sales',
-        'kprl_employee_engine_line_ids.commission_retrival',
         'period_id.national_sales_target',
-        'period_id.parameter_ids.include_walkin_in_national',
-        'period_id.parameter_ids.sales_rule_set',
     )
-    def _compute_engine_totals(self):
+    def _compute_national_inputs(self):
+        """Spec S1: national sales / collections = sum of everyone's own
+        figures (every line with a sales role); target = the typed period
+        figure. Walk-in / OFFICE figures are kept apart (see _national_figures)."""
         for record in self:
-            lines = record.kprl_employee_engine_line_ids
-
-            # National sales = the sales team only (RSM / ASM).
-            # Engine lines of other staff (ops, GM/NSM/Head Tech) must not
-            # add to it, whatever their Performance Input holds.
-            sales_lines = lines.filtered(
-                lambda l: l.employee_id.sales_role in ('rsm', 'asm'))
-            record.national_actual_sales = sum(sales_lines.mapped('own_sales'))
-            record.national_actual_retrivals = sum(sales_lines.mapped('own_retrival'))
-            # Walk-in / OFFICE sales have no sales staff (no engine line): the
-            # figures typed on the walk-in territory payout are still national
-            # sales and retrievals (GM / NSM / Head Tech attainment).
-            if record.period_id and record._rules().include_walkin:
-                walkin = self.env['kprl.territory.payout'].sudo().search([
-                    ('period_id', '=', record.period_id.id),
-                    ('territory_id.is_walkin', '=', True)])
-                record.national_actual_sales += sum(walkin.mapped('territory_sales'))
-                record.national_actual_retrivals += sum(walkin.mapped('territory_retrival'))
-            record.national_sales_target = sum(sales_lines.mapped('own_target'))
-            # Workbook B58: the national target is a period parameter.
-            if record.period_id.national_sales_target:
-                record.national_sales_target = record.period_id.national_sales_target
+            lines = record.kprl_employee_engine_line_ids.filtered(
+                lambda l: l.employee_id and l.role_id.role in self.SALES_ROLES)
+            record.national_actual_sales = sum(lines.mapped('own_sales'))
+            record.national_actual_retrivals = sum(lines.mapped('own_retrival'))
+            walkin = self.env['kprl.territory.payout'].sudo().search([
+                ('period_id', '=', record.period_id.id),
+                ('territory_id.is_walkin', '=', True)]) if record.period_id else []
+            record.walkin_sales = sum(w.territory_sales for w in walkin)
+            record.walkin_retrival = sum(w.territory_retrival for w in walkin)
+            record.national_sales_target = (
+                record.period_id.national_sales_target
+                or sum(lines.mapped('own_target')))
             record.total_sales_attain = (
                 record.national_actual_sales / record.national_sales_target
                 if record.national_sales_target else 0.0)
             record.total_retrival_rate = (
                 record.national_actual_retrivals / record.national_actual_sales
                 if record.national_actual_sales else 0.0)
-            record.total_gross_commission = sum(
-                lines.mapped('gross_commission')
-            )
-            record.total_eligible_commission = sum(
-                lines.mapped('eligible_commission')
-            )
-            record.total_sales_payout = sum(
-                lines.mapped('sales_payout')
-            )
-            record.total_commission_sales = sum(
-                lines.mapped('commission_sales')
-            )
-            record.total_commission_retrival = sum(
-                lines.mapped('commission_retrival')
-            )
+
+    @api.depends(
+        'kprl_employee_engine_line_ids',
+        'kprl_employee_engine_line_ids.gross_commission',
+        'kprl_employee_engine_line_ids.eligible_commission',
+        'kprl_employee_engine_line_ids.sales_payout',
+        'kprl_employee_engine_line_ids.commission_sales',
+        'kprl_employee_engine_line_ids.commission_retrival',
+    )
+    def _compute_payout_totals(self):
+        for record in self:
+            lines = record.kprl_employee_engine_line_ids
+            record.total_gross_commission = sum(lines.mapped('gross_commission'))
+            record.total_eligible_commission = sum(lines.mapped('eligible_commission'))
+            record.total_sales_payout = sum(lines.mapped('sales_payout'))
+            record.total_commission_sales = sum(lines.mapped('commission_sales'))
+            record.total_commission_retrival = sum(lines.mapped('commission_retrival'))
+
+    old_rules_in_use = fields.Boolean(compute='_compute_national_data_warning')
+    national_data_warning = fields.Char(compute='_compute_national_data_warning')
+
+    @api.depends('period_id.parameter_ids.sales_rule_set',
+                 'period_id.parameter_ids.retrieval_leg',
+                 'kprl_employee_engine_line_ids.role_id',
+                 'kprl_employee_engine_line_ids.sales_years',
+                 'kprl_employee_engine_line_ids.prod_know',
+                 'kprl_employee_engine_line_ids.call_rep',
+                 'kprl_employee_engine_line_ids.coverage',
+                 'kprl_employee_engine_line_ids.new_cust')
+    def _compute_national_data_warning(self):
+        """Spec S9: missing KPI scores count as zero (KPI multiplier 0.80) and
+        0 sales years means no tenure boost. Say so before anyone is paid."""
+        for rec in self:
+            rules = rec._rules()
+            rec.old_rules_in_use = bool(rec.period_id) and not (
+                rules.option_d and rules.separate_legs)
+            notes = []
+            for ln in rec.kprl_employee_engine_line_ids:
+                if not ln.employee_id or ln.role_id.role not in self.NATIONAL_ROLES:
+                    continue
+                missing = []
+                if not any(ln._kpi_inputs()):
+                    missing.append('no KPI scores (multiplier 0.80)')
+                if not ln.sales_years:
+                    missing.append('Sales Years is 0 (no tenure boost)')
+                if missing:
+                    notes.append('%s: %s' % (ln.employee_id.name, ', '.join(missing)))
+            rec.national_data_warning = '; '.join(notes) + (
+                '. Enter them on Performance Inputs.' if notes else '') or False
+
+    def _walkin_roles(self):
+        """National roles the CEO credited with the walk-in / OFFICE sales
+        for this period (Control Panel). Default: nobody (spec S1)."""
+        self.ensure_one()
+        p = self.period_id.parameter_ids[:1] if self.period_id else False
+        if not p:
+            return ()
+        return tuple(r for r, f in (('gm', 'walkin_benefit_gm'), ('nsm', 'walkin_benefit_nsm'),
+                                    ('headtech', 'walkin_benefit_headtech')) if p[f])
+
+    def _national_figures(self, role):
+        """(sales, retrievals, target) a national role is measured on: the
+        national totals, plus the walk-in figures if the CEO ticked the role."""
+        self.ensure_one()
+        sales = self.national_actual_sales or 0.0
+        retr = self.national_actual_retrivals or 0.0
+        if role in self._walkin_roles():
+            sales += self.walkin_sales or 0.0
+            retr += self.walkin_retrival or 0.0
+        return sales, retr, self.national_sales_target or 0.0
+
+    @api.depends('period_id.parameter_ids.walkin_benefit_gm',
+                 'period_id.parameter_ids.walkin_benefit_nsm',
+                 'period_id.parameter_ids.walkin_benefit_headtech')
+    def _compute_walkin_beneficiaries(self):
+        label = {'gm': 'GM', 'nsm': 'NSM', 'headtech': 'Head Tech (NTSM)'}
+        for rec in self:
+            roles = rec._walkin_roles()
+            rec.walkin_beneficiaries = ', '.join(label[r] for r in roles) or 'Nobody (not added to anyone)'
+
     show_overrides = fields.Boolean(string='Show Overrides', default=False)
 
     def action_toggle_overrides(self):
@@ -357,15 +426,16 @@ class KprlTerritoryEngine(models.Model):
         self.ensure_one()
         p = self.period_id.parameter_ids[:1] if self.period_id else False
         g = (lambda n, d: getattr(p, n) if p and getattr(p, n, None) not in (None, False) else d)
-        opt_d = (g('sales_rule_set', 'v31') == 'option_d')
+        # The approved rules (spec, Dec 2026) are the fallback: a period with
+        # no setting is never silently run on the old v31 formula.
+        opt_d = (g('sales_rule_set', 'option_d') == 'option_d')
         return SimpleNamespace(
             option_d=opt_d,
             own_credit=(p.rsm_own_sales_credit if p and p.rsm_own_sales_credit is not False else 0.5),
-            separate_legs=(g('retrieval_leg', 'inside_sales_gate') == 'separate_after_floor'),
+            separate_legs=(g('retrieval_leg', 'separate_after_floor') == 'separate_after_floor'),
             leg_floor=(g('retrieval_leg_sales_floor', 0.0) or 0.0) / 100.0,
-            min_collection=(g('min_collection_for_any_bonus', 0.0) or 0.0) / 100.0,
-            round_places=int(g('payout_round_places', 2) if p and p.payout_round_places is not None else 2),
-            include_walkin=bool(g('include_walkin_in_national', not opt_d)))
+            min_collection=((p.min_collection_for_any_bonus or 0.0) if p else 70.0) / 100.0,
+            round_places=int(g('payout_round_places', 2) if p and p.payout_round_places is not None else 2))
 
     def _role_gates(self, role):
         """(sales_floor, sales_full, retr_floor, retr_full) fractions for a role,
@@ -462,6 +532,26 @@ class KprlTerritoryEngine(models.Model):
             terrs = engine.kprl_employee_engine_line_ids.mapped('territory_id')
             for terr in terrs:
                 Payout._refresh_for(engine, terr)
+        self._sync_staff_payouts()
+        return True
+
+    def _sync_staff_payouts(self):
+        """Copy each person's Sales Engine result onto their Staff Payout row
+        (display fields + Amount to Pay), so it never shows an older figure
+        than the engine. Approved / paid rows are frozen."""
+        Payout = self.env['kprl.bonus.payout'].sudo()
+        for engine in self:
+            if not engine.period_id:
+                continue
+            emps = engine.kprl_employee_engine_line_ids.filtered('role_id').mapped('employee_id')
+            rows = Payout.search([('period_id', '=', engine.period_id.id),
+                                  ('employee_id', 'in', emps.ids),
+                                  ('state', 'not in', ('approved', 'paid'))])
+            for row in rows:
+                vals = row._sales_engine_display_vals()
+                changed = {k: v for k, v in vals.items() if row[k] != v}
+                if changed:
+                    row.write(changed)
         return True
 
     # Stored chain of the engine lines, in dependency order (workbook cols
@@ -506,7 +596,8 @@ class KprlTerritoryEngine(models.Model):
                 continue
             fields_ = ['sales_rule_set', 'retrieval_leg', 'retrieval_leg_sales_floor',
                        'min_collection_for_any_bonus', 'rsm_own_sales_credit',
-                       'include_walkin_in_national', 'payout_round_places',
+                       'walkin_benefit_gm', 'walkin_benefit_nsm', 'walkin_benefit_headtech',
+                       'payout_round_places',
                        'sales_commission_rate', 'retrieval_commission_rate',
                        'gm_poolshare_rate', 'national_sm_pool', 'head_technical_poolshare',
                        'rsm_pool_share', 'asm_pool_share', 'g_leadership_premium',
@@ -537,10 +628,13 @@ class KprlTerritoryEngine(models.Model):
                  'gross_commission', 'eligible_commission', 'tenure_mult',
                  'pk_effective', 'kpi_mult', 'accel_factor', 'sub_base',
                  'sales_payout')
-        totals = ('national_actual_sales', 'national_actual_retrivals',
-                  'national_sales_target', 'total_sales_attain',
-                  'total_retrival_rate', 'total_gross_commission',
-                  'total_eligible_commission', 'total_sales_payout')
+        national = ('national_actual_sales', 'national_actual_retrivals',
+                    'walkin_sales', 'walkin_retrival',
+                    'national_sales_target', 'total_sales_attain',
+                    'total_retrival_rate')
+        totals = ('total_gross_commission', 'total_eligible_commission',
+                  'total_sales_payout', 'total_commission_sales',
+                  'total_commission_retrival')
 
         def recompute(records, names):
             for n in names:
@@ -553,8 +647,9 @@ class KprlTerritoryEngine(models.Model):
             if not lines:
                 continue
             recompute(lines, first)      # territory sums (I/J) and role limits
-            recompute(engine, totals)    # national D5:D7 from the fresh sums
+            recompute(engine, national)  # national D5:D7 from the fresh sums
             recompute(lines, later)      # K..AB from the fresh national/territory
+            recompute(lines, later)      # 2nd pass: RSM floor reads the ASM sub-bases
             recompute(engine, totals)    # engine totals from the fresh lines
         return True
 
