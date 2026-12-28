@@ -1,0 +1,173 @@
+// The KachCare look over Odoo's own screens. Everything sits under body.kach_vet_desk, which kach_vet_desk.js
+// sets only while a KachCare menu is open, so other apps keep Odoo's look. Colours are tokens: light and dark come free.
+body.kach_vet_desk {
+    background: var(--kach_vet-bg); color: var(--kach_vet-text); font-family: var(--kach_vet-font);
+    &[data-kach_vet-theme="dark"] { @include kach_vet-theme-dark; }
+    @media (prefers-color-scheme: dark) { &[data-kach_vet-theme="system"] { @include kach_vet-theme-dark; } }
+    --body-bg: var(--kach_vet-bg); --bs-body-bg: var(--kach_vet-bg); --bs-body-color: var(--kach_vet-text); --bs-border-color: var(--kach_vet-border);
+    --ListRenderer-thead-bg-color: var(--kach_vet-bg); --ListRenderer-tfoot-bg-color: var(--kach_vet-bg); --ListRenderer-thead-border-end-color: var(--kach_vet-border);
+    --Kanban-background: var(--kach_vet-bg); --KanbanGroup-background: var(--kach_vet-sunken); --SearchBar-background-color: var(--kach_vet-card);
+    --NavBar-entry-color: var(--kach_vet-text-2); --NavBar-entry-color--hover: var(--kach_vet-text); --NavBar-entry-color--active: var(--kach_vet-primary);
+    --NavBar-entry-background: transparent; --NavBar-brand-color: var(--kach_vet-text);
+
+    // ------------------------------------------------------------------ top bar
+    .o_main_navbar { height: 56px; padding: 0 $kach_vet-space-3; border-bottom: 1px solid var(--kach_vet-border); background: var(--kach_vet-card); font-family: var(--kach_vet-font);
+        align-items: center; > *, .o_menu_sections > *, .o_menu_systray > *, .dropdown-toggle, .o_nav_entry, .o_menu_brand { display: flex; align-items: center; margin-top: 0; margin-bottom: 0; }
+        .o_menu_sections { align-items: center; gap: 2px; }
+        .o_menu_sections .dropdown-toggle, .o_menu_sections .o_nav_entry, .o_menu_systray .dropdown-toggle, .o_navbar_apps_menu .dropdown-toggle, .kach_vet_themebutton {
+            height: 38px; padding: 0 10px; border: 0; border-radius: $kach_vet-radius-sm; background: transparent; color: var(--kach_vet-text-2) !important; font-weight: 500; font-size: 14px;
+            transition: background-color $kach_vet-fast, color $kach_vet-fast;
+            &:hover, &:focus, &.show { background: var(--kach_vet-sunken); color: var(--kach_vet-text) !important; }
+            &.kach_vet_desk_open { background: var(--kach_vet-primary-tint) !important; color: var(--kach_vet-primary) !important; } }
+        .show > .dropdown-toggle { background: var(--kach_vet-sunken); color: var(--kach_vet-text); }
+        .o_menu_brand { height: 38px; margin-right: $kach_vet-space-3; padding: 0 $kach_vet-space-2; gap: $kach_vet-space-2; background: transparent; color: var(--kach_vet-text); font-size: 17px; font-weight: 700;
+            &::before { content: "K"; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: $kach_vet-radius-sm; background: var(--kach_vet-primary); color: var(--kach_vet-on-primary); font-size: 16px; } }
+        .o_menu_systray { align-items: center; .badge { background: var(--kach_vet-danger) !important; color: var(--kach_vet-on-primary) !important; text-shadow: none; } }
+        .kach_vet_bell_count { position: relative; top: -8px; left: -4px; font-size: .7rem; }
+    }
+    .kach_vet_themebutton { display: inline-flex; align-items: center; cursor: pointer; &:focus-visible { outline: 2px solid var(--kach_vet-primary); } }
+
+    // ------------------------------------------------------------------ surfaces and text
+    .o_web_client, .o_action_manager, .o_action, .o_content, .o_view_controller, .o_control_panel, .o_form_view, .o_form_view_container, .o_form_sheet_bg, .o_renderer, .o_list_view,
+    .o_kanban_view, .o_calendar_view, .o_graph_view, .o_pivot_view { background-color: var(--kach_vet-bg); color: var(--kach_vet-text); font-family: var(--kach_vet-font); }
+    .o_control_panel { border-bottom: 0 !important; } .breadcrumb { background: transparent; }
+    h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5 { color: var(--kach_vet-text); font-family: var(--kach_vet-font); }
+    .bg-view, .bg-white, .bg-100, .bg-light { background-color: var(--kach_vet-card) !important; }
+    .bg-200, .bg-300 { background-color: var(--kach_vet-sunken) !important; }
+    .text-muted, .text-600, .text-700, .text-black-50, .text-body-secondary { color: var(--kach_vet-text-2) !important; }
+    .text-dark, .text-black, .text-900, .text-800, .text-body { color: var(--kach_vet-text) !important; }
+    .text-primary, .text-info, .text-action, .oe_link { color: var(--kach_vet-primary) !important; }
+    .text-success { color: var(--kach_vet-success) !important; } .text-warning { color: var(--kach_vet-warning) !important; } .text-danger { color: var(--kach_vet-danger) !important; }
+    .border, .border-top, .border-bottom, .border-start, .border-end, hr { border-color: var(--kach_vet-border) !important; }
+    a:not(.btn):not(.kach_vet_btn):not(.dropdown-item):not(.nav-link):not(.badge) { color: var(--kach_vet-primary); }
+    .o_breadcrumb .active, .o_last_breadcrumb_item { color: var(--kach_vet-text); font-size: 21px; font-weight: 700; }
+    kbd { background: var(--kach_vet-sunken); color: var(--kach_vet-text); }
+
+    // ------------------------------------------------------------------ buttons
+    .btn { border-radius: $kach_vet-radius-sm; font-weight: 600; transition: background-color $kach_vet-fast, border-color $kach_vet-fast, transform $kach_vet-fast; &:active { transform: scale(.98); }
+        &:focus-visible { outline: 2px solid var(--kach_vet-primary); outline-offset: 2px; box-shadow: none; } }
+    .btn-primary, .btn-fill-primary { background-color: var(--kach_vet-primary); border-color: var(--kach_vet-primary); color: var(--kach_vet-on-primary);
+        &:hover, &:focus, &:active, &.active { background-color: var(--kach_vet-primary-pressed) !important; border-color: var(--kach_vet-primary-pressed) !important; color: var(--kach_vet-on-primary) !important; } }
+    .btn-secondary, .btn-light, .btn-outline-secondary, .btn-outline-primary { background-color: var(--kach_vet-card); border-color: var(--kach_vet-border); color: var(--kach_vet-text);
+        &:hover, &:focus { background-color: var(--kach_vet-sunken); border-color: var(--kach_vet-border); color: var(--kach_vet-text); }
+        &.active, &:active, &.show { background-color: var(--kach_vet-primary-tint) !important; border-color: var(--kach_vet-primary) !important; color: var(--kach_vet-primary) !important; } }
+    .btn-link { color: var(--kach_vet-primary); &:hover { color: var(--kach_vet-primary-pressed); } }
+    .btn-close { filter: var(--kach_vet-close, none); }
+    &[data-kach_vet-theme="dark"] { --kach_vet-close: invert(1); }
+
+    // ------------------------------------------------------------------ inputs
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select, .form-control, .form-select, .o_input { color: var(--kach_vet-text); }
+    .form-control, .form-select, .o_field_widget select.o_input { background-color: var(--kach_vet-card); border-color: var(--kach_vet-border); }
+    .o_input { background-color: transparent; border-color: var(--kach_vet-border); &:focus, &:hover { border-color: var(--kach_vet-primary); } }
+    ::placeholder { color: var(--kach_vet-text-2) !important; opacity: .8; }
+    .form-check-input { background-color: var(--kach_vet-card); border-color: var(--kach_vet-text-2); &:checked { background-color: var(--kach_vet-primary); border-color: var(--kach_vet-primary); } }
+    .o_searchview { border: 1px solid var(--kach_vet-border) !important; border-radius: $kach_vet-radius-sm; background: var(--kach_vet-card); color: var(--kach_vet-text);
+        .o_searchview_input { background: transparent; color: var(--kach_vet-text); } }
+    .o_searchview_dropdown_toggler { background: var(--kach_vet-card); border-color: var(--kach_vet-border) !important; color: var(--kach_vet-text); }
+    .o_searchview_facet { border: 1px solid var(--kach_vet-border); background: var(--kach_vet-sunken); color: var(--kach_vet-text);
+        .o_searchview_facet_label { background: var(--kach_vet-primary) !important; color: var(--kach_vet-on-primary) !important; } }
+    .o_form_uri, .o_form_uri > span, .o_field_widget a:not(.btn):not(.badge) > span, .o_field_widget a:not(.btn) > .o_form_uri { color: var(--kach_vet-primary); }
+    .o_tag .o_delete, .o_tag .o_delete * { color: var(--kach_vet-text) !important; opacity: 1; }
+    .o_form_label, .o_td_label label { color: var(--kach_vet-text-2); font-weight: 600; }
+    .o_field_widget.o_readonly_modifier { color: inherit; }
+    .o_view_controller.kach_vet_list, .o_view_controller.kach_vet_kanban { padding: 0; }
+    .o_field_invalid .o_input, .o_field_invalid.o_input { border-color: var(--kach_vet-danger) !important; }
+    .note-editable, .odoo-editor-editable { background: transparent; color: var(--kach_vet-text); }
+
+    // ------------------------------------------------------------------ menus, dialogs, pop-overs, tooltips
+    .dropdown-menu, .o-dropdown--menu, .popover, .o_popover, .ui-autocomplete, .o-autocomplete--dropdown-menu, .modal-content, .o_datetime_picker, .o_notification {
+        background-color: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); color: var(--kach_vet-text); font-family: var(--kach_vet-font); border-radius: $kach_vet-radius-md; }
+    .dropdown-menu, .o-dropdown--menu { padding: $kach_vet-space-1; box-shadow: $kach_vet-shadow-2; animation: kach_vet_desk_pop $kach_vet-fast $kach_vet-ease-out; }
+    .dropdown-item, .o-autocomplete--dropdown-item > a, .ui-menu-item > a { border-radius: $kach_vet-radius-sm; background: transparent; color: var(--kach_vet-text) !important;
+        &:hover, &:focus, &.focus, &.active, &.ui-state-active { background: var(--kach_vet-sunken) !important; color: var(--kach_vet-text) !important; } }
+    .dropdown-header, .dropdown-divider { color: var(--kach_vet-text-2); border-color: var(--kach_vet-border); }
+    .modal-content { overflow: hidden; } .modal-header .modal-title { font-size: 18px; font-weight: 700; } .modal-header, .modal-footer, .modal-body { background: transparent; border-color: var(--kach_vet-border); color: var(--kach_vet-text); }
+    .popover-header, .popover-body, .popover .card-footer { background: var(--kach_vet-card); border-color: var(--kach_vet-border); color: var(--kach_vet-text); }
+    .o_datetime_picker { .o_date_item_cell, .o_day_of_week_cell, .o_date_picker { color: var(--kach_vet-text); background: transparent; }
+        .o_out_of_range { color: var(--kach_vet-text-2); } .o_selected, .o_select_start, .o_select_end { background: var(--kach_vet-primary) !important; color: var(--kach_vet-on-primary) !important; } }
+
+    // ------------------------------------------------------------------ lists
+    .table, .o_list_table { --table-bg: transparent; --table-color: var(--kach_vet-text); --bs-table-bg: transparent; --bs-table-color: var(--kach_vet-text); --bs-table-striped-bg: transparent;
+        --bs-table-accent-bg: transparent; color: var(--kach_vet-text); border-color: var(--kach_vet-border);
+        > :not(caption) > * > * { background-color: transparent; border-color: var(--kach_vet-border); } }
+    .o_list_table { thead, thead th, tfoot, tfoot td { background-color: var(--kach_vet-bg) !important; color: var(--kach_vet-text-2); }
+        tbody > tr > td { color: var(--kach_vet-text); } .o_data_row:hover > td { background-color: var(--kach_vet-sunken); }
+        .o_data_row.text-muted td { color: var(--kach_vet-text-2); } .o_data_row.text-danger td { color: var(--kach_vet-danger); }
+        .o_data_row.o_data_row_selected > td, .o_selected_row > td { background-color: var(--kach_vet-primary-tint) !important; }
+        .o_group_header, .o_group_header > * { background-color: var(--kach_vet-bg) !important; color: var(--kach_vet-text); } }
+    .o_list_renderer { background: var(--kach_vet-card); }
+    .o_list_selection_box, .o_list_selection_box .list-group-item { background: var(--kach_vet-primary-tint) !important; border-color: var(--kach_vet-primary); border-radius: $kach_vet-radius-sm; color: var(--kach_vet-text) !important; }
+    .badge { border-radius: 4px; font-weight: 600; }
+    .text-bg-success, .bg-success-light, .text-bg-success-light { background: var(--kach_vet-success-tint) !important; color: var(--kach_vet-success) !important; }
+    .text-bg-warning, .text-bg-warning-light { background: var(--kach_vet-warning-tint) !important; color: var(--kach_vet-warning) !important; }
+    .text-bg-danger, .text-bg-danger-light { background: var(--kach_vet-danger-tint) !important; color: var(--kach_vet-danger) !important; }
+    .text-bg-info, .text-bg-primary, .text-bg-info-light { background: var(--kach_vet-primary-tint) !important; color: var(--kach_vet-primary) !important; }
+    .text-bg-300, .text-bg-secondary, .badge.text-bg-light, .o_tag { background: var(--kach_vet-sunken) !important; color: var(--kach_vet-text) !important; }
+
+    // ------------------------------------------------------------------ forms that have no layout of their own
+    .o_form_view:not(.kach_vet_form):not(.o_field_x2many) {
+        .o_form_sheet_bg { padding: 0 $kach_vet-space-5 $kach_vet-space-10; }
+        .o_form_sheet { max-width: 1200px; margin: $kach_vet-space-2 0 0; padding: $kach_vet-space-6; background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; box-shadow: none; }
+        .o_form_statusbar { margin: 0; padding: $kach_vet-space-2 0; background: transparent; border: 0; }
+        .o_horizontal_separator { color: var(--kach_vet-text-2); border-color: var(--kach_vet-border); font-size: 12px; letter-spacing: .6px; text-transform: uppercase; }
+        .o_input, .o_field_tags.o_input { min-height: 38px; padding: 5px $kach_vet-space-3; border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-sm; background: var(--kach_vet-bg);
+            &:focus, &:focus-within { border-color: var(--kach_vet-primary); box-shadow: 0 0 0 3px var(--kach_vet-primary-tint); } }
+        .o_field_tags .o_input, .o_field_x2many .o_input, .o_list_renderer .o_input { min-height: 0; padding: 2px 4px; border: 0; box-shadow: none; background: transparent; }
+        .o_inner_group { row-gap: $kach_vet-space-2; } }
+    .o_statusbar_status .o_arrow_button { background: var(--kach_vet-card) !important; color: var(--kach_vet-text-2) !important; border-color: var(--kach_vet-border);
+        &:before { border-left-color: var(--kach_vet-card) !important; } &:after { border-left-color: var(--kach_vet-border) !important; }
+        &.o_arrow_button_current { background: var(--kach_vet-primary-tint) !important; color: var(--kach_vet-primary) !important; &:before { border-left-color: var(--kach_vet-primary-tint) !important; } } }
+    .o_notebook, .o_notebook_headers, .o_notebook .tab-content { background: transparent; }
+    .o_notebook_headers { overflow-y: hidden; }
+    .o_notebook .nav-tabs { background: transparent; border-color: var(--kach_vet-border); .nav-link { background: transparent; border-color: transparent; color: var(--kach_vet-text-2);
+        &.active { background: transparent; color: var(--kach_vet-primary); border-color: transparent transparent var(--kach_vet-primary); } } }
+    .oe_button_box .btn, .oe_stat_button { background: var(--kach_vet-card) !important; border-color: var(--kach_vet-border) !important; color: var(--kach_vet-text) !important; .o_stat_text, .o_stat_value, .o_button_icon { color: inherit !important; } }
+    .alert { border-radius: $kach_vet-radius-sm; } .alert-info { background: var(--kach_vet-primary-tint); border-color: var(--kach_vet-primary); color: var(--kach_vet-text); }
+    .alert-warning { background: var(--kach_vet-warning-tint); border-color: var(--kach_vet-warning); color: var(--kach_vet-text); }
+    .alert-danger { background: var(--kach_vet-danger-tint); border-color: var(--kach_vet-danger); color: var(--kach_vet-text); }
+    .alert-success { background: var(--kach_vet-success-tint); border-color: var(--kach_vet-success); color: var(--kach_vet-text); }
+    .o-mail-Form-chatter, .o-mail-Chatter, .o-mail-Chatter-top, .o-mail-Thread, .o-mail-Composer, .o-mail-DateSection span { background-color: var(--kach_vet-bg) !important; color: var(--kach_vet-text); }
+    .o-mail-Composer-input { background: var(--kach_vet-card); color: var(--kach_vet-text); }
+
+    // ------------------------------------------------------------------ settings
+    .o_setting_container { background: var(--kach_vet-bg);
+        .settings_tab { background: var(--kach_vet-card) !important; border-right: 1px solid var(--kach_vet-border); .tab { color: var(--kach_vet-text-2) !important; &.selected, &.current, &:hover { background: var(--kach_vet-primary-tint) !important; color: var(--kach_vet-primary) !important; box-shadow: none !important; } .app_name { color: inherit; } } }
+        .settings, .app_settings_block { background: var(--kach_vet-bg); color: var(--kach_vet-text); }
+        .app_settings_block > h2, h2 { background: var(--kach_vet-sunken) !important; color: var(--kach_vet-text) !important; } }
+
+    // ------------------------------------------------------------------ calendar, pivot, graph
+    .o_calendar_container, .o_calendar_wrapper, .o_calendar_sidebar_container, .o_calendar_sidebar { background: var(--kach_vet-bg); color: var(--kach_vet-text); }
+    .o_calendar_renderer, .o_calendar_widget, .fc-view-container, .fc-view, .fc-view > table, .fc-widget-header, .fc-day-grid { background: var(--kach_vet-card) !important; }
+    .fc { color: var(--kach_vet-text);
+        .fc-event { border: 0 !important; border-left: 3px solid var(--kach_vet-primary) !important; background: var(--kach_vet-primary-tint) !important; color: var(--kach_vet-text) !important;
+            box-shadow: 0 0 0 1px var(--kach_vet-card) !important; * { color: inherit !important; } .fc-bg { background: transparent !important; } }
+        th, td, .fc-row, .fc-scroller, hr { border-color: var(--kach_vet-border) !important; } td, th, .fc-day, .fc-bg td { background-color: transparent; }
+        .fc-today, .fc-day-today { background-color: var(--kach_vet-primary-tint) !important; } .fc-axis, .fc-day-header, .fc-day-number, .fc-week-number { color: var(--kach_vet-text-2) !important; }
+        .fc-head, .fc-divider { background: var(--kach_vet-card) !important; } .fc-event { border-radius: 6px; } }
+    .o_calendar_view .o_calendar_container .o_calendar_widget { background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; overflow: hidden; }
+    .ui-datepicker, .ui-datepicker table, .ui-datepicker td a { background: transparent !important; color: var(--kach_vet-text) !important; border: 0; .ui-state-active { background: var(--kach_vet-primary) !important; color: var(--kach_vet-on-primary) !important; } }
+    .o_pivot table { background: var(--kach_vet-card); color: var(--kach_vet-text); th, td { background: transparent !important; border-color: var(--kach_vet-border) !important; color: var(--kach_vet-text) !important; } }
+    .o_graph_canvas_container { margin: 0 $kach_vet-space-5 $kach_vet-space-5; padding: $kach_vet-space-4; background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; }
+
+    // ------------------------------------------------------------------ cards
+    .o_kanban_renderer .o_kanban_record > div { background: transparent !important; border-color: var(--kach_vet-border); color: var(--kach_vet-text); padding: 0; margin: 0; border: 0; width: 100%; }
+    .o_kanban_renderer.o_kanban_grouped { overflow-x: auto; min-height: 60vh; .o_kanban_header { background: transparent; .o_kanban_quick_add { color: var(--kach_vet-text-2); } } }
+
+    // ------------------------------------------------------------------ nothing to show
+    .o_view_nocontent { background: var(--kach_vet-card); background-image: none; color: var(--kach_vet-text-2);
+        .o_nocontent_help { box-shadow: none; background: transparent; p { color: var(--kach_vet-text-2); font-size: 15px; } p.o_view_nocontent_smiling_face, p:first-child { color: var(--kach_vet-text); font-weight: 700; } }
+        .o_view_nocontent_smiling_face, .o_view_nocontent_empty_folder { color: var(--kach_vet-text); font-weight: 700;
+            &::before { content: "K"; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 0 auto $kach_vet-space-4; border-radius: 20px; background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary); font-size: 28px; font-weight: 700; } } }
+
+    // ------------------------------------------------------------------ motion
+    .o_action_manager > .o_action > .o_content, .o_action_manager > .kach_vet_page { animation: kach_vet_desk_rise $kach_vet-base $kach_vet-ease-out; }
+    .kach_vet_tile, .o_kanban_record { transition: transform $kach_vet-fast $kach_vet-ease-out, border-color $kach_vet-fast; &:hover { transform: translateY(-2px); border-color: var(--kach_vet-primary) !important; } }
+}
+.kach_vet_gridline { stroke: var(--kach_vet-border); }
+.kach_vet_bar { transform-box: fill-box; transform-origin: bottom; animation: kach_vet_desk_grow $kach_vet-slow $kach_vet-ease-out; }
+.kach_vet_hbar_tr i { transform-origin: left; animation: kach_vet_desk_widen $kach_vet-slow $kach_vet-ease-out; }
+@keyframes kach_vet_desk_rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes kach_vet_desk_pop { from { opacity: 0; transform: scale(.98); } }
+@keyframes kach_vet_desk_grow { from { transform: scaleY(0); } }
+@keyframes kach_vet_desk_widen { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { body.kach_vet_desk *, body.kach_vet_desk *::before { animation: none !important; transition: none !important; } }

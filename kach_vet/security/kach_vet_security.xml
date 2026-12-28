@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="module_category_kach_vet" model="ir.module.category">
-        <field name="name">KACH VetCare</field>
+        <field name="name">KachCare</field>
         <field name="sequence">60</field>
     </record>
 
@@ -38,27 +38,110 @@
 
     <!-- vets only see cases assigned to them or still unassigned; managers see everything -->
     <record id="rule_kach_vet_consultation_vet" model="ir.rule">
-        <field name="name">VetCare: own or unassigned consultations</field>
+        <field name="name">KachCare: own or unassigned consultations</field>
         <field name="model_id" ref="model_kach_vet_consultation"/>
         <field name="domain_force">['|', ('vet_id', '=', False), ('vet_id.user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
     </record>
     <record id="rule_kach_vet_consultation_manager" model="ir.rule">
-        <field name="name">VetCare: all consultations</field>
+        <field name="name">KachCare: all consultations</field>
         <field name="model_id" ref="model_kach_vet_consultation"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
     </record>
     <record id="rule_kach_vet_message_vet" model="ir.rule">
-        <field name="name">VetCare: messages of visible consultations</field>
+        <field name="name">KachCare: messages of visible consultations</field>
         <field name="model_id" ref="model_kach_vet_consultation_message"/>
         <field name="domain_force">['|', ('consultation_id.vet_id', '=', False), ('consultation_id.vet_id.user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
     </record>
     <record id="rule_kach_vet_message_manager" model="ir.rule">
-        <field name="name">VetCare: all messages</field>
+        <field name="name">KachCare: all messages</field>
         <field name="model_id" ref="model_kach_vet_consultation_message"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+
+    <!-- customers (portal users) only ever reach their own data -->
+    <record id="rule_kach_vet_animal_portal" model="ir.rule">
+        <field name="name">KachCare: own animals</field>
+        <field name="model_id" ref="model_kach_vet_animal"/>
+        <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_record_portal_read" model="ir.rule">
+        <field name="name">KachCare: own health records</field>
+        <field name="model_id" ref="model_kach_vet_health_record"/>
+        <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_kach_vet_record_portal_write" model="ir.rule">
+        <field name="name">KachCare: change own entries only</field>
+        <field name="model_id" ref="model_kach_vet_health_record"/>
+        <field name="domain_force">[('partner_id', '=', user.partner_id.id), ('source', '=', 'user')]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        <field name="perm_read" eval="False"/>
+    </record>
+    <record id="rule_kach_vet_reminder_portal" model="ir.rule">
+        <field name="name">KachCare: own reminders</field>
+        <field name="model_id" ref="model_kach_vet_reminder"/>
+        <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_allergy_portal" model="ir.rule">
+        <field name="name">KachCare: allergies of own animals</field>
+        <field name="model_id" ref="model_kach_vet_allergy"/>
+        <field name="domain_force">[('animal_id.partner_id', '=', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
+    <!-- farms: owner and accepted team members read; all writes go through the API, which checks the role -->
+    <record id="rule_kach_vet_farm_portal" model="ir.rule">
+        <field name="name">KachCare: own and team farms</field>
+        <field name="model_id" ref="model_kach_vet_farm"/>
+        <field name="domain_force">['|', ('partner_id', '=', user.partner_id.id), ('member_partner_ids', 'in', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_unit_portal" model="ir.rule">
+        <field name="name">KachCare: units of visible farms</field>
+        <field name="model_id" ref="model_kach_vet_unit"/>
+        <field name="domain_force">['|', ('farm_id.partner_id', '=', user.partner_id.id), ('farm_id.member_partner_ids', 'in', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_farm_record_portal" model="ir.rule">
+        <field name="name">KachCare: daily records of visible farms</field>
+        <field name="model_id" ref="model_kach_vet_farm_record"/>
+        <field name="domain_force">['|', ('unit_id.farm_id.partner_id', '=', user.partner_id.id), ('unit_id.farm_id.member_partner_ids', 'in', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_farm_member_portal" model="ir.rule">
+        <field name="name">KachCare: team of visible farms</field>
+        <field name="model_id" ref="model_kach_vet_farm_member"/>
+        <field name="domain_force">['|', ('farm_id.partner_id', '=', user.partner_id.id), ('farm_id.member_partner_ids', 'in', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_record_portal_team" model="ir.rule">
+        <field name="name">KachCare: team reads farm health records</field>
+        <field name="model_id" ref="model_kach_vet_health_record"/>
+        <field name="domain_force">[('farm_id.member_partner_ids', 'in', user.partner_id.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_kach_vet_programme_portal" model="ir.rule">
+        <field name="name">KachCare: approved programmes</field>
+        <field name="model_id" ref="model_kach_vet_programme"/>
+        <field name="domain_force">[('state', '=', 'approved')]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+    <record id="rule_kach_vet_programme_line_portal" model="ir.rule">
+        <field name="name">KachCare: approved programme lines</field>
+        <field name="model_id" ref="model_kach_vet_programme_line"/>
+        <field name="domain_force">[('programme_id.state', '=', 'approved')]</field>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
     </record>
 </odoo>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- plan "Security groups": a sales rep sees the customers in their territory, and only those who
+         opted in to contact -->
+    <record id="group_kach_vet_sales" model="res.groups">
+        <field name="name">Sales rep</field>
+        <field name="category_id" ref="module_category_kach_vet"/>
+        <field name="implied_ids" eval="[(4, ref('group_kach_vet_user'))]"/>
+    </record>
+
+    <record id="rule_sales_partner" model="ir.rule">
+        <field name="name">KachCare sales: own customers</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">['|', '|', ('kach_vet_type', '=', False), ('create_uid', '=', user.id), '&amp;', ('kach_vet_rep_id.user_id', '=', user.id), ('kach_vet_contact_ok', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_farm" model="ir.rule">
+        <field name="name">KachCare sales: farms they cover</field>
+        <field name="model_id" ref="model_kach_vet_farm"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('partner_id.kach_vet_contact_ok', '=', True), '|', ('rep_id.user_id', '=', user.id), ('partner_id.kach_vet_rep_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_unit" model="ir.rule">
+        <field name="name">KachCare sales: flocks and herds</field>
+        <field name="model_id" ref="model_kach_vet_unit"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('farm_id.partner_id.kach_vet_contact_ok', '=', True), '|', ('farm_id.rep_id.user_id', '=', user.id), ('farm_id.partner_id.kach_vet_rep_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_farm_record" model="ir.rule">
+        <field name="name">KachCare sales: daily records</field>
+        <field name="model_id" ref="model_kach_vet_farm_record"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('unit_id.farm_id.partner_id.kach_vet_contact_ok', '=', True), '|', ('unit_id.farm_id.rep_id.user_id', '=', user.id), ('unit_id.farm_id.partner_id.kach_vet_rep_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_farm_member" model="ir.rule">
+        <field name="name">KachCare sales: farm teams</field>
+        <field name="model_id" ref="model_kach_vet_farm_member"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('farm_id.partner_id.kach_vet_contact_ok', '=', True), '|', ('farm_id.rep_id.user_id', '=', user.id), ('farm_id.partner_id.kach_vet_rep_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_animal" model="ir.rule">
+        <field name="name">KachCare sales: animals of own customers</field>
+        <field name="model_id" ref="model_kach_vet_animal"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('partner_id.kach_vet_rep_id.user_id', '=', user.id), ('partner_id.kach_vet_contact_ok', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_allergy" model="ir.rule">
+        <field name="name">KachCare sales: allergies of own customers' animals</field>
+        <field name="model_id" ref="model_kach_vet_allergy"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('animal_id.partner_id.kach_vet_rep_id.user_id', '=', user.id), ('animal_id.partner_id.kach_vet_contact_ok', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_health" model="ir.rule">
+        <field name="name">KachCare sales: health records of own customers</field>
+        <field name="model_id" ref="model_kach_vet_health_record"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('partner_id.kach_vet_rep_id.user_id', '=', user.id), ('partner_id.kach_vet_contact_ok', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_reminder" model="ir.rule">
+        <field name="name">KachCare sales: reminders of own customers</field>
+        <field name="model_id" ref="model_kach_vet_reminder"/>
+        <field name="domain_force">['|', ('create_uid', '=', user.id), '&amp;', ('partner_id.kach_vet_rep_id.user_id', '=', user.id), ('partner_id.kach_vet_contact_ok', '=', True)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_consultation" model="ir.rule">
+        <field name="name">KachCare sales: no consultations</field>
+        <field name="model_id" ref="model_kach_vet_consultation"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_message" model="ir.rule">
+        <field name="name">KachCare sales: no messages</field>
+        <field name="model_id" ref="model_kach_vet_consultation_message"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_prescription" model="ir.rule">
+        <field name="name">KachCare sales: no prescriptions</field>
+        <field name="model_id" ref="model_kach_vet_prescription"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_event" model="ir.rule">
+        <field name="name">KachCare sales: no usage events</field>
+        <field name="model_id" ref="model_kach_vet_event"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_sales_saved" model="ir.rule">
+        <field name="name">KachCare sales: no saved items</field>
+        <field name="model_id" ref="model_kach_vet_saved"/>
+        <field name="domain_force">[(0, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_sales'))]"/>
+    </record>
+    <record id="rule_manager_res_partner" model="ir.rule">
+        <field name="name">KachCare: managers see all (res partner)</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_farm" model="ir.rule">
+        <field name="name">KachCare: managers see all (farm)</field>
+        <field name="model_id" ref="model_kach_vet_farm"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_unit" model="ir.rule">
+        <field name="name">KachCare: managers see all (unit)</field>
+        <field name="model_id" ref="model_kach_vet_unit"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_farm_record" model="ir.rule">
+        <field name="name">KachCare: managers see all (farm record)</field>
+        <field name="model_id" ref="model_kach_vet_farm_record"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_farm_member" model="ir.rule">
+        <field name="name">KachCare: managers see all (farm member)</field>
+        <field name="model_id" ref="model_kach_vet_farm_member"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_animal" model="ir.rule">
+        <field name="name">KachCare: managers see all (animal)</field>
+        <field name="model_id" ref="model_kach_vet_animal"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_allergy" model="ir.rule">
+        <field name="name">KachCare: managers see all (allergy)</field>
+        <field name="model_id" ref="model_kach_vet_allergy"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_health_record" model="ir.rule">
+        <field name="name">KachCare: managers see all (health record)</field>
+        <field name="model_id" ref="model_kach_vet_health_record"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_reminder" model="ir.rule">
+        <field name="name">KachCare: managers see all (reminder)</field>
+        <field name="model_id" ref="model_kach_vet_reminder"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_prescription" model="ir.rule">
+        <field name="name">KachCare: managers see all (prescription)</field>
+        <field name="model_id" ref="model_kach_vet_prescription"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_event" model="ir.rule">
+        <field name="name">KachCare: managers see all (event)</field>
+        <field name="model_id" ref="model_kach_vet_event"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_manager_saved" model="ir.rule">
+        <field name="name">KachCare: managers see all (saved)</field>
+        <field name="model_id" ref="model_kach_vet_saved"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+</odoo>

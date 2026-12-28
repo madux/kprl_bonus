@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_kach_vet_call_vet" model="ir.rule">
+        <field name="name">KachCare: own calls</field>
+        <field name="model_id" ref="model_kach_vet_call"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
+    </record>
+    <record id="rule_kach_vet_call_manager" model="ir.rule">
+        <field name="name">KachCare: all calls</field>
+        <field name="model_id" ref="model_kach_vet_call"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <data noupdate="1">
+        <record id="cron_kach_vet_calls" model="ir.cron">
+            <field name="name">KachCare: close calls nobody ended</field>
+            <field name="model_id" ref="model_kach_vet_call"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_kach_vet_calls()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="numbercall">-1</field>
+        </record>
+    </data>
+</odoo>

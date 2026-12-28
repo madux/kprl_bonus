@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="kach_vet.VerifyEmail">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <EmptyState t-if="state.done" icon="'check'" title="'Email confirmed'">
+                <Button onClick="() => this.home()">Continue</Button>
+            </EmptyState>
+            <EmptyState t-else="" icon="'info'" title="'Confirm your email address'">
+                <p t-if="state.problem" role="alert" t-esc="state.problem"/>
+                <Button loading="state.busy" onClick="() => this.confirm()">Confirm my email</Button>
+                <Button variant="'tertiary'" onClick="() => this.home()">Go to KachCare</Button>
+            </EmptyState>
+        </div>
+    </t>
+</templates>

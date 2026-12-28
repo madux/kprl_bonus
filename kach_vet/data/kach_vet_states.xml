@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nigeria's 36 states and the FCT (ISO 3166-2:NG); Odoo does not ship them -->
+    <data noupdate="1">
+        <record id="state_ng_ab" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">AB</field><field name="name">Abia</field></record>
+        <record id="state_ng_ad" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">AD</field><field name="name">Adamawa</field></record>
+        <record id="state_ng_ak" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">AK</field><field name="name">Akwa Ibom</field></record>
+        <record id="state_ng_an" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">AN</field><field name="name">Anambra</field></record>
+        <record id="state_ng_ba" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">BA</field><field name="name">Bauchi</field></record>
+        <record id="state_ng_by" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">BY</field><field name="name">Bayelsa</field></record>
+        <record id="state_ng_be" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">BE</field><field name="name">Benue</field></record>
+        <record id="state_ng_bo" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">BO</field><field name="name">Borno</field></record>
+        <record id="state_ng_cr" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">CR</field><field name="name">Cross River</field></record>
+        <record id="state_ng_de" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">DE</field><field name="name">Delta</field></record>
+        <record id="state_ng_eb" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">EB</field><field name="name">Ebonyi</field></record>
+        <record id="state_ng_ed" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">ED</field><field name="name">Edo</field></record>
+        <record id="state_ng_ek" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">EK</field><field name="name">Ekiti</field></record>
+        <record id="state_ng_en" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">EN</field><field name="name">Enugu</field></record>
+        <record id="state_ng_fc" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">FC</field><field name="name">Federal Capital Territory</field></record>
+        <record id="state_ng_go" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">GO</field><field name="name">Gombe</field></record>
+        <record id="state_ng_im" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">IM</field><field name="name">Imo</field></record>
+        <record id="state_ng_ji" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">JI</field><field name="name">Jigawa</field></record>
+        <record id="state_ng_kd" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">KD</field><field name="name">Kaduna</field></record>
+        <record id="state_ng_kn" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">KN</field><field name="name">Kano</field></record>
+        <record id="state_ng_kt" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">KT</field><field name="name">Katsina</field></record>
+        <record id="state_ng_ke" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">KE</field><field name="name">Kebbi</field></record>
+        <record id="state_ng_ko" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">KO</field><field name="name">Kogi</field></record>
+        <record id="state_ng_kw" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">KW</field><field name="name">Kwara</field></record>
+        <record id="state_ng_la" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">LA</field><field name="name">Lagos</field></record>
+        <record id="state_ng_na" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">NA</field><field name="name">Nasarawa</field></record>
+        <record id="state_ng_ni" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">NI</field><field name="name">Niger</field></record>
+        <record id="state_ng_og" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">OG</field><field name="name">Ogun</field></record>
+        <record id="state_ng_on" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">ON</field><field name="name">Ondo</field></record>
+        <record id="state_ng_os" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">OS</field><field name="name">Osun</field></record>
+        <record id="state_ng_oy" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">OY</field><field name="name">Oyo</field></record>
+        <record id="state_ng_pl" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">PL</field><field name="name">Plateau</field></record>
+        <record id="state_ng_ri" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">RI</field><field name="name">Rivers</field></record>
+        <record id="state_ng_so" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">SO</field><field name="name">Sokoto</field></record>
+        <record id="state_ng_ta" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">TA</field><field name="name">Taraba</field></record>
+        <record id="state_ng_yo" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">YO</field><field name="name">Yobe</field></record>
+        <record id="state_ng_za" model="res.country.state"><field name="country_id" ref="base.ng"/><field name="code">ZA</field><field name="name">Zamfara</field></record>
+    </data>
+</odoo>

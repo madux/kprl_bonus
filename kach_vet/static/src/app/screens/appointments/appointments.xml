@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.Appointments">
+        <div class="kach_vet_page_narrow">
+            <Button block="true" onClick="() => this.go('/appointments/new')">Book an appointment</Button>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <EmptyState t-elif="!state.data.items.length" icon="'calendar'" title="'No appointments yet'"/>
+            <ul t-else="" class="kach_vet_lines kach_vet_stagger">
+                <li t-foreach="state.data.items" t-as="a" t-key="a.id">
+                    <button type="button" class="kach_vet_item" t-on-click="() => this.go('/appointments/' + a.id)">
+                        <span class="kach_vet_grow kach_vet_product_text"><b t-esc="when(a.start)"/><small><t t-esc="a.type_label"/> · <t t-esc="a.vet"/></small></span>
+                        <span class="kach_vet_pill" t-att-class="{ kach_vet_pill_danger: a.status === 'cancelled' }" t-esc="a.status_label"/>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.NewAppointment">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="4"/>
+            <t t-else="">
+                <t t-set="o" t-value="state.data"/>
+                <section class="kach_vet_panel">
+                    <h3>What kind?</h3>
+                    <Segmented label="'Kind of appointment'" options="types" value="form.type" onSelect="(v) => this.pickType(v)"/>
+                    <p class="kach_vet_text_2" t-esc="fee ? 'Fee: ' + naira(fee) : 'Free'"/>
+                    <t t-if="form.type === 'visit'">
+                        <label t-if="o.farms.length" class="kach_vet_control"><span>Which farm?</span>
+                            <select t-on-change="(ev) => this.pickFarm(ev.target.value)">
+                                <option t-foreach="o.farms" t-as="f" t-key="f.id" t-att-value="f.id" t-att-selected="f.id === o.farm_id" t-esc="f.state ? f.name + ' · ' + f.state : f.name"/>
+                            </select>
+                        </label>
+                        <p t-else="" class="kach_vet_text_2">Add your farm, with its state, to book a visit.</p>
+                    </t>
+                    <p t-if="form.type === 'video'" class="kach_vet_text_2">The call happens here in KachCare. You can join from 10 minutes before. It is not recorded.</p>
+                </section>
+
+                <p t-if="o.case_vet" class="kach_vet_text_2">Times with <t t-esc="o.case_vet"/>, who has your case.</p>
+                <EmptyState t-if="!days.length" icon="'calendar'" title="'No free times'" text="'Try another kind of appointment, or look again later.'"/>
+                <section t-else="" class="kach_vet_panel">
+                    <h3>When?</h3>
+                    <div class="kach_vet_daystrip" role="group" aria-label="Day">
+                        <button t-foreach="days" t-as="d" t-key="d.key" type="button" class="kach_vet_day" t-att-class="{ kach_vet_day_on: d.key === day.key }"
+                                t-att-aria-pressed="d.key === day.key ? 'true' : 'false'" t-on-click="() => { this.form.day = d.key; this.form.slot = null; }">
+                            <small t-esc="d.weekday"/><b t-esc="d.date"/>
+                        </button>
+                    </div>
+                    <div class="kach_vet_times kach_vet_stagger" t-key="day.key + form.type">
+                        <button t-foreach="day.slots" t-as="s" t-key="s.id" type="button" class="kach_vet_time" t-att-class="{ kach_vet_day_on: s.id === form.slot }"
+                                t-att-aria-pressed="s.id === form.slot ? 'true' : 'false'" t-on-click="() => this.form.slot = s.id">
+                            <b t-esc="clock(s.start)"/><small t-esc="s.vet"/>
+                        </button>
+                    </div>
+                </section>
+
+                <section t-if="chosen" class="kach_vet_panel kach_vet_summary" t-key="chosen.id">
+                    <h3 t-esc="when(chosen.start)"/>
+                    <p><t t-esc="o.types.find((t) => t.id === form.type).label"/> with <t t-esc="chosen.vet"/></p>
+                    <p t-if="form.type === 'phone' and o.phone" class="kach_vet_text_2">We will use <t t-esc="o.phone"/>.</p>
+                    <label class="kach_vet_control"><span>What is it about? (optional)</span><textarea rows="3" maxlength="500" t-model="form.note"/></label>
+                    <p t-if="fee" class="kach_vet_text_2">The time is held for 30 minutes while you pay.</p>
+                    <p t-if="fee and !o.can_pay" class="kach_vet_late">Online payment is not set up yet. Contact KPRL.</p>
+                </section>
+                <div t-if="chosen" class="kach_vet_savebar kach_vet_actions">
+                    <Button block="true" loading="state.busy" disabled="!!fee and !o.can_pay" onClick="() => this.book()">
+                        <t t-if="fee">Pay <t t-esc="naira(fee)"/></t><t t-else="">Book</t>
+                    </Button>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.AppointmentDetail">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <t t-else="">
+                <t t-set="a" t-value="state.data"/>
+                <header class="kach_vet_row">
+                    <div class="kach_vet_grow"><h2 t-esc="when(a.start)"/><p class="kach_vet_text_2">Nigeria time · until <t t-esc="clock(a.end)"/></p></div>
+                    <span class="kach_vet_pill" t-att-class="{ kach_vet_pill_danger: a.status === 'cancelled' }" t-esc="a.status_label"/>
+                </header>
+                <section class="kach_vet_panel">
+                    <div class="kach_vet_sum"><span>Kind</span><b t-esc="a.type_label"/></div>
+                    <div class="kach_vet_sum"><span>With</span><b t-esc="a.vet"/></div>
+                    <div t-if="a.farm" class="kach_vet_sum"><span>Farm</span><b t-esc="a.farm"/></div>
+                    <div t-if="a.fee_kobo" class="kach_vet_sum"><span t-esc="a.paid ? 'Paid' : 'Fee'"/><b t-esc="naira(a.fee_kobo)"/></div>
+                    <p t-if="a.note" class="kach_vet_pre" t-esc="a.note"/>
+                </section>
+                <section t-if="a.type === 'video' and a.status === 'booked'" class="kach_vet_panel">
+                    <Button t-if="a.can_join" block="true" loading="calls.busy" onClick="() => this.calls.place('video', { appointment_id: a.id })">Join the video call</Button>
+                    <p class="kach_vet_text_2"><t t-if="!a.can_join">You can join here from 10 minutes before the time. </t>Calls are not recorded.</p>
+                </section>
+                <section t-if="a.can_pay" class="kach_vet_panel">
+                    <p>This time is held until <t t-esc="clock(a.hold_until)"/>. We have not received the payment yet.</p>
+                    <Button loading="state.busy" onClick="() => this.act('pay')">Pay <t t-esc="naira(a.fee_kobo)"/></Button>
+                </section>
+                <p t-if="a.refund_due" class="kach_vet_banner_info">KPRL will refund your fee.</p>
+                <Button t-if="a.case_id" variant="'secondary'" block="true" onClick="() => this.go('/vet/cases/' + a.case_id)">Open the case</Button>
+                <a t-if="a.invoice_url" class="kach_vet_button kach_vet_button_secondary kach_vet_block" t-att-href="a.invoice_url">Download invoice (PDF)</a>
+                <Button t-if="a.can_cancel" variant="'tertiary'" block="true" loading="state.busy" onClick="() => this.act('cancel')">Cancel appointment</Button>
+                <p t-elif="a.status === 'booked'" class="kach_vet_text_2">It is less than 2 hours away, so it can no longer be cancelled here.</p>
+            </t>
+        </div>
+    </t>
+</templates>

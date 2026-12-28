@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="kach_vet.Bell">
+        <Dropdown t-if="state.show" position="'bottom-end'" beforeOpen.bind="load" menuClass="'kach_vet_bell_menu'">
+            <t t-set-slot="toggler">
+                <i class="fa fa-lg fa-bell" role="img" aria-label="KachCare alerts" title="KachCare alerts"/>
+                <span t-if="state.count" class="kach_vet_bell_count badge rounded-pill" t-esc="state.count > 9 ? '9+' : state.count"/>
+            </t>
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                <b>KachCare alerts</b>
+                <button t-if="state.count" type="button" class="btn btn-link btn-sm p-0" t-on-click="readAll">Mark all as read</button>
+            </div>
+            <div t-if="!state.items.length" class="px-3 py-3 text-muted">No alerts yet.</div>
+            <DropdownItem t-foreach="state.items" t-as="item" t-key="item.id" onSelected="() => this.open(item)" class="'kach_vet_bell_item'">
+                <div t-att-class="{ 'fw-bold': !item.read }" t-esc="item.title"/>
+                <div t-if="item.body" class="text-muted text-truncate" t-esc="item.body"/>
+                <small class="text-muted" t-esc="item.when"/>
+            </DropdownItem>
+        </Dropdown>
+    </t>
+    <t t-name="kach_vet.ThemeButton">
+        <button t-if="desk.on" type="button" class="kach_vet_themebutton" t-on-click="() => this.desk.toggle()"
+                t-att-title="desk.dark ? 'Use light mode' : 'Use dark mode'" t-att-aria-label="desk.dark ? 'Use light mode' : 'Use dark mode'">
+            <KachVetIcon name="desk.dark ? 'sun' : 'moon'" size="18"/>
+        </button>
+    </t>
+</templates>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kach_vet_canned_reply_tree" model="ir.ui.view">
+        <field name="name">kach_vet.canned.reply.tree</field>
+        <field name="model">kach_vet.canned.reply</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" editable="bottom">
+                <field name="shortcut"/>
+                <field name="body"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_kach_vet_canned_replies" model="ir.actions.act_window">
+        <field name="name">Canned replies</field>
+        <field name="res_model">kach_vet.canned.reply</field>
+        <field name="view_mode">tree</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No canned replies yet</p>
+            <p>Professionals type / in the reply box on the dashboard to use one.</p></field>
+    </record>
+
+    <record id="view_kach_vet_disease_tree" model="ir.ui.view">
+        <field name="name">kach_vet.disease.tree</field>
+        <field name="model">kach_vet.disease</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="species_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="checks" placeholder="One check per line"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_kach_vet_diseases" model="ir.actions.act_window">
+        <field name="name">Notifiable diseases</field>
+        <field name="res_model">kach_vet.disease</field>
+        <field name="view_mode">tree</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="action_kach_vet_pro" model="ir.actions.act_url">
+        <field name="name">Professional dashboard</field>
+        <field name="url">/app/pro</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_kach_vet_pro" name="Vet dashboard" parent="menu_kach_vet_root" action="action_kach_vet_pro" sequence="39" groups="kach_vet.group_kach_vet_vet"/>
+    <menuitem id="menu_kach_vet_canned_replies" name="Canned replies" parent="menu_kach_vet_config" action="action_kach_vet_canned_replies" sequence="6"/>
+    <menuitem id="menu_kach_vet_diseases" name="Notifiable diseases" parent="menu_kach_vet_config" action="action_kach_vet_diseases" sequence="7"/>
+</odoo>

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kach_vet_data_request_tree" model="ir.ui.view">
+        <field name="name">kach_vet.data.request.tree</field>
+        <field name="model">kach_vet.data.request</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" string="Data requests" decoration-muted="state in ('done', 'cancelled')"
+                  decoration-danger="state in ('failed', 'blocked')">
+                <field name="partner_id"/>
+                <field name="kind"/>
+                <field name="create_date" string="Requested"/>
+                <field name="due_at"/>
+                <field name="state" widget="kach_vet_status"/>
+                <field name="note"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_data_request_form" model="ir.ui.view">
+        <field name="name">kach_vet.data.request.form</field>
+        <field name="model">kach_vet.data.request</field>
+        <field name="arch" type="xml">
+            <form string="Data request">
+                <header>
+                    <button name="action_run" type="object" string="Handle now" class="btn-primary"
+                            invisible="state not in ('pending', 'failed', 'blocked')"
+                            confirm="Run this request now? A deletion cannot be undone."/>
+                    <button name="action_cancel" type="object" string="Cancel request" invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="id" options="{'no_create': True}"/>
+                            <field name="kind" readonly="id"/>
+                        </group>
+                        <group>
+                            <field name="due_at" readonly="1"/>
+                            <field name="done_on"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                    <field name="attachment_ids" widget="many2many_binary" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_kach_vet_data_requests" model="ir.actions.act_window">
+        <field name="name">Data requests</field>
+        <field name="res_model">kach_vet.data.request</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No data requests</p>
+            <p>Exports and account deletions asked for in the app. Add one here for a request received by email (answer within 30 days).</p>
+        </field>
+    </record>
+    <menuitem id="menu_kach_vet_data_requests" name="Data requests" parent="menu_kach_vet_customers_top"
+              action="action_kach_vet_data_requests" sequence="9" groups="kach_vet.group_kach_vet_manager"/>
+
+    <!-- The PDF summary that goes with the JSON export -->
+    <template id="report_export">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="data" t-value="doc._kach_vet_export_data()"/>
+                <!-- "article" makes Odoo wrap the page in its report layout, which declares UTF-8 -->
+                <div class="article"><div class="page">
+                    <h2>Your KachCare data</h2>
+                    <p t-esc="data['profile']['name']"/>
+                    <p>
+                        <span t-esc="data['profile']['email']"/><br/>
+                        <span t-esc="data['profile']['kach_vet_phone']"/>
+                    </p>
+                    <p>This summary counts what KachCare holds about you. The JSON file sent with it has every record.</p>
+                    <table class="table table-sm">
+                        <tbody>
+                            <t t-foreach="[('Animals', 'animals'), ('Farms', 'farms'), ('Flocks and herds', 'flocks_and_herds'),
+                                           ('Daily records', 'daily_records'), ('Health records', 'health_records'),
+                                           ('Reminders', 'reminders'), ('Consultations', 'consultations'),
+                                           ('Saved items', 'saved'), ('Signed-in devices', 'devices')]" t-as="row">
+                                <tr><td t-esc="row[0]"/><td class="text-end" t-esc="len(data[row[1]])"/></tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <t t-if="data['animals']">
+                        <h4>Animals</h4>
+                        <ul><li t-foreach="data['animals']" t-as="row"><t t-esc="row['name']"/> · <t t-esc="row['species_id']"/></li></ul>
+                    </t>
+                    <t t-if="data['farms']">
+                        <h4>Farms</h4>
+                        <ul><li t-foreach="data['farms']" t-as="row" t-esc="row['name']"/></ul>
+                    </t>
+                    <t t-if="data['consents']">
+                        <h4>Your choices</h4>
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr t-foreach="data['consents']" t-as="row">
+                                    <td t-esc="dict(doc.env['kach_vet.consent']._fields['consent_type'].selection)[row['consent_type']]"/>
+                                    <td t-esc="'Agreed' if row['granted'] else 'Not agreed'"/>
+                                    <td t-esc="row['policy_version']"/>
+                                    <td t-esc="str(row['create_date'])[:10]"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                </div></div>
+            </t>
+        </t>
+    </template>
+    <record id="action_report_export" model="ir.actions.report">
+        <field name="name">KachCare data summary</field>
+        <field name="model">kach_vet.data.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">kach_vet.report_export</field>
+        <field name="report_file">kach_vet.report_export</field>
+    </record>
+</odoo>

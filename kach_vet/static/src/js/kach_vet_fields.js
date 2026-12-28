@@ -11,15 +11,14 @@ const fields = registry.category("fields");
 
 export const KACH_VET_STATUS = {
     Draft: "grey", Pending: "amber", Approved: "blue", Applied: "green", Rejected: "red", Withdrawn: "grey",
-    Open: "green", Submitted: "blue", Published: "green", Withheld: "red", Released: "grey", Posted: "blue",
-    Active: "green", Inactive: "grey", Closed: "grey", "Written off": "red", "In arrears": "red", Disbursed: "blue",
-    Accepted: "green", Declined: "red", Waiting: "amber", Skipped: "grey", Suspended: "amber", Exited: "grey",
+    Open: "green", Submitted: "blue", Published: "green", Withheld: "red", Released: "grey",
+    Active: "green", Inactive: "grey", Closed: "grey",
+    Accepted: "green", Declined: "red", Waiting: "amber", Skipped: "grey", Suspended: "amber",
     Below: "red", Within: "green", Above: "amber", Held: "amber", Paid: "green", Missed: "red", Upcoming: "grey",
-    Due: "amber", Settled: "green", "On leave": "amber", "Notice period": "amber", Restructured: "violet", Declared: "green",
+    Due: "amber", Ringing: "amber", "On the call": "blue", Ended: "green",
     New: "violet", Assigned: "blue", "In progress": "blue", "Waiting customer": "amber", Done: "green", Cancelled: "grey",
     Scheduled: "blue", Sent: "violet", "In review": "amber", Retired: "grey", Archived: "grey", Sold: "grey", Deceased: "red",
-    Normal: "grey", Urgent: "amber", Emergency: "red",
-    Contribution: "green", Withdrawal: "red", Dividend: "violet", "Entry fee": "grey", Refund: "blue", Payout: "blue",
+    Normal: "grey", Urgent: "red", Emergency: "red", "Within 24 hours": "amber", Booked: "blue", Failed: "red", Blocked: "red", Placed: "amber", Packed: "blue", Dispatched: "violet", Confirmed: "blue", Delivered: "green", "Awaiting payment": "amber",
 };
 
 export class KachVetStatusField extends Component {
@@ -37,7 +36,7 @@ export class KachVetStatusField extends Component {
         return value ? String(value) : "";
     }
     get cls() {
-        const key = Object.keys(KACH_VET_STATUS).find((k) => this.label === k || this.label.startsWith(k + " "));
+        const key = this.label in KACH_VET_STATUS ? this.label : Object.keys(KACH_VET_STATUS).find((k) => this.label.startsWith(k + " "));
         return "kach_vet_" + (KACH_VET_STATUS[key] || "grey");
     }
 }
@@ -66,7 +65,7 @@ export class KachVetPersonField extends Component {
         return initials(this.value && this.value.name);
     }
     get color() {
-        const colors = ["#2563EB", "#7C3AED", "#DB2777", "#0891B2", "#059669", "#D97706", "#DC2626", "#4F46E5"];
+        const colors = ["#2563eb", "#1d4ed8", "#0a0a0a", "#52525b"];
         let s = 0;
         for (const ch of String((this.value && this.value.name) || "?")) s += ch.charCodeAt(0);
         return colors[s % colors.length];

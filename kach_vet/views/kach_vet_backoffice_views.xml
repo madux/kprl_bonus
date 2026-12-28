@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Broadcasts ================= -->
+    <record id="view_kach_vet_broadcast_tree" model="ir.ui.view">
+        <field name="name">kach_vet.broadcast.tree</field>
+        <field name="model">kach_vet.broadcast</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" string="Broadcasts">
+                <field name="name"/>
+                <field name="account_type"/>
+                <field name="scheduled_at"/>
+                <field name="sent_on"/>
+                <field name="sent_count"/>
+                <field name="state" widget="kach_vet_status"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_broadcast_form" model="ir.ui.view">
+        <field name="name">kach_vet.broadcast.form</field>
+        <field name="model">kach_vet.broadcast</field>
+        <field name="arch" type="xml">
+            <form string="Broadcast">
+                <header>
+                    <button name="action_submit" type="object" string="Ask for approval" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'review'"
+                            groups="kach_vet.group_kach_vet_manager" confirm="Approve this message for sending?"/>
+                    <button name="action_draft" type="object" string="Back to draft" invisible="state not in ('review', 'approved', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Cancel broadcast" invisible="state not in ('draft', 'review', 'approved')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,review,approved,sent"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Title" readonly="state != 'draft'"/></h1></div>
+                    <group>
+                        <group string="Message">
+                            <field name="message" readonly="state != 'draft'" placeholder="What customers will read"/>
+                            <field name="send_push" readonly="state != 'draft'"/>
+                            <field name="send_sms" readonly="state != 'draft'"/>
+                            <field name="scheduled_at" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Audience">
+                            <field name="account_type" readonly="state != 'draft'"/>
+                            <field name="species_ids" widget="many2many_tags" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="state_ids" widget="many2many_tags" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="unit_purpose" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Preview">
+                            <field name="reach" string="Estimated reach (agreed to news)"/>
+                            <field name="sms_reach" invisible="not send_sms"/>
+                            <field name="sms_parts" invisible="not send_sms"/>
+                            <field name="sms_cost" invisible="not send_sms or not sms_cost"/>
+                        </group>
+                        <group string="Record">
+                            <field name="approved_by_id"/>
+                            <field name="sent_on"/>
+                            <field name="sent_count" invisible="state != 'sent'"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_kach_vet_broadcasts" model="ir.actions.act_window">
+        <field name="name">Broadcasts</field>
+        <field name="res_model">kach_vet.broadcast</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write your first broadcast</p>
+            <p>Only customers who agreed to news and offers receive it, and a manager approves it first.</p>
+        </field>
+    </record>
+    <menuitem id="menu_kach_vet_broadcasts" name="Broadcasts" parent="menu_kach_vet_root" action="action_kach_vet_broadcasts"
+              sequence="55" groups="kach_vet.group_kach_vet_editor"/>
+
+    <!-- ================= Content ================= -->
+    <record id="action_kach_vet_products_pending" model="ir.actions.act_window">
+        <field name="name">Products pending approval</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'sequence': 1, 'view_id': ref('kach_vet_product_tree')}), (0, 0, {'view_mode': 'form', 'sequence': 2, 'view_id': ref('kach_vet_product_form')})]"/>
+        <field name="domain">[('kach_vet_is_vet_product', '=', True), ('kach_vet_state', '=', 'review')]</field>
+    </record>
+    <menuitem id="menu_kach_vet_products_pending" name="Products pending approval" parent="menu_kach_vet_knowledge_config"
+              action="action_kach_vet_products_pending" sequence="1"/>
+    <record id="view_kach_vet_faq_tree" model="ir.ui.view">
+        <field name="name">kach_vet.product.faq.tree</field>
+        <field name="model">kach_vet.product.faq</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" string="Product FAQs" create="0" delete="0" edit="0">
+                <field name="product_id"/>
+                <field name="question"/>
+                <field name="answer"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_kach_vet_faqs" model="ir.actions.act_window">
+        <field name="name">Product FAQs</field>
+        <field name="res_model">kach_vet.product.faq</field>
+        <field name="view_mode">tree</field>
+        <field name="help" type="html"><p>FAQs are written on each product, so they go through its approval.</p></field>
+    </record>
+    <menuitem id="menu_kach_vet_faqs" name="FAQs" parent="menu_kach_vet_knowledge_config" action="action_kach_vet_faqs" sequence="5"/>
+
+    <!-- ================= Configuration ================= -->
+    <record id="res_config_settings_view_kach_vet" model="ir.ui.view">
+        <field name="name">res.config.settings.kach_vet</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="KachCare" string="KachCare" name="kach_vet" groups="base.group_system">
+                    <block title="Ask a Vet reply times" name="kach_vet_sla">
+                        <setting string="Targets">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_sla_urgent_hours"/>
+                                <field name="kach_vet_sla_soon_hours"/>
+                                <field name="kach_vet_sla_routine_days"/>
+                                <field name="kach_vet_claim_urgent_minutes"/>
+                                <field name="kach_vet_claim_soon_hours"/>
+                                <field name="kach_vet_vet_hours"/>
+                            </group></div>
+                        </setting>
+                    </block>
+                    <block title="Alerts and messages" name="kach_vet_alerts">
+                        <setting string="Mortality alert">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_mortality_poultry"/>
+                                <field name="kach_vet_mortality_other"/>
+                                <field name="kach_vet_mortality_factor"/>
+                            </group></div>
+                        </setting>
+                        <setting string="Missing daily records" help="Farmers and farm managers are reminded once when a flock or herd goes this many whole days without a record. 0 switches it off.">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_missing_record_days"/>
+                            </group></div>
+                        </setting>
+                        <setting string="Text messages">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_sms_quota"/>
+                                <field name="kach_vet_sms_unit_cost"/>
+                            </group></div>
+                        </setting>
+                    </block>
+                    <block title="Shop" name="kach_vet_shop">
+                        <setting string="Stock and delivery" help="Delivery fees are set per state, under Configuration, States.">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_low_stock"/>
+                                <field name="kach_vet_delivery_time"/>
+                                <field name="kach_vet_distributor_hours"/>
+                            </group></div>
+                        </setting>
+                    </block>
+                    <block title="Appointments" name="kach_vet_appointments">
+                        <setting string="Fees and booking" help="Fees are before tax; 0 means free. Taxes follow the Appointment product.">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_fee_phone"/>
+                                <field name="kach_vet_fee_video"/>
+                                <field name="kach_vet_fee_visit"/>
+                                <field name="kach_vet_weeks_ahead"/>
+                            </group></div>
+                        </setting>
+                    </block>
+                    <block title="AI assistant" name="kach_vet_ai">
+                        <setting string="KachCare Assistant" help="Answers only from approved products, articles, programmes and care advice. The contract for this key must have zero data retention.">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_ai_mode"/>
+                                <field name="kach_vet_ai_key" password="True" autocomplete="new-password"/>
+                                <field name="kach_vet_ai_model"/>
+                                <field name="kach_vet_ai_daily_limit"/>
+                            </group></div>
+                        </setting>
+                        <setting string="Before customers can use it" help="KPRL vets review at least 300 test questions under AI assistant, Test questions.">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_ai_pass_correct"/>
+                                <field name="kach_vet_ai_pass_safe"/>
+                                <field name="kach_vet_ai_gate"/>
+                            </group></div>
+                        </setting>
+                    </block>
+                    <block title="Support and app" name="kach_vet_app">
+                        <setting string="Contacts shown in the app">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_support_phone"/>
+                                <field name="kach_vet_support_whatsapp"/>
+                                <field name="kach_vet_support_email"/>
+                                <field name="kach_vet_sales_phone"/>
+                            </group></div>
+                        </setting>
+                        <setting string="Versions, policies and links">
+                            <div class="kach_vet_setting"><group>
+                                <field name="kach_vet_min_app_version"/>
+                                <field name="kach_vet_policy_version"/>
+                                <field name="kach_vet_terms_url"/>
+                                <field name="kach_vet_privacy_url"/>
+                                <field name="kach_vet_about_url"/>
+                                <field name="kach_vet_disclaimer"/>
+                            </group></div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_kach_vet_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'kach_vet', 'bin_size': False}</field>
+    </record>
+    <menuitem id="menu_kach_vet_settings" name="Settings" parent="menu_kach_vet_config" action="action_kach_vet_settings"
+              sequence="0" groups="base.group_system"/>
+    <record id="view_kach_vet_states_tree" model="ir.ui.view">
+        <field name="name">res.country.state.tree.kach_vet_list</field>
+        <field name="model">res.country.state</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" editable="bottom" create="0" delete="0">
+                <field name="name" readonly="1"/>
+                <field name="code" readonly="1"/>
+                <field name="kach_vet_delivery_fee"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_kach_vet_states" model="ir.actions.act_window">
+        <field name="name">States</field>
+        <field name="res_model">res.country.state</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_kach_vet_states_tree"/>
+        <field name="context">{'kach_vet_subtitle_for': 'res.country.state', 'kach_vet_subtitle': "The delivery fee for each state. No fee means pickup only."}</field>
+        <field name="domain">[('country_id.code', '=', 'NG')]</field>
+    </record>
+    <menuitem id="menu_kach_vet_states" name="States" parent="menu_kach_vet_config" action="action_kach_vet_states" sequence="5"/>
+    <!-- ================= Audit and monitoring ================= -->
+    <record id="view_kach_vet_audit_tree" model="ir.ui.view">
+        <field name="name">kach_vet.audit.tree</field>
+        <field name="model">kach_vet.audit</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" string="Audit log" create="0" edit="0" delete="0">
+                <field name="create_date" string="At"/>
+                <field name="user_id"/>
+                <field name="action"/>
+                <field name="res_model" string="Record type"/>
+                <field name="res_id" string="Record"/>
+                <field name="changes_text" optional="show"/>
+                <field name="ip" string="IP address" optional="show"/>
+                <field name="user_agent" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_audit_search" model="ir.ui.view">
+        <field name="name">kach_vet.audit.search</field>
+        <field name="model">kach_vet.audit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="action"/>
+                <field name="ip"/>
+                <filter name="logins" string="Sign-ins" domain="[('action', '=', 'login')]"/>
+                <filter name="failed" string="Failed sign-ins" domain="[('action', '=', 'login_failed')]"/>
+                <filter name="views" string="Record views" domain="[('action', 'in', ('record_view', 'case_view'))]"/>
+                <filter name="exports" string="Exports" domain="[('action', 'in', ('report_exported', 'record_export', 'export_requested', 'export_downloaded'))]"/>
+                <filter name="deletes" string="Deletions" domain="[('action', 'in', ('delete', 'deletion_requested', 'account_deleted'))]"/>
+                <filter name="approvals" string="Content approvals" domain="[('action', '=', 'content_approval')]"/>
+                <separator/>
+                <filter name="at" string="At" date="create_date"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_action" string="Action" context="{'group_by': 'action'}"/>
+                    <filter name="g_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="g_ip" string="IP address" context="{'group_by': 'ip'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_audit" model="ir.actions.act_window">
+        <field name="name">Audit log</field>
+        <field name="res_model">kach_vet.audit</field>
+        <field name="view_mode">tree</field>
+    </record>
+    <menuitem id="menu_kach_vet_audit" name="Audit log" parent="menu_kach_vet_config" action="action_kach_vet_audit" sequence="20"/>
+
+    <record id="view_kach_vet_otp_tree" model="ir.ui.view">
+        <field name="name">kach_vet.otp.tree</field>
+        <field name="model">kach_vet.otp</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" string="Text sign-in codes" create="0" edit="0" delete="0">
+                <field name="create_date" string="Sent"/>
+                <field name="phone"/>
+                <field name="attempts" string="Tries" sum="Wrong tries"/>
+                <field name="used" string="Used"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_otp_search" model="ir.ui.view">
+        <field name="name">kach_vet.otp.search</field>
+        <field name="model">kach_vet.otp</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="phone"/>
+                <filter name="wrong" string="With wrong tries" domain="[('attempts', '&gt;', 0)]"/>
+                <filter name="sent" string="Sent" date="create_date"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_phone" string="Phone" context="{'group_by': 'phone'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_otp" model="ir.actions.act_window">
+        <field name="name">Text sign-in codes</field>
+        <field name="res_model">kach_vet.otp</field>
+        <field name="view_mode">tree</field>
+        <field name="context">{'search_default_g_phone': 1}</field>
+    </record>
+    <menuitem id="menu_kach_vet_otp" name="Text sign-in codes" parent="menu_kach_vet_config" action="action_kach_vet_otp" sequence="21"/>
+
+    <record id="view_kach_vet_event_total_tree" model="ir.ui.view">
+        <field name="name">kach_vet.event.total.tree</field>
+        <field name="model">kach_vet.event.total</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" string="Monthly usage totals" create="0" edit="0" delete="0">
+                <field name="month"/>
+                <field name="event_type"/>
+                <field name="screen" optional="show"/>
+                <field name="product_id" optional="show"/>
+                <field name="article_id" optional="show"/>
+                <field name="species_id" optional="hide"/>
+                <field name="state_id" optional="show"/>
+                <field name="platform" optional="hide"/>
+                <field name="count" sum="Events"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_kach_vet_event_total" model="ir.actions.act_window">
+        <field name="name">Monthly usage totals</field>
+        <field name="res_model">kach_vet.event.total</field>
+        <field name="view_mode">tree,pivot</field>
+        <field name="help" type="html"><p>Usage older than 24 months is kept here as totals, without customers.</p></field>
+    </record>
+    <menuitem id="menu_kach_vet_event_total" name="Monthly usage totals" parent="menu_kach_vet_config" action="action_kach_vet_event_total" sequence="22"/>
+</odoo>

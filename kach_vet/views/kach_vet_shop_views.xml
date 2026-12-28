@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kach_vet_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.kach_vet</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="kach_vet_app" invisible="1"/>
+                <button name="action_kach_vet_packed" type="object" string="Mark packed"
+                        invisible="not kach_vet_app or state != 'sale' or kach_vet_packed_on or kach_vet_dispatched_on or kach_vet_delivered_on"/>
+                <button name="action_kach_vet_dispatched" type="object" string="Mark dispatched"
+                        invisible="not kach_vet_app or state != 'sale' or kach_vet_dispatched_on or kach_vet_delivered_on"/>
+                <button name="action_kach_vet_delivered" type="object" string="Mark delivered"
+                        invisible="not kach_vet_app or state != 'sale' or kach_vet_delivered_on"/>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <field name="kach_vet_route" invisible="1"/>
+                <button name="action_kach_vet_take_back" type="object" string="Take back to KPRL"
+                        confirm="The distributors will no longer handle this order. Continue?"
+                        invisible="not kach_vet_app or state != 'sale' or kach_vet_route not in ('offered', 'distributor') or kach_vet_dispatched_on or kach_vet_delivered_on"/>
+                <button name="action_kach_vet_offer_again" type="object" string="Offer to distributors"
+                        invisible="not kach_vet_app or state != 'sale' or kach_vet_route in ('offered', 'distributor') or kach_vet_dispatched_on or kach_vet_delivered_on"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="KachCare" name="kach_vet" invisible="not kach_vet_app">
+                    <group>
+                        <group>
+                            <field name="kach_vet_stage"/>
+                            <field name="kach_vet_fulfilment" readonly="1"/>
+                            <field name="kach_vet_payment" readonly="1"/>
+                            <field name="kach_vet_route"/>
+                            <field name="kach_vet_offer_until" invisible="kach_vet_route != 'offered'"/>
+                            <field name="kach_vet_distributor_id" invisible="not kach_vet_distributor_id"/>
+                            <field name="kach_vet_source" invisible="not kach_vet_distributor_id"/>
+                            <field name="kach_vet_settled_on" invisible="not kach_vet_settled_on"/>
+                        </group>
+                        <group>
+                            <field name="kach_vet_placed_on"/>
+                            <field name="kach_vet_paid_on"/>
+                            <field name="kach_vet_packed_on"/>
+                            <field name="kach_vet_dispatched_on"/>
+                            <field name="kach_vet_delivered_on"/>
+                        </group>
+                    </group>
+                    <field name="kach_vet_offer_ids" invisible="not kach_vet_offer_ids">
+                        <tree>
+                            <field name="partner_id"/>
+                            <field name="state"/>
+                            <field name="decided_on"/>
+                            <field name="reason"/>
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_kach_vet_order_tree" model="ir.ui.view">
+        <field name="name">sale.order.tree.kach_vet</field>
+        <field name="model">sale.order</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="0" default_order="kach_vet_placed_on desc">
+                <field name="name" widget="kach_vet_sub" options="{'mono': True}"/>
+                <field name="kach_vet_placed_on"/>
+                <field name="partner_id" widget="kach_vet_person"/>
+                <field name="kach_vet_fulfilment" widget="kach_vet_tag"/>
+                <field name="kach_vet_payment" widget="kach_vet_tag"/>
+                <field name="kach_vet_route" widget="kach_vet_tag"/>
+                <field name="kach_vet_distributor_id" optional="show"/>
+                <field name="kach_vet_stage" widget="kach_vet_status"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" widget="monetary" string="Total" class="kach_vet_num"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_order_search" model="ir.ui.view">
+        <field name="name">sale.order.search.kach_vet</field>
+        <field name="model">sale.order</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="kach_vet_distributor_id"/>
+                <filter name="kach_vet_tab_pack" string="To pack" domain="[('state', '=', 'sale'), ('kach_vet_route', '!=', 'offered'), ('kach_vet_source', '!=', 'own'), ('kach_vet_packed_on', '=', False), ('kach_vet_dispatched_on', '=', False), ('kach_vet_delivered_on', '=', False)]"/>
+                <filter name="kach_vet_tab_send" string="To dispatch" domain="[('state', '=', 'sale'), ('kach_vet_source', '!=', 'own'), ('kach_vet_packed_on', '!=', False), ('kach_vet_dispatched_on', '=', False), ('kach_vet_delivered_on', '=', False)]"/>
+                <filter name="kach_vet_tab_way" string="On the way" domain="[('kach_vet_dispatched_on', '!=', False), ('kach_vet_delivered_on', '=', False)]"/>
+                <filter name="kach_vet_tab_done" string="Delivered" domain="[('kach_vet_delivered_on', '!=', False)]"/>
+                <filter name="kach_vet_tab_offered" string="Waiting for a distributor" domain="[('kach_vet_route', '=', 'offered'), ('state', '=', 'sale')]"/>
+                <group><filter name="g_route" string="Handled by" context="{'group_by': 'kach_vet_route'}"/>
+                    <filter name="g_distributor" string="Distributor" context="{'group_by': 'kach_vet_distributor_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_orders" model="ir.actions.act_window">
+        <field name="name">App orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'sequence': 1, 'view_id': ref('view_kach_vet_order_tree')}), (0, 0, {'view_mode': 'form', 'sequence': 2, 'view_id': ref('sale.view_order_form')})]"/>
+        <field name="search_view_id" ref="view_kach_vet_order_search"/>
+        <field name="context">{'kach_vet_subtitle_for': 'sale.order', 'kach_vet_subtitle': "Orders customers placed in the app."}</field>
+        <field name="domain">[('kach_vet_app', '=', True), ('kach_vet_placed_on', '!=', False)]</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No app orders yet</p><p>Orders appear here as soon as a customer checks out.</p></field>
+    </record>
+    <menuitem id="menu_kach_vet_orders" name="Orders" parent="menu_kach_vet_root" action="action_kach_vet_orders"
+              sequence="25" groups="sales_team.group_sale_salesman"/>
+
+    <record id="view_kach_vet_partner_shop" model="ir.ui.view">
+        <field name="name">res.partner.form.kach_vet_shop</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="KachCare shop" name="kach_vet_shop" groups="sales_team.group_sale_salesman">
+                    <group>
+                        <field name="kach_vet_key_account"/>
+                        <field name="kach_vet_cover_state_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="kach_vet_listed"/>
+                        <field name="kach_vet_hours"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_kach_vet_product_shop" model="ir.ui.view">
+        <field name="name">product.template.form.kach_vet_shop</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="KachCare shop" name="kach_vet_shop">
+                    <group>
+                        <field name="kach_vet_sell_online"/>
+                        <field name="kach_vet_rx_rule" invisible="not kach_vet_sell_online"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_kach_vet_provider_form" model="ir.ui.view">
+        <field name="name">payment.provider.form.kach_vet</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position="inside">
+                <group invisible="code != 'paystack'">
+                    <field name="paystack_secret_key" password="True" required="code == 'paystack' and state != 'disabled'"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+    <record id="view_kach_vet_state_tree" model="ir.ui.view">
+        <field name="name">res.country.state.tree.kach_vet</field>
+        <field name="model">res.country.state</field>
+        <field name="inherit_id" ref="base.view_country_state_tree"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="kach_vet_delivery_fee"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_kach_vet_state_form" model="ir.ui.view">
+        <field name="name">res.country.state.form.kach_vet</field>
+        <field name="model">res.country.state</field>
+        <field name="inherit_id" ref="base.view_country_state_form"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="kach_vet_delivery_fee"/>
+            </field>
+        </field>
+    </record>
+</odoo>

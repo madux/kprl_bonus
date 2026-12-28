@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.AskAssistant">
+        <button t-if="open" type="button" class="kach_vet_item kach_vet_askai" t-on-click="ask">
+            <span class="kach_vet_askai_mark"><KachVetIcon name="'sparkles'" size="20"/></span>
+            <span class="kach_vet_grow kach_vet_case_text"><b>Ask KachCare Assistant</b><small>Instant answers from KPRL guides</small></span>
+            <KachVetIcon name="'chev'" size="20"/>
+        </button>
+    </t>
+
+    <t t-name="kach_vet.Assistant">
+        <div class="kach_vet_page_narrow kach_vet_ai">
+            <EmptyState t-if="!allowed" icon="'sparkles'" title="'The assistant is not available yet'" text="'A KPRL vet can answer your question.'">
+                <Button onClick="() => this.go('/vet')">Ask a vet</Button>
+            </EmptyState>
+            <t t-else="">
+                <p class="kach_vet_ai_label"><KachVetIcon name="'sparkles'" size="18"/><span>AI assistant — not a veterinarian. Answers come from KPRL-approved information.</span></p>
+                <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+                <Skeleton t-elif="state.loading" rows="4"/>
+
+                <t t-elif="!id">
+                    <section class="kach_vet_ai_intro kach_vet_enter">
+                        <span class="kach_vet_askai_mark kach_vet_ai_big"><KachVetIcon name="'sparkles'" size="28"/></span>
+                        <h2>What would you like to know?</h2>
+                        <p class="kach_vet_text_2">Say which animal it is, its age, how many are affected and since when. Don't write names, phone numbers or addresses.</p>
+                    </section>
+                    <section t-if="state.recent.length">
+                        <h3>Earlier chats</h3>
+                        <ul class="kach_vet_list kach_vet_stagger">
+                            <li t-foreach="state.recent" t-as="c" t-key="c.id">
+                                <button type="button" class="kach_vet_item" t-on-click="() => this.go('/assistant/' + c.id)">
+                                    <span class="kach_vet_grow kach_vet_case_text"><b class="kach_vet_case_preview" t-esc="c.title"/><small t-esc="when(c.date)"/></span>
+                                    <KachVetIcon name="'chev'" size="20"/>
+                                </button>
+                            </li>
+                        </ul>
+                        <Button t-if="state.cursor" variant="'tertiary'" onClick="() => this.load(true)">Show more</Button>
+                    </section>
+                </t>
+
+                <t t-else="">
+                    <p t-if="state.chat.about" class="kach_vet_pill kach_vet_ai_about">About <t t-esc="state.chat.about"/></p>
+                    <ol class="kach_vet_thread" aria-live="polite">
+                        <t t-foreach="state.chat.messages" t-as="m" t-key="m.id">
+                            <li t-if="m.author === 'customer'" class="kach_vet_msg kach_vet_msg_customer">
+                                <div class="kach_vet_bubble"><span class="kach_vet_pre" t-esc="m.body"/></div>
+                            </li>
+                            <li t-if="alarm(m, m_index)" class="kach_vet_callout kach_vet_enter" role="alert">
+                                <b><KachVetIcon name="'alert'" size="18"/> This may be an emergency</b>
+                                <span>Call a vet now. Don't wait for an answer here.</span>
+                                <VetLine/>
+                                <Button variant="'secondary'" loading="state.toCase" onClick="() => this.toVet()">Send this to a vet</Button>
+                            </li>
+                            <li t-if="m.author === 'assistant'" class="kach_vet_msg kach_vet_ai_msg" t-att-class="{ kach_vet_ai_fresh: m.id === state.fresh }"
+                                t-attf-style="--kach_vet-after: {{ revealed(m) }}ms">
+                                <div class="kach_vet_bubble kach_vet_ai_bubble">
+                                    <small class="kach_vet_msg_name"><KachVetIcon name="'sparkles'" size="14"/> AI assistant</small>
+                                    <p class="kach_vet_pre"><t t-if="m.id === state.fresh"><span t-foreach="words(m)" t-as="w" t-key="w_index" class="kach_vet_ai_word" t-attf-style="animation-delay: {{ w.delay }}ms" t-esc="w.text"/></t><t t-else="" t-esc="plain(m)"/></p>
+                                    <figure t-foreach="labels(m)" t-as="s" t-key="s_index" class="kach_vet_ai_quote kach_vet_ai_later">
+                                        <figcaption>From the label of <t t-esc="s.title"/></figcaption>
+                                        <blockquote class="kach_vet_pre" t-esc="s.quote"/>
+                                    </figure>
+                                    <ul t-if="m.sources.length" class="kach_vet_ai_sources kach_vet_ai_later" aria-label="Sources">
+                                        <li t-foreach="m.sources" t-as="s" t-key="s_index" t-attf-style="--kach_vet-turn: {{ s_index }}">
+                                            <button type="button" class="kach_vet_chip" t-on-click="() => this.state.source = s">
+                                                <KachVetIcon name="s.kind === 'product' ? 'shield' : 'file'" size="16"/><span><t t-esc="s.title"/><t t-if="s.label and s.label !== s.title"> · <t t-esc="s.label"/></t></span>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                    <small class="kach_vet_ai_note kach_vet_ai_later" t-esc="session.config.disclaimer"/>
+                                </div>
+                                <div class="kach_vet_ai_tools kach_vet_ai_later">
+                                    <button type="button" class="kach_vet_iconbutton" aria-label="Helpful" t-att-aria-pressed="m.feedback === 'up' ? 'true' : 'false'" t-on-click="() => this.rate(m, true)"><KachVetIcon name="'thumbup'" size="20"/></button>
+                                    <button type="button" class="kach_vet_iconbutton" aria-label="Not helpful" t-att-aria-pressed="m.feedback === 'down' ? 'true' : 'false'" t-on-click="() => this.rate(m, false)"><KachVetIcon name="'thumbdown'" size="20"/></button>
+                                    <button type="button" class="kach_vet_chip" t-att-disabled="state.toCase" t-on-click="() => this.toVet()"><KachVetIcon name="'send'" size="16"/> Talk to a vet</button>
+                                </div>
+                            </li>
+                        </t>
+                        <li t-if="state.sending" class="kach_vet_msg kach_vet_msg_customer"><div class="kach_vet_bubble kach_vet_bubble_pending"><span class="kach_vet_pre" t-esc="state.sending"/></div></li>
+                        <li t-if="state.thinking" class="kach_vet_msg">
+                            <div class="kach_vet_bubble kach_vet_ai_bubble kach_vet_ai_thinking" role="status">Looking through KPRL's guides <span aria-hidden="true"><i/><i/><i/></span></div>
+                        </li>
+                        <li t-if="state.failed" class="kach_vet_msg">
+                            <div class="kach_vet_bubble kach_vet_ai_bubble" role="alert">
+                                <p t-esc="state.failed.message"/>
+                                <div class="kach_vet_ai_tools">
+                                    <button type="button" class="kach_vet_chip" t-on-click="() => this.answer()">Try again</button>
+                                    <button type="button" class="kach_vet_chip" t-att-disabled="state.toCase" t-on-click="() => this.toVet()">Talk to a vet</button>
+                                </div>
+                            </div>
+                        </li>
+                    </ol>
+                </t>
+
+                <t t-if="!state.loading and !state.error">
+                    <section t-if="state.left === 0 and !state.thinking" class="kach_vet_panel">
+                        <p>You've asked all your questions for today. You can ask again tomorrow.</p>
+                        <Button loading="state.toCase" onClick="() => this.toVet()">Talk to a vet</Button>
+                    </section>
+                    <form t-elif="state.left" class="kach_vet_composer" t-on-submit="submit">
+                        <div class="kach_vet_composer_row">
+                            <textarea rows="2" maxlength="1000" aria-label="Your question" placeholder="Ask a question" t-att-value="state.text"
+                                      t-on-input="(ev) => this.state.text = ev.target.value" t-on-keydown="keydown"/>
+                            <button type="submit" class="kach_vet_send" aria-label="Send" t-att-disabled="state.text.trim().length &lt; 2 or !!state.sending or state.thinking or !!state.failed"><KachVetIcon name="'send'" size="20"/></button>
+                        </div>
+                        <small t-if="state.left &lt;= few" class="kach_vet_text_2"><t t-esc="state.left"/> <t t-esc="state.left === 1 ? 'question' : 'questions'"/> left today</small>
+                    </form>
+                    <div t-ref="end"/>
+                </t>
+
+                <Sheet t-if="state.source" title="state.source.title" onClose="() => this.state.source = null">
+                    <div class="kach_vet_stackform">
+                        <span class="kach_vet_text_2" t-esc="state.source.label"/>
+                        <blockquote class="kach_vet_pre kach_vet_ai_quote" t-esc="state.source.quote"/>
+                        <small class="kach_vet_text_2">Approved by KPRL. The text is shown word for word.</small>
+                        <Button t-if="state.source.path" variant="'secondary'" block="true" onClick="() => this.openFull(state.source)">Open the full page</Button>
+                    </div>
+                </Sheet>
+            </t>
+        </div>
+    </t>
+</templates>

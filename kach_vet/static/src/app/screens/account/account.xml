@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="kach_vet.Rows">
+        <ul class="kach_vet_rows">
+            <li t-foreach="props.items" t-as="item" t-key="item.label">
+                <a t-if="item.href" class="kach_vet_row_link" t-att-href="item.href" target="_blank" rel="noopener">
+                    <KachVetIcon name="item.icon" size="20"/><span class="kach_vet_grow" t-esc="item.label"/><KachVetIcon name="'chev'" size="18"/>
+                </a>
+                <button t-else="" type="button" class="kach_vet_row_link" t-on-click="() => this.go(item.path)">
+                    <KachVetIcon name="item.icon" size="20"/><span class="kach_vet_grow" t-esc="item.label"/><KachVetIcon name="'chev'" size="18"/>
+                </button>
+            </li>
+        </ul>
+    </t>
+
+    <t t-name="kach_vet.Account">
+        <div class="kach_vet_page_narrow kach_vet_enter" t-if="session.user">
+            <header class="kach_vet_me">
+                <img t-if="state.photo" class="kach_vet_me_photo" t-att-src="state.photo" alt=""/>
+                <span t-else="" class="kach_vet_me_photo" aria-hidden="true" t-esc="initials"/>
+                <div class="kach_vet_grow">
+                    <h2 t-esc="session.user.name"/>
+                    <p class="kach_vet_text_2" t-esc="session.user.phone or session.user.email"/>
+                    <span class="kach_vet_pill" t-esc="typeLabel"/>
+                </div>
+                <Button variant="'secondary'" onClick="() => this.go('/account/profile')">Edit profile</Button>
+            </header>
+            <section class="kach_vet_panel" t-if="session.user.email and !session.user.email_verified">
+                <h3><KachVetIcon name="'info'" size="20"/> Confirm your email address</h3>
+                <p class="kach_vet_text_2" t-if="state.sent" role="status">Sent. Open the link in the email to <t t-esc="session.user.email"/>.</p>
+                <p class="kach_vet_text_2" t-else="">We sent a link when you signed up. It works for 48 hours.</p>
+                <Button variant="'secondary'" loading="state.sending" disabled="state.sent" onClick="() => this.sendLink()">Send a new link</Button>
+            </section>
+            <Rows items="mine"/>
+            <Rows items="settings"/>
+            <section class="kach_vet_panel">
+                <h3>Appearance</h3>
+                <Segmented label="'Theme'" options="themes" value="theme.value" onSelect="(v) => this.theme.set(v)"/>
+            </section>
+            <Rows t-if="about.length" items="about"/>
+            <Button variant="'danger'" block="true" onClick="() => this.state.leaving = true">Sign out</Button>
+            <p class="kach_vet_text_2 kach_vet_version" t-if="session.config.app_version">KachCare <t t-esc="session.config.app_version"/></p>
+            <Sheet t-if="state.leaving" title="'Sign out?'" onClose="() => this.state.leaving = false">
+                <p t-if="outbox.items.length" class="kach_vet_banner_error" role="alert">Changes not synced yet: <t t-esc="outbox.items.length"/>. Signing out deletes them.</p>
+                <p>You will need to sign in again on this device.</p>
+                <div class="kach_vet_actions">
+                    <Button variant="'secondary'" onClick="() => this.state.leaving = false">Cancel</Button>
+                    <Button variant="'danger'" loading="state.busy" onClick="() => this.signOut()">Sign out</Button>
+                </div>
+            </Sheet>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Profile">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="5"/>
+            <t t-else="">
+                <section class="kach_vet_me">
+                    <img t-if="state.data.photo_url" class="kach_vet_me_photo" t-att-src="state.data.photo_url" alt="Your photo"/>
+                    <span t-else="" class="kach_vet_me_photo" aria-hidden="true"><KachVetIcon name="'user'" size="28"/></span>
+                    <input t-ref="file" type="file" accept="image/jpeg,image/png" class="d-none" t-on-change="(ev) => this.photo(ev.target.files[0])"/>
+                    <Button variant="'secondary'" onClick="() => this.file.el.click()">Choose photo</Button>
+                    <Button t-if="state.data.photo_url" variant="'tertiary'" onClick="() => this.photo(null)">Remove</Button>
+                </section>
+                <form class="kach_vet_stackform" t-on-submit.prevent="() => this.save()">
+                    <div class="kach_vet_two">
+                        <TextField label="'First name'" value="state.form.first_name" error="state.errors.first_name" onInput="(v) => this.set('first_name', v)"/>
+                        <TextField label="'Last name'" value="state.form.last_name" error="state.errors.last_name" onInput="(v) => this.set('last_name', v)"/>
+                    </div>
+                    <TextField label="'Email'" type="'email'" value="state.form.email" error="state.errors.email" onInput="(v) => this.set('email', v)"/>
+                    <TextField t-if="emailChanged" label="'Current password'" type="'password'" value="state.form.password"
+                        hint="'Needed because you sign in with your email.'" error="state.errors.password" onInput="(v) => this.set('password', v)"/>
+                    <label class="kach_vet_field">
+                        <span>State</span>
+                        <select class="kach_vet_select" t-on-change="(ev) => this.set('state_id', Number(ev.target.value) || false)">
+                            <option value="">Choose a state</option>
+                            <option t-foreach="state.states" t-as="s" t-key="s.id" t-att-value="s.id" t-att-selected="s.id === state.form.state_id" t-esc="s.name"/>
+                        </select>
+                    </label>
+                    <TextField label="'Local government area'" value="state.form.lga" error="state.errors.lga" onInput="(v) => this.set('lga', v)"/>
+                    <fieldset class="kach_vet_panel" t-if="canChooseType">
+                        <legend>Account type</legend>
+                        <label class="kach_vet_check"><input type="checkbox" t-att-checked="state.form.keeps_pets" t-on-change="(ev) => this.set('keeps_pets', ev.target.checked)"/><span>I keep pets</span></label>
+                        <label class="kach_vet_check"><input type="checkbox" t-att-checked="state.form.has_farm" t-on-change="(ev) => this.set('has_farm', ev.target.checked)"/><span>I have a farm</span></label>
+                    </fieldset>
+                    <section class="kach_vet_panel" t-if="state.data.professional">
+                        <h3>Professional details</h3>
+                        <p>Registration number: <t t-esc="state.data.professional.licence or 'not recorded'"/></p>
+                        <p class="kach_vet_text_2" t-esc="state.data.professional.verified ? 'Checked by KPRL' : 'Not yet checked by KPRL'"/>
+                    </section>
+                    <div class="kach_vet_banner_error" role="alert" t-if="state.problem"><t t-esc="state.problem"/></div>
+                    <Button type="'submit'" block="true" loading="state.busy">Save</Button>
+                </form>
+                <section class="kach_vet_panel">
+                    <h3>Phone number</h3>
+                    <p t-esc="state.data.phone or 'No number yet'"/>
+                    <Button variant="'secondary'" onClick="() => this.startPhone()">Change number</Button>
+                </section>
+                <Sheet t-if="state.phone" title="'Change number'" onClose="() => this.state.phone = null">
+                    <form class="kach_vet_stackform" t-on-submit.prevent="() => this.sendPhone()">
+                        <TextField label="'New phone number'" type="'tel'" value="state.phone.number" error="state.phone.errors.phone"
+                            onInput="(v) => this.state.phone.number = v"/>
+                        <t t-if="state.phone.sent">
+                            <TextField t-if="state.phone.sentToOld" label="'Code sent to your old number'" inputmode="'numeric'" maxlength="6"
+                                value="state.phone.old_code" error="state.phone.errors.old_code" onInput="(v) => this.state.phone.old_code = v"/>
+                            <TextField label="'Code sent to the new number'" inputmode="'numeric'" maxlength="6"
+                                value="state.phone.code" error="state.phone.errors.code" onInput="(v) => this.state.phone.code = v"/>
+                            <p class="kach_vet_text_2">No longer have your old number? Ask KPRL support to change it.</p>
+                        </t>
+                        <Button type="'submit'" block="true" loading="state.phone.busy"><t t-esc="state.phone.sent ? 'Change number' : 'Send codes'"/></Button>
+                    </form>
+                </Sheet>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.NotificationSettings">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="5"/>
+            <t t-else="">
+                <p class="kach_vet_text_2">Every alert is always listed under Notifications. Choose what else should happen.</p>
+                <section class="kach_vet_panel" t-foreach="topics" t-as="topic" t-key="topic.id">
+                    <h3 t-esc="topic.label"/>
+                    <Switch t-foreach="channels" t-as="channel" t-key="channel.id" label="channel.label"
+                        checked="state.data.notifications[topic.id][channel.id]" onToggle="() => this.toggle(topic.id, channel.id)"/>
+                    <t t-if="topic.id === 'reminder'">
+                        <Switch label="'When daily records are missing'" checked="state.data.extras.missing_record" onToggle="() => this.extra('missing_record')"/>
+                        <Switch label="'Advice when a season starts'" checked="state.data.extras.season_advice" onToggle="() => this.extra('season_advice')"/>
+                    </t>
+                </section>
+                <p class="kach_vet_text_2"><t t-esc="state.data.sms.used"/> of <t t-esc="state.data.sms.quota"/> SMS used this month. Email goes only to a confirmed address.</p>
+                <section class="kach_vet_panel">
+                    <h3>Quiet hours</h3>
+                    <Switch label="'Keep nights quiet'" checked="state.data.quiet.on" onToggle="() => this.quiet('on', !state.data.quiet.on)"/>
+                    <t t-if="state.data.quiet.on">
+                        <div class="kach_vet_two">
+                            <label class="kach_vet_field"><span>From</span>
+                                <input class="kach_vet_select" type="time" t-att-value="state.data.quiet.start" t-on-change="(ev) => this.quiet('start', ev.target.value)"/></label>
+                            <label class="kach_vet_field"><span>To</span>
+                                <input class="kach_vet_select" type="time" t-att-value="state.data.quiet.end" t-on-change="(ev) => this.quiet('end', ev.target.value)"/></label>
+                        </div>
+                        <Switch label="'Case replies can still come through'" checked="state.data.quiet.case_bypass"
+                            onToggle="() => this.quiet('case_bypass', !state.data.quiet.case_bypass)"/>
+                    </t>
+                </section>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Privacy">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <t t-else="">
+                <section class="kach_vet_panel">
+                    <h3>Your choices</h3>
+                    <Switch label="'News and offers from KPRL'" checked="state.data.consents.marketing" onToggle="() => this.consent('marketing')"/>
+                    <Switch label="'Help improve KachCare with my usage'" checked="state.data.consents.analytics" onToggle="() => this.consent('analytics')"/>
+                </section>
+                <section class="kach_vet_panel">
+                    <h3>Download my data</h3>
+                    <t t-set="export" t-value="state.data.export"/>
+                    <p class="kach_vet_text_2" t-if="!export">A copy of everything KachCare holds about you (JSON file and PDF summary). Ready within 48 hours.</p>
+                    <p role="status" t-elif="export.state === 'pending'">Being prepared. We'll tell you when it is ready.</p>
+                    <t t-elif="export.files.length">
+                        <p class="kach_vet_text_2">Ready <t t-esc="when(export.done)"/>. Kept for 7 days.</p>
+                        <a t-foreach="export.files" t-as="file" t-key="file.url" class="kach_vet_button kach_vet_button_secondary" t-att-href="file.url" download="">
+                            <KachVetIcon name="'download'" size="18"/> <t t-esc="file.name"/></a>
+                    </t>
+                    <p t-else="" class="kach_vet_text_2">The last copy is no longer kept, or could not be made.</p>
+                    <Button t-if="!export or export.state !== 'pending'" variant="'secondary'" loading="state.busy" onClick="() => this.requestExport()">Ask for my data</Button>
+                </section>
+                <section class="kach_vet_panel" t-if="!session.user.is_staff">
+                    <h3>Delete my account</h3>
+                    <p class="kach_vet_text_2">See what is deleted and what is kept before you decide.</p>
+                    <Button variant="'danger'" onClick="() => this.go('/account/delete')">Delete my account</Button>
+                </section>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.DeleteAccount">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <EmptyState t-if="state.due" icon="'calendar'" title="'Deletion scheduled'">
+                <p>Your account will be deleted on <t t-esc="day(state.due)"/>. Sign in before then to keep it.</p>
+                <Button onClick="() => this.leave()">Done</Button>
+            </EmptyState>
+            <ErrorState t-elif="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <t t-else="">
+                <section class="kach_vet_panel">
+                    <h3>Deleted after <t t-esc="state.data.grace_days"/> days</h3>
+                    <ul>
+                        <li>Your animals, farms, records, photos and messages</li>
+                        <li>Your reminders, saved items and notifications</li>
+                        <li>Your name, phone number, email and address</li>
+                    </ul>
+                    <h3>Kept</h3>
+                    <ul>
+                        <li>A record of what you agreed to, and the security log</li>
+                        <li>Usage counts, without your name</li>
+                    </ul>
+                    <p class="kach_vet_text_2">Signing in during those <t t-esc="state.data.grace_days"/> days cancels the deletion.</p>
+                </section>
+                <section class="kach_vet_panel" t-if="state.data.cases.length or state.data.farms.length">
+                    <h3><KachVetIcon name="'alert'" size="20"/> Sort these out first</h3>
+                    <p t-foreach="state.data.cases" t-as="case" t-key="'case' + case.id">
+                        <a t-att-href="'/app/vet/cases/' + case.id" t-on-click.prevent="() => this.go('/vet/cases/' + case.id)">Open case <t t-esc="case.name"/></a></p>
+                    <p t-foreach="state.data.farms" t-as="farm" t-key="'farm' + farm.id">
+                        <a t-att-href="'/app/farms/' + farm.id" t-on-click.prevent="() => this.go('/farms/' + farm.id)"><t t-esc="farm.name"/></a> still has other members. Remove them or ask KPRL support to move the farm.</p>
+                </section>
+                <p t-elif="!state.data.phone" class="kach_vet_text_2">Add a phone number to your profile first, or ask KPRL support.</p>
+                <t t-else="">
+                    <div class="kach_vet_banner_error" role="alert" t-if="state.problem"><t t-esc="state.problem"/></div>
+                    <Button t-if="!state.sent" variant="'danger'" block="true" loading="state.busy" onClick="() => this.send()">Send me a code to confirm</Button>
+                    <section class="kach_vet_panel" t-else="">
+                        <p>Enter the code sent to <t t-esc="state.data.phone"/>. Your account is then scheduled for deletion and you are signed out.</p>
+                        <OtpInput value="state.code" onInput="(v) => this.state.code = v" onComplete="() => {}"/>
+                        <Button variant="'danger'" block="true" loading="state.busy" disabled="state.code.length !== 6"
+                            onClick="() => this.send(this.state.code)">Delete my account</Button>
+                    </section>
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Devices">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <t t-else="">
+                <ul class="kach_vet_rows">
+                    <li t-foreach="state.data" t-as="device" t-key="device.id" class="kach_vet_row_item">
+                        <KachVetIcon name="'shield'" size="20"/>
+                        <div class="kach_vet_grow">
+                            <p t-esc="device.name"/>
+                            <p class="kach_vet_text_2" t-esc="device.current ? 'This device' : 'Last used ' + when(device.last_seen)"/>
+                        </div>
+                        <Button variant="'tertiary'" onClick="() => this.state.ending = device">Sign out</Button>
+                    </li>
+                </ul>
+                <Sheet t-if="state.ending" title="'Sign this device out?'" onClose="() => this.state.ending = null">
+                    <p><t t-esc="state.ending.name"/><t t-if="state.ending.current"> (this device)</t></p>
+                    <div class="kach_vet_actions">
+                        <Button variant="'secondary'" onClick="() => this.state.ending = null">Cancel</Button>
+                        <Button variant="'danger'" loading="state.busy" onClick="() => this.end()">Sign out</Button>
+                    </div>
+                </Sheet>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Deleted">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <EmptyState t-elif="!state.data.length" icon="'trash'" title="'Nothing deleted'"
+                text="'Animals and farms you delete can be brought back here for 30 days.'"/>
+            <ul class="kach_vet_rows" t-else="">
+                <li t-foreach="state.data" t-as="item" t-key="item.kind + item.id" class="kach_vet_row_item">
+                    <KachVetIcon name="item.kind === 'farm' ? 'building' : 'target'" size="20"/>
+                    <div class="kach_vet_grow">
+                        <p t-esc="item.name"/>
+                        <p class="kach_vet_text_2">Can be restored until <t t-esc="day(item.until.slice(0, 10))"/></p>
+                    </div>
+                    <Button variant="'secondary'" onClick="() => this.restore(item)">Restore</Button>
+                </li>
+            </ul>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Help">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <Rows t-if="contacts.length" items="contacts"/>
+            <EmptyState t-else="" icon="'info'" title="'Support contacts coming soon'"
+                text="'You can still ask a question from Ask a Vet.'">
+                <a class="kach_vet_button kach_vet_button_primary" href="/app/vet">Ask a Vet</a>
+            </EmptyState>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.ConsentSheet">
+        <Sheet title="'Our terms have changed'" onClose="() => this.stay()">
+            <p>Please read and agree to the current Terms of Use and Privacy Policy to carry on.</p>
+            <p t-if="session.config.terms_url"><a t-att-href="session.config.terms_url" target="_blank" rel="noopener">Terms of Use</a></p>
+            <p t-if="session.config.privacy_url"><a t-att-href="session.config.privacy_url" target="_blank" rel="noopener">Privacy Policy</a></p>
+            <div class="kach_vet_actions">
+                <Button variant="'secondary'" onClick="() => this.signOut()">Sign out</Button>
+                <Button loading="state.busy" onClick="() => this.agree()">I agree</Button>
+            </div>
+        </Sheet>
+    </t>
+</templates>

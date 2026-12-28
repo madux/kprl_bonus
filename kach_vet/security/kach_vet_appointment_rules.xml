@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_kach_vet_availability_vet" model="ir.rule">
+        <field name="name">KachCare: own availability</field>
+        <field name="model_id" ref="model_kach_vet_availability"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
+    </record>
+    <record id="rule_kach_vet_availability_manager" model="ir.rule">
+        <field name="name">KachCare: all availability</field>
+        <field name="model_id" ref="model_kach_vet_availability"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_kach_vet_slot_vet" model="ir.rule">
+        <field name="name">KachCare: own slot</field>
+        <field name="model_id" ref="model_kach_vet_slot"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
+    </record>
+    <record id="rule_kach_vet_slot_manager" model="ir.rule">
+        <field name="name">KachCare: all slot</field>
+        <field name="model_id" ref="model_kach_vet_slot"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+    <record id="rule_kach_vet_appointment_vet" model="ir.rule">
+        <field name="name">KachCare: own appointment</field>
+        <field name="model_id" ref="model_kach_vet_appointment"/>
+        <field name="domain_force">[('vet_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_vet'))]"/>
+    </record>
+    <record id="rule_kach_vet_appointment_manager" model="ir.rule">
+        <field name="name">KachCare: all appointment</field>
+        <field name="model_id" ref="model_kach_vet_appointment"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kach_vet_manager'))]"/>
+    </record>
+</odoo>

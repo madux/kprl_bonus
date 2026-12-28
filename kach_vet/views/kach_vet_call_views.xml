@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kach_vet_call_tree" model="ir.ui.view">
+        <field name="name">kach_vet.call.tree</field>
+        <field name="model">kach_vet.call</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="false">
+                <field name="started_on"/>
+                <field name="partner_id"/>
+                <field name="employee_id"/>
+                <field name="kind"/>
+                <field name="length" string="Length"/>
+                <field name="state" widget="kach_vet_status"/>
+                <field name="consultation_id" optional="show"/>
+                <field name="appointment_id" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_call_form" model="ir.ui.view">
+        <field name="name">kach_vet.call.form</field>
+        <field name="model">kach_vet.call</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false">
+                <header><field name="state" widget="statusbar" statusbar_visible="ringing,active,ended"/></header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="employee_id"/>
+                            <field name="kind"/>
+                            <field name="by_customer"/>
+                        </group>
+                        <group>
+                            <field name="started_on"/>
+                            <field name="answered_on" invisible="not answered_on"/>
+                            <field name="ended_on" invisible="not ended_on"/>
+                            <field name="length" string="Length" invisible="not seconds"/>
+                            <field name="seconds" invisible="1"/>
+                            <field name="consultation_id" invisible="not consultation_id"/>
+                            <field name="appointment_id" invisible="not appointment_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_kach_vet_call_search" model="ir.ui.view">
+        <field name="name">kach_vet.call.search</field>
+        <field name="model">kach_vet.call</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="employee_id"/>
+                <field name="consultation_id"/>
+                <filter name="kach_vet_missed" string="Missed" domain="[('state', '=', 'missed')]"/>
+                <filter name="kach_vet_mine" string="Mine" domain="[('employee_id.user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="kach_vet_when" string="Date" date="started_on"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_calls" model="ir.actions.act_window">
+        <field name="name">Calls</field>
+        <field name="res_model">kach_vet.call</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'kach_vet_subtitle_for': 'kach_vet.call', 'kach_vet_subtitle': "Voice and video calls made in KachCare. Only who, when and how long is kept; calls are never recorded."}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No calls yet</p>
+            <p>A professional turns calls on for a case on the Vet dashboard. Booked video calls open here too.</p></field>
+    </record>
+    <menuitem id="menu_kach_vet_calls" name="Calls" parent="menu_kach_vet_appointments_top" action="action_kach_vet_calls" sequence="4"/>
+</odoo>

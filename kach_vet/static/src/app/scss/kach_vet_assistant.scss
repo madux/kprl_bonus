@@ -1,0 +1,34 @@
+// KachCare Assistant: a blue-tinted surface, so nobody mistakes it for a chat with a vet.
+@keyframes kach_vet_dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
+
+.kach_vet_askai { color: var(--kach_vet-text); background: var(--kach_vet-primary-tint); border-color: transparent; }
+.kach_vet_askai_mark { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--kach_vet-card); color: var(--kach_vet-text-2); }
+
+.kach_vet_ai { min-height: calc(100dvh - 190px); padding: $kach_vet-space-3; border-radius: $kach_vet-radius-lg; background: var(--kach_vet-primary-tint);
+    .kach_vet_composer { margin-top: auto; padding: $kach_vet-space-2; border-radius: $kach_vet-radius-lg; background: var(--kach_vet-card); }
+    .kach_vet_item { background: var(--kach_vet-card); }
+    .kach_vet_msg_customer .kach_vet_bubble { background: var(--kach_vet-primary); } }
+.kach_vet_ai_label { position: sticky; top: 56px; z-index: 6; display: flex; align-items: center; gap: $kach_vet-space-2; margin: 0; padding: $kach_vet-space-2 $kach_vet-space-3;
+    border-radius: $kach_vet-radius-md; background: var(--kach_vet-card); color: var(--kach_vet-text); @include kach_vet-type-caption; .kach_vet_i { flex: none; color: var(--kach_vet-text-2); } }
+.kach_vet_ai_intro { display: flex; flex-direction: column; align-items: center; padding: $kach_vet-space-6 0 $kach_vet-space-4; text-align: center; }
+.kach_vet_ai_big { width: 64px; height: 64px; margin-bottom: $kach_vet-space-3; }
+.kach_vet_ai_about { align-self: center; margin: 0; background: var(--kach_vet-card); }
+
+.kach_vet_ai_bubble { max-width: 94%; background: var(--kach_vet-card); p { margin: 0; } .kach_vet_msg_name { display: flex; align-items: center; gap: $kach_vet-space-1; color: var(--kach_vet-text-2); } }
+.kach_vet_ai_quote { margin: $kach_vet-space-3 0 0; padding: $kach_vet-space-3; border-left: 3px solid var(--kach_vet-primary); border-radius: $kach_vet-radius-sm; background: var(--kach_vet-primary-tint);
+    figcaption { color: var(--kach_vet-text-2); @include kach_vet-type-caption; } blockquote { margin: 0; font-weight: 600; } }
+.kach_vet_ai_sources { display: flex; flex-wrap: wrap; gap: $kach_vet-space-2; margin: $kach_vet-space-3 0 0; padding: 0; list-style: none;
+    .kach_vet_chip { display: inline-flex; align-items: center; gap: $kach_vet-space-1; max-width: 100%; text-align: left; white-space: normal; } .kach_vet_i { flex: none; } }
+.kach_vet_ai_note { display: block; margin-top: $kach_vet-space-3; color: var(--kach_vet-text-2); }
+.kach_vet_ai_tools { display: flex; flex-wrap: wrap; align-items: center; gap: $kach_vet-space-1; margin-top: $kach_vet-space-1; .kach_vet_chip { display: inline-flex; align-items: center; gap: $kach_vet-space-1; background: var(--kach_vet-card); }
+    .kach_vet_iconbutton[aria-pressed="true"] { color: var(--kach_vet-primary); svg { fill: var(--kach_vet-primary-tint); animation: kach_vet_pop $kach_vet-base $kach_vet-spring; } } }
+
+// a new answer: words appear in turn, then the label, the sources one by one, and the buttons
+.kach_vet_ai_word { animation: kach_vet_fade $kach_vet-base linear backwards; }
+.kach_vet_ai_fresh { .kach_vet_ai_later { animation: kach_vet_rise $kach_vet-base $kach_vet-ease-out var(--kach_vet-after) backwards; }
+    .kach_vet_ai_sources { animation: none; li { animation: kach_vet_rise $kach_vet-base $kach_vet-spring calc(var(--kach_vet-after) + var(--kach_vet-turn) * 60ms) backwards; } } }
+.kach_vet_ai_thinking i { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: var(--kach_vet-primary); animation: kach_vet_dot 1.2s infinite;
+    &:nth-child(2) { animation-delay: .15s; } &:nth-child(3) { animation-delay: .3s; } }
+
+// the passage a source chip pointed to
+.kach_vet_ai_found { scroll-margin-top: 96px; border-radius: $kach_vet-radius-sm; box-shadow: 0 0 0 6px var(--kach_vet-primary-tint); background: var(--kach_vet-primary-tint); }

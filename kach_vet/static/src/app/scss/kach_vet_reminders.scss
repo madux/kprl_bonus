@@ -1,0 +1,27 @@
+// Reminders, swipe actions and the notification bell.
+.kach_vet_swipe { position: relative; overflow: hidden; border-radius: $kach_vet-radius-md; max-height: 200px;
+    transition: max-height $kach_vet-base $kach_vet-ease-out, opacity $kach_vet-base; }
+.kach_vet_swipe_gone { max-height: 0; opacity: 0; }
+.kach_vet_swipe_back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 $kach_vet-space-4; visibility: hidden;
+    color: var(--kach_vet-on-primary); @include kach_vet-type-label;
+    span { display: inline-flex; align-items: center; gap: $kach_vet-space-2; } }
+.kach_vet_swipe_right .kach_vet_swipe_back { visibility: visible; background: var(--kach_vet-success); span:last-child { visibility: hidden; } }
+.kach_vet_swipe_left .kach_vet_swipe_back { visibility: visible; background: var(--kach_vet-primary); span:first-child { visibility: hidden; } }
+.kach_vet_swipe_row { position: relative; display: flex; align-items: center; gap: $kach_vet-space-2; padding: $kach_vet-space-2 $kach_vet-space-2 $kach_vet-space-2 $kach_vet-space-3;
+    background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; touch-action: pan-y; transition: transform $kach_vet-base $kach_vet-spring; }
+.kach_vet_swipe_live { transition: none; }
+.kach_vet_swipe_open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: $kach_vet-space-2 0; border: 0; background: transparent; text-align: left;
+    small { color: var(--kach_vet-text-2); } }
+// hover buttons for a mouse; a finger swipes, and keeps the tick
+.kach_vet_swipe_snooze { opacity: 0; transition: opacity $kach_vet-fast; }
+.kach_vet_swipe_row:hover .kach_vet_swipe_snooze, .kach_vet_swipe_snooze:focus-visible { opacity: 1; }
+@media (hover: none) { .kach_vet_swipe_snooze { display: none; } }
+.kach_vet_tick { color: var(--kach_vet-primary); &:active { animation: kach_vet_pop $kach_vet-base $kach_vet-spring; } }
+
+.kach_vet_bell { position: relative; }
+.kach_vet_badge { position: absolute; top: 6px; right: 4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--kach_vet-danger); color: var(--kach_vet-on-primary);
+    font-size: .6875rem; font-weight: 700; line-height: 18px; text-align: center; animation: kach_vet_pop $kach_vet-base $kach_vet-spring; }
+.kach_vet_notice { display: flex; flex-direction: column; min-width: 0; text-align: left;
+    b { font-weight: 500; }
+    small { color: var(--kach_vet-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.kach_vet_notice_unread b { font-weight: 700; }

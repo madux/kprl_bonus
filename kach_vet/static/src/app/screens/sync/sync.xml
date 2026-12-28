@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="kach_vet.SyncList">
+        <div class="kach_vet_page_narrow">
+            <EmptyState t-if="!outbox.items.length" icon="'check'" title="'Everything is synced'" text="'Changes made without a connection appear here until they are sent.'"/>
+            <ul t-else="" class="kach_vet_list kach_vet_stagger">
+                <li t-foreach="outbox.items" t-as="item" t-key="item.id" class="kach_vet_panel">
+                    <p class="kach_vet_row">
+                        <KachVetIcon name="item.status === 'waiting' ? 'cloud' : 'alert'" size="18"/>
+                        <b class="kach_vet_grow" t-esc="item.label"/>
+                    </p>
+                    <p t-if="item.status === 'waiting'" class="kach_vet_text_2">Waiting for a connection.</p>
+                    <t t-elif="item.status === 'conflict'">
+                        <p>This was changed somewhere else while you were offline.</p>
+                        <table class="kach_vet_clash">
+                            <thead><tr><th/><th>Yours</th><th>Saved</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="rows(item)" t-as="r" t-key="r.key"><th t-esc="r.label"/><td t-esc="r.mine"/><td t-esc="r.theirs"/></tr>
+                            </tbody>
+                        </table>
+                        <div class="kach_vet_actions">
+                            <Button variant="suggestTheirs(item) ? 'secondary' : 'primary'" onClick="() => this.act(item, 'mine')">Keep mine</Button>
+                            <Button variant="suggestTheirs(item) ? 'primary' : 'secondary'" onClick="() => this.act(item, 'discard')">Keep saved</Button>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <p class="kach_vet_text_2" t-esc="item.message"/>
+                        <div class="kach_vet_actions">
+                            <Button t-if="item.status === 'confirm'" onClick="() => this.act(item, 'confirm')">Save anyway</Button>
+                            <Button t-else="" onClick="() => this.act(item, 'mine')">Try again</Button>
+                            <Button variant="'tertiary'" onClick="() => this.act(item, 'discard')">Discard</Button>
+                        </div>
+                    </t>
+                </li>
+            </ul>
+        </div>
+    </t>
+</templates>

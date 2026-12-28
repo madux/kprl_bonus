@@ -1,0 +1,26 @@
+// Theme switching and base elements of the web app.
+:root[data-kach_vet-theme="dark"] { @include kach_vet-theme-dark; }
+@media (prefers-color-scheme: dark) {
+    :root[data-kach_vet-theme="system"] { @include kach_vet-theme-dark; }
+}
+
+.kach_vet_body {
+    margin: 0; min-height: 100vh; background: var(--kach_vet-bg); color: var(--kach_vet-text);
+    font-family: var(--kach_vet-font); @include kach_vet-type-body; -webkit-font-smoothing: antialiased;
+    h1, h2, h3, h4, p { margin: 0; color: inherit; font-family: inherit; }
+    h1 { @include kach_vet-type-h1; }
+    h2 { @include kach_vet-type-h2; }
+    h3 { @include kach_vet-type-h3; }
+    // :where keeps this reset weaker than any component class, so their sizes and colours win
+    :where(button, input, select, textarea) { font: inherit; color: inherit; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: default; }
+    a { color: var(--kach_vet-primary); }
+    :focus-visible { outline: 3px solid var(--kach_vet-primary); outline-offset: 2px; }
+}
+.kach_vet_body .kach_vet_i { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.kach_vet_grow { flex: 1; min-width: 0; }
+.kach_vet_text_2 { color: var(--kach_vet-text-2); }
+.kach_vet_text_danger { color: var(--kach_vet-danger); }
+.kach_vet_tone_danger { color: var(--kach_vet-danger); }
+.kach_vet_skip { position: absolute; left: -999px; &:focus { left: $kach_vet-space-2; top: $kach_vet-space-2; z-index: 100; background: var(--kach_vet-card); padding: $kach_vet-space-3; } }

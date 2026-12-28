@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
 
-    <t t-name="kach_vet.KachVetIcon"><t t-out="svg"/></t>
-
     <!-- ============================================================ list + kanban laid out like the design's table card:
          page subtitle, then one card holding quick tabs, the search bar (+ scope, export), the table and the pager footer -->
     <t t-name="kach_vet.KachVetTableTop">
@@ -101,7 +99,7 @@
     </t>
     <t t-name="kach_vet.KachVetPersonField">
         <span class="kach_vet_person" t-if="value">
-            <span class="kach_vet_av kach_vet_sm" t-attf-style="background:{{color}}" t-esc="initials"/>
+            <span class="kach_vet_av kach_vet_sm" t-esc="initials"/>
             <span class="kach_vet_person_txt"><b t-esc="value.name"/><small t-if="sub" t-esc="sub"/></span>
         </span>
         <span t-else="" class="kach_vet_muted">—</span>
@@ -234,15 +232,16 @@
         </Dialog>
     </t>
 
-    <!-- ============================================================ KACH VetCare home dashboard -->
+    <!-- ============================================================ KachCare home dashboard -->
     <t t-name="kach_vet.KachVetDashboard">
         <div class="o_action kach_vet_page" t-if="state.d">
             <t t-set="d" t-value="state.d"/>
             <div class="kach_vet_ph">
                 <div><h1><t t-esc="greeting"/>, <t t-esc="firstName"/></h1>
-                    <p>KACH VetCare · <t t-esc="d.company"/> · customers, animals, Ask a Vet and content at a glance</p></div>
+                    <p>KachCare · <t t-esc="d.company"/> · customers, animals, Ask a Vet and content at a glance</p></div>
                 <div class="kach_vet_acts">
                     <button class="kach_vet_btn" t-on-click="() => this.open('kach_vet.action_kach_vet_events')"><KachVetIcon name="'chart'"/>Analytics</button>
+                    <a class="kach_vet_btn" t-if="d.can_export" href="/kach_vet/report.xlsx"><KachVetIcon name="'download'"/>Export to Excel</a>
                     <div class="kach_vet_rel">
                         <button class="kach_vet_btn kach_vet_p" t-on-click="() => this.state.qa = !this.state.qa"><KachVetIcon name="'plus'"/>Quick actions <KachVetIcon name="'chevd'"/></button>
                         <div class="kach_vet_menu kach_vet_menu_r" t-if="state.qa">
@@ -259,7 +258,7 @@
             </div>
             <div class="kach_vet_tiles">
                 <t t-foreach="tiles" t-as="t" t-key="t.l">
-                    <div class="kach_vet_tile" t-attf-style="--kach_vet-c: {{t.c}}" t-on-click="() => this.tile(t)">
+                    <div class="kach_vet_tile" t-on-click="() => this.tile(t)">
                         <div class="kach_vet_ti"><KachVetIcon name="t.i" size="22"/></div><b t-esc="t.v"/><span t-esc="t.l"/>
                     </div>
                 </t>
@@ -274,6 +273,46 @@
                     <div class="kach_vet_card_b">
                         <t t-if="d.species.length" t-out="speciesDonut"/>
                         <t t-else="" t-out="empty('No animals registered yet')"/>
+                    </div>
+                </div>
+            </div>
+            <div class="kach_vet_drow" style="grid-template-columns:2fr 1fr">
+                <div class="kach_vet_card">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'clock'"/> Service, last 30 days</h3></div>
+                    <div class="kach_vet_card_b kach_vet_service" t-if="d.service">
+                        <div><b t-esc="d.service.weekly_active"/><span>Weekly active users</span></div>
+                        <div><b><t t-esc="d.service.first_reply_hours"/> h</b><span>Average first reply</span></div>
+                        <div><b><t t-esc="d.service.resolution_hours"/> h</b><span>Average resolution</span></div>
+                        <div><b t-esc="d.service.rated ? d.service.rating + ' / 5' : '–'"/><span><t t-esc="d.service.rated"/> ratings</span></div>
+                    </div>
+                </div>
+                <div class="kach_vet_card">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'search'"/> Searches with no result</h3></div>
+                    <div class="kach_vet_card_b">
+                        <div class="kach_vet_lrow" t-foreach="d.service ? d.service.zero_searches : []" t-as="q" t-key="q.label">
+                            <div class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="q.label"/><span class="kach_vet_small kach_vet_muted" t-esc="q.value"/>
+                        </div>
+                        <t t-if="d.service and !d.service.zero_searches.length" t-out="empty('Every search found something')"/>
+                    </div>
+                </div>
+            </div>
+            <div class="kach_vet_drow" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                <div class="kach_vet_card">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'target'"/> Unmet product needs</h3></div>
+                    <div class="kach_vet_card_b">
+                        <div class="kach_vet_lrow" t-foreach="d.unmet_needs || []" t-as="q" t-key="q.label">
+                            <div class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="q.label"/><span class="kach_vet_small kach_vet_muted" t-esc="q.value"/>
+                        </div>
+                        <t t-if="!(d.unmet_needs || []).length" t-out="empty('No recommendations outside the KPRL range')"/>
+                    </div>
+                </div>
+                <div class="kach_vet_card">
+                    <div class="kach_vet_card_h"><h3><KachVetIcon name="'chart'"/> Most viewed screens</h3></div>
+                    <div class="kach_vet_card_b">
+                        <div class="kach_vet_lrow" t-foreach="d.screens || []" t-as="q" t-key="q.label">
+                            <div class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="q.label"/><span class="kach_vet_small kach_vet_muted" t-esc="q.value"/>
+                        </div>
+                        <t t-if="!(d.screens || []).length" t-out="empty('No screen views yet')"/>
                     </div>
                 </div>
             </div>
@@ -321,16 +360,16 @@
             <div class="kach_vet_drow" style="grid-template-columns:repeat(3,minmax(0,1fr))">
                 <div class="kach_vet_card" style="height:310px">
                     <div class="kach_vet_card_h"><h3>Customers by type</h3></div>
-                    <div class="kach_vet_card_b kach_vet_click" t-on-click="() => this.open('kach_vet.action_kach_vet_customers')"><t t-out="bars(d.by_type, '#e0569f')"/></div>
+                    <div class="kach_vet_card_b kach_vet_click" t-on-click="() => this.open('kach_vet.action_kach_vet_customers')"><t t-out="bars(d.by_type)"/></div>
                 </div>
                 <div class="kach_vet_card" style="height:310px">
                     <div class="kach_vet_card_h"><h3>Customers by state</h3><span class="kach_vet_small kach_vet_muted">Top 10</span></div>
-                    <div class="kach_vet_card_b"><t t-out="bars(d.by_state, '#7C3AED')"/></div>
+                    <div class="kach_vet_card_b"><t t-out="bars(d.by_state)"/></div>
                 </div>
                 <div class="kach_vet_card" style="height:310px">
                     <div class="kach_vet_card_h"><h3><KachVetIcon name="'search'"/> Top searches</h3><span class="kach_vet_small kach_vet_muted">30 days</span></div>
                     <div class="kach_vet_card_b">
-                        <t t-if="d.searches.length" t-out="bars(d.searches, '#2563EB')"/>
+                        <t t-if="d.searches.length" t-out="bars(d.searches)"/>
                         <t t-else="" t-out="empty('No searches yet')"/>
                     </div>
                 </div>
@@ -341,7 +380,7 @@
                     <div class="kach_vet_card_b kach_vet_scroll">
                         <t t-foreach="d.top_products" t-as="p" t-key="p.id">
                             <div class="kach_vet_lrow kach_vet_click" t-on-click="() => this.openProduct(p)">
-                                <span class="kach_vet_tag kach_vet_rose kach_vet_cnt" t-esc="p.value"/><span class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="p.label"/><KachVetIcon name="'chev'"/>
+                                <span class="kach_vet_tag kach_vet_blue kach_vet_cnt" t-esc="p.value"/><span class="kach_vet_grow kach_vet_small kach_vet_ell" t-esc="p.label"/><KachVetIcon name="'chev'"/>
                             </div>
                         </t>
                         <t t-if="!d.top_products.length" t-out="empty('No product views yet')"/>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kach_vet_distributor_tree" model="ir.ui.view">
+        <field name="name">res.partner.tree.kach_vet_distributor</field>
+        <field name="model">res.partner</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="name" widget="kach_vet_sub"/>
+                <field name="kach_vet_cover_state_ids" widget="many2many_tags"/>
+                <field name="phone"/>
+                <field name="kach_vet_hours"/>
+                <field name="kach_vet_listed" string="Shown to customers"/>
+                <field name="user_ids" widget="many2many_tags" string="Signs in as" groups="base.group_erp_manager"/>
+            </tree>
+        </field>
+    </record>
+    <record id="action_kach_vet_distributors" model="ir.actions.act_window">
+        <field name="name">Distributors</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'sequence': 1, 'view_id': ref('view_kach_vet_distributor_tree')}), (0, 0, {'view_mode': 'form', 'sequence': 2, 'view_id': ref('base.view_partner_form')})]"/>
+        <field name="domain">['|', ('kach_vet_type', '=', 'distributor'), ('kach_vet_cover_state_ids', '!=', False)]</field>
+        <field name="context">{'default_kach_vet_type': 'distributor', 'default_is_company': True, 'kach_vet_subtitle_for': 'res.partner', 'kach_vet_subtitle': "App orders are offered to the distributors covering the state they go to."}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No distributors yet</p><p>Add one, choose the states they cover under KachCare shop, then use Action, Grant portal access so they can sign in.</p></field>
+    </record>
+
+    <!-- what KPRL owes: orders sent from a distributor's own stock and paid for by the customer -->
+    <record id="view_kach_vet_settle_tree" model="ir.ui.view">
+        <field name="name">sale.order.tree.kach_vet_settle</field>
+        <field name="model">sale.order</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="0" default_order="kach_vet_delivered_on desc">
+                <header>
+                    <button name="action_kach_vet_settled" type="object" string="Mark as settled" groups="sales_team.group_sale_manager"/>
+                    <button name="action_kach_vet_not_settled" type="object" string="Mark as not settled" groups="sales_team.group_sale_manager"/>
+                </header>
+                <field name="kach_vet_distributor_id"/>
+                <field name="name" widget="kach_vet_sub" options="{'mono': True}"/>
+                <field name="kach_vet_delivered_on"/>
+                <field name="kach_vet_payment" widget="kach_vet_tag"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" widget="monetary" string="Customer pays" sum="Total" class="kach_vet_num"/>
+                <field name="kach_vet_settled_on"/>
+                <field name="kach_vet_settled_by_id" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_settle_search" model="ir.ui.view">
+        <field name="name">sale.order.search.kach_vet_settle</field>
+        <field name="model">sale.order</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="kach_vet_distributor_id"/>
+                <field name="name"/>
+                <filter name="kach_vet_tab_owed" string="To settle" domain="[('kach_vet_settled_on', '=', False)]"/>
+                <filter name="kach_vet_tab_settled" string="Settled" domain="[('kach_vet_settled_on', '!=', False)]"/>
+                <group><filter name="g_distributor" string="Distributor" context="{'group_by': 'kach_vet_distributor_id'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_settle" model="ir.actions.act_window">
+        <field name="name">Distributor settlements</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'sequence': 1, 'view_id': ref('view_kach_vet_settle_tree')}), (0, 0, {'view_mode': 'form', 'sequence': 2, 'view_id': ref('sale.view_order_form')})]"/>
+        <field name="search_view_id" ref="view_kach_vet_settle_search"/>
+        <field name="domain">[('kach_vet_source', '=', 'own'), ('kach_vet_delivered_on', '!=', False), ('state', '=', 'sale')]</field>
+        <field name="context">{'kach_vet_subtitle_for': 'sale.order', 'kach_vet_subtitle': "Orders distributors delivered from their own stock. Pay them outside the app, then mark the orders as settled."}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Nothing to settle</p><p>Orders a distributor delivers from their own stock are listed here.</p></field>
+    </record>
+
+    <menuitem id="menu_kach_vet_orders_list" name="App orders" parent="menu_kach_vet_orders" action="action_kach_vet_orders" sequence="1" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_kach_vet_distributors" name="Distributors" parent="menu_kach_vet_orders" action="action_kach_vet_distributors" sequence="2" groups="sales_team.group_sale_salesman"/>
+    <menuitem id="menu_kach_vet_settle" name="Settlements" parent="menu_kach_vet_orders" action="action_kach_vet_settle" sequence="3" groups="sales_team.group_sale_salesman"/>
+</odoo>

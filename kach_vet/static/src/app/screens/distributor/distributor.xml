@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.Distributor">
+        <div class="kach_vet_page_narrow kach_vet_distributor">
+            <EmptyState t-if="!session.user or !session.user.distributor" icon="'lock'" title="'This page is for KPRL distributors'">
+                <a class="kach_vet_button kach_vet_button_primary" href="/app">Go home</a>
+            </EmptyState>
+            <t t-else="">
+                <Segmented options="tabs" value="view.queue" label="'Orders'" onSelect="(id) => this.pick(id)"/>
+                <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+                <Skeleton t-elif="!state.data or !state.data.items" rows="3"/>
+                <t t-else="">
+                    <div t-if="view.queue === 'done' and state.data.to_settle_kobo" class="kach_vet_panel kach_vet_sum">
+                        <span>From your own stock, not settled yet</span><b t-esc="naira(state.data.to_settle_kobo)"/>
+                    </div>
+                    <EmptyState t-if="!state.data.items.length" icon="'bag'" title="empty" text="view.queue === 'new' ? 'Orders going to ' + state.data.states.join(', ') + ' appear here.' : undefined"/>
+                    <ul t-else="" class="kach_vet_lines kach_vet_stagger" t-key="view.queue">
+                        <li t-foreach="state.data.items" t-as="order" t-key="order.id">
+                            <button type="button" class="kach_vet_item" t-on-click="() => this.go('/distributor/orders/' + order.id)">
+                                <span class="kach_vet_grow kach_vet_product_text"><b t-esc="order.name"/><small t-esc="order.summary"/>
+                                    <small><t t-esc="order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery'"/><t t-if="order.area"> · <t t-esc="order.area"/></t></small></span>
+                                <span class="kach_vet_amount"><b t-esc="naira(order.total_kobo, order.currency)"/>
+                                    <span t-if="order.until" class="kach_vet_pill" t-att-class="soon(order) ? 'kach_vet_pill_danger' : 'kach_vet_pill_primary'"><KachVetIcon name="'clock'" size="14"/> <t t-esc="left(order)"/></span>
+                                    <span t-elif="order.settled !== null" class="kach_vet_pill" t-esc="order.settled ? 'Settled' : 'To settle'"/>
+                                    <span t-else="" class="kach_vet_pill kach_vet_pill_primary" t-key="order.status" t-esc="order.status_label"/></span>
+                            </button>
+                        </li>
+                    </ul>
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.DistributorOrder">
+        <div class="kach_vet_page_narrow kach_vet_distributor">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="4"/>
+            <t t-else="">
+                <t t-set="o" t-value="state.data"/>
+                <header class="kach_vet_row">
+                    <div class="kach_vet_grow"><h2 t-esc="o.name"/><p class="kach_vet_text_2">Ordered <t t-esc="day(o.placed_on)"/></p></div>
+                    <span class="kach_vet_pill kach_vet_pill_primary kach_vet_status_pop" t-key="o.status + o.mine" t-esc="o.mine ? o.status_label : 'To confirm'"/>
+                </header>
+
+                <section class="kach_vet_panel">
+                    <h3 t-esc="o.fulfilment === 'pickup' ? 'The customer collects it from you' : 'Deliver to'"/>
+                    <t t-if="o.contact">
+                        <p><b t-esc="o.contact.name"/></p>
+                        <p t-if="o.contact.address" t-esc="o.contact.address"/>
+                        <a t-if="o.contact.phone" class="kach_vet_button kach_vet_button_secondary" t-att-href="'tel:' + o.contact.phone">Call <t t-esc="o.contact.phone"/></a>
+                    </t>
+                    <t t-else="">
+                        <p t-if="o.fulfilment === 'delivery'" t-esc="o.area"/>
+                        <p class="kach_vet_text_2">You see the customer's name, phone and address once you confirm.</p>
+                    </t>
+                </section>
+
+                <section class="kach_vet_panel">
+                    <h3>Items</h3>
+                    <div t-foreach="o.lines" t-as="line" t-key="line.id" class="kach_vet_sum"><span><t t-esc="line.quantity"/> × <t t-esc="line.name"/><small t-if="line.pack" class="kach_vet_text_2"> · <t t-esc="line.pack"/></small></span><span t-esc="naira(line.total_kobo, o.currency)"/></div>
+                    <div t-if="o.delivery_kobo" class="kach_vet_sum"><span>Delivery</span><span t-esc="naira(o.delivery_kobo, o.currency)"/></div>
+                    <div class="kach_vet_sum kach_vet_total"><span>Total</span><b t-esc="naira(o.total_kobo, o.currency)"/></div>
+                    <p class="kach_vet_text_2" t-esc="o.payment === 'cod' ? 'The customer pays on delivery.' : 'The customer has paid KPRL.'"/>
+                </section>
+
+                <t t-if="!o.mine">
+                    <section class="kach_vet_panel" role="radiogroup" aria-label="Where does the stock come from?">
+                        <h3>Where does the stock come from?</h3>
+                        <label t-foreach="sources" t-as="s" t-key="s.id" class="kach_vet_choice" t-att-class="{ kach_vet_choice_on: form.source === s.id }">
+                            <input type="radio" name="kach_vet_source" t-att-value="s.id" t-att-checked="form.source === s.id" t-on-change="() => this.form.source = s.id"/>
+                            <span class="kach_vet_grow"><b t-esc="s.title"/><small t-esc="s.text"/></span>
+                        </label>
+                    </section>
+                    <p class="kach_vet_text_2"><KachVetIcon name="'clock'" size="16"/> Confirm before <t t-esc="until(o.until)"/>. The first distributor to confirm gets the order.</p>
+                    <Button block="true" loading="state.busy" disabled="!form.source" onClick="() => this.act('confirm', { source: this.form.source })">Confirm this order</Button>
+                    <Button variant="'tertiary'" block="true" onClick="() => this.open('decline')">I can't take it</Button>
+                </t>
+                <t t-else="">
+                    <section class="kach_vet_panel">
+                        <h3><t t-esc="o.source === 'own' ? 'From your own stock' : 'From KPRL\'s warehouse'"/></h3>
+                        <p t-if="o.source === 'own'" class="kach_vet_text_2" t-esc="o.settled ? 'KPRL has settled this order with you.' : 'KPRL settles with you after delivery.'"/>
+                        <p t-elif="o.status === 'delivered'" class="kach_vet_text_2">Sent by KPRL.</p>
+                        <p t-elif="!next" class="kach_vet_text_2">KPRL is preparing it. You can mark it delivered once KPRL has sent it.</p>
+                    </section>
+                    <Button t-if="next" block="true" loading="state.busy" onClick="() => this.act(next)"><t t-esc="stepLabel[next]"/></Button>
+                    <Button t-if="o.steps.includes('release')" variant="'tertiary'" block="true" onClick="() => this.open('release')">I can no longer fulfil it</Button>
+                </t>
+
+                <Sheet t-if="form.sheet" title="form.sheet === 'decline' ? 'Decline this order?' : 'Give this order back?'" onClose="() => this.open(null)">
+                    <p t-esc="form.sheet === 'decline' ? 'You will not be offered it again.' : 'It is offered to other distributors, or goes back to KPRL. You will not be offered it again.'"/>
+                    <TextField label="form.sheet === 'decline' ? 'Reason (optional)' : 'Reason'" value="form.reason" error="form.error" maxlength="300" onInput="(value) => this.form.reason = value"/>
+                    <div class="kach_vet_actions">
+                        <Button variant="'secondary'" onClick="() => this.open(null)">Keep it</Button>
+                        <Button loading="state.busy" onClick="() => this.act(form.sheet, { reason: this.form.reason })"><t t-esc="form.sheet === 'decline' ? 'Decline' : 'Give it back'"/></Button>
+                    </div>
+                </Sheet>
+            </t>
+        </div>
+    </t>
+</templates>

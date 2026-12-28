@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The web app's only server-rendered page. The mark and progress bar show while the bundle loads. -->
+    <template id="app_shell" name="KachCare web app">&lt;!DOCTYPE html&gt;
+        <html lang="en" data-kach_vet-theme="dark">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+                <meta name="theme-color" content="#2563eb"/>
+                <title t-esc="preview['title'] if preview else 'KachCare'"/>
+                <t t-if="preview">
+                    <meta name="description" t-att-content="preview['description']"/>
+                    <meta property="og:type" content="website"/>
+                    <meta property="og:site_name" content="KachCare"/>
+                    <meta property="og:title" t-att-content="preview['title']"/>
+                    <meta property="og:description" t-att-content="preview['description']"/>
+                    <meta property="og:url" t-att-content="preview['url']"/>
+                    <meta property="og:image" t-if="preview['image']" t-att-content="preview['image']"/>
+                </t>
+                <link rel="manifest" href="/app/manifest.webmanifest"/>
+                <link rel="icon" href="/kach_vet/static/description/icon.png"/>
+                <!-- the chosen theme, before anything is painted; the same key as core/state.js -->
+                <script type="text/javascript">document.documentElement.setAttribute("data-kach_vet-theme", localStorage.getItem("kach_vet_theme") || "dark");</script>
+                <script type="text/javascript">
+                    var odoo = {
+                        csrf_token: "<t t-nocache="token must be current" t-esc="request.csrf_token(None)"/>",
+                        debug: "<t t-esc="debug"/>",
+                        __session_info__: <t t-out="session_json"/>,
+                    };
+                </script>
+                <t t-call-assets="kach_vet.assets_app"/>
+            </head>
+            <body class="kach_vet_body">
+                <div id="kach_vet_boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:700 24px system-ui;color:var(--kach_vet-primary, #2563eb)">KachCare</div>
+                <noscript><p style="padding:24px">KachCare needs JavaScript to run.</p></noscript>
+            </body>
+        </html>
+    </template>
+</odoo>

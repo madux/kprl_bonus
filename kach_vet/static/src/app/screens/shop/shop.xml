@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.BuyBox">
+        <section class="kach_vet_panel kach_vet_buy">
+            <div class="kach_vet_row">
+                <b class="kach_vet_price kach_vet_grow" t-key="state.variant" t-esc="naira(variant.price_kobo, props.shop.currency)"/>
+                <span class="kach_vet_pill" t-att-class="{ kach_vet_pill_danger: variant.stock === 'out' }"
+                      t-esc="variant.stock === 'out' ? 'Out of stock' : variant.stock === 'low' ? 'Low stock' : 'In stock'"/>
+            </div>
+            <Segmented t-if="packs.length > 1" label="'Pack size'" options="packs" value="state.variant" onSelect="(v) => this.state.variant = v"/>
+            <p t-elif="variant.label" class="kach_vet_text_2" t-esc="variant.label"/>
+            <t t-if="variant.stock === 'out'">
+                <Button variant="'secondary'" block="true" onClick="() => this.notify()">Notify me</Button>
+            </t>
+            <t t-elif="variant.problem">
+                <p class="kach_vet_text_2" t-esc="variant.problem"/>
+                <Button variant="'secondary'" block="true" onClick="() => this.ask()">Ask a vet</Button>
+            </t>
+            <div t-else="" class="kach_vet_row">
+                <div class="kach_vet_qty" role="group" aria-label="Quantity">
+                    <button type="button" class="kach_vet_iconbutton" aria-label="One less" t-on-click="() => this.step(-1)">−</button>
+                    <output t-esc="state.quantity"/>
+                    <button type="button" class="kach_vet_iconbutton" aria-label="One more" t-on-click="() => this.step(1)">+</button>
+                </div>
+                <button type="button" class="kach_vet_button kach_vet_button_primary kach_vet_grow" t-att-disabled="state.busy" t-on-click="add">Add to cart</button>
+            </div>
+        </section>
+    </t>
+
+    <t t-name="kach_vet.Cart">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <EmptyState t-elif="!state.data.lines.length" icon="'bag'" title="'Your cart is empty'">
+                <Button onClick="() => this.go('/products')">Browse products</Button>
+            </EmptyState>
+            <t t-else="">
+                <ul class="kach_vet_lines kach_vet_stagger">
+                    <li t-foreach="state.data.lines" t-as="line" t-key="line.id" class="kach_vet_panel">
+                        <div class="kach_vet_row">
+                            <span class="kach_vet_product_image"><img t-if="line.image_url" t-att-src="line.image_url" alt=""/><KachVetIcon t-else="" name="'shield'" size="32"/></span>
+                            <div class="kach_vet_grow">
+                                <b t-esc="line.name"/>
+                                <p class="kach_vet_text_2"><t t-if="line.pack"><t t-esc="line.pack"/> · </t><t t-esc="naira(line.unit_price_kobo, state.data.currency)"/></p>
+                                <p t-if="line.changed_from_kobo" class="kach_vet_late" role="status">Price updated from <t t-esc="naira(line.changed_from_kobo, state.data.currency)"/> to <t t-esc="naira(line.unit_price_kobo, state.data.currency)"/></p>
+                                <p t-if="line.problem" class="kach_vet_late" t-esc="line.problem"/>
+                            </div>
+                        </div>
+                        <div class="kach_vet_row">
+                            <div class="kach_vet_qty" role="group" t-att-aria-label="'Quantity of ' + line.name">
+                                <button type="button" class="kach_vet_iconbutton" aria-label="One less" t-att-disabled="state.busy or line.quantity &lt; 2" t-on-click="() => this.set(line, line.quantity - 1)">−</button>
+                                <output t-esc="line.quantity"/>
+                                <button type="button" class="kach_vet_iconbutton" aria-label="One more" t-att-disabled="state.busy" t-on-click="() => this.set(line, line.quantity + 1)">+</button>
+                            </div>
+                            <button type="button" class="kach_vet_chip" t-att-disabled="state.busy" t-on-click="() => this.set(line, 0)">Remove</button>
+                            <b class="kach_vet_grow kach_vet_amount" t-esc="naira(line.total_kobo, state.data.currency)"/>
+                        </div>
+                    </li>
+                </ul>
+                <section class="kach_vet_panel">
+                    <div class="kach_vet_sum"><span>Items</span><b t-esc="naira(state.data.items_kobo, state.data.currency)"/></div>
+                    <div t-if="state.data.tax_kobo" class="kach_vet_sum kach_vet_text_2"><span>Includes VAT</span><span t-esc="naira(state.data.tax_kobo, state.data.currency)"/></div>
+                    <div class="kach_vet_sum kach_vet_text_2"><span>Delivery</span>
+                        <span><t t-if="state.data.delivery_estimate_kobo">about <t t-esc="naira(state.data.delivery_estimate_kobo, state.data.currency)"/></t><t t-else="">shown at checkout</t></span></div>
+                </section>
+                <div class="kach_vet_savebar kach_vet_actions">
+                    <Button block="true" disabled="blocked or state.busy" onClick="() => this.go('/checkout')">Checkout</Button>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Checkout">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="4"/>
+            <t t-else="">
+                <t t-set="o" t-value="state.data.options"/>
+                <section class="kach_vet_panel">
+                    <h3>How do you want it?</h3>
+                    <Segmented label="'Delivery or pickup'" options="ways" value="form.fulfilment" onSelect="(v) => this.form.fulfilment = v"/>
+                    <t t-if="form.fulfilment === 'delivery'">
+                        <label t-foreach="o.addresses" t-as="a" t-key="a.id" class="kach_vet_choice" t-att-class="{ kach_vet_choice_on: form.address === a.id }">
+                            <input type="radio" name="kach_vet_address" t-att-checked="form.address === a.id" t-on-change="() => this.form.address = a.id"/>
+                            <span class="kach_vet_grow"><b t-esc="a.street"/><small><t t-if="a.landmark"><t t-esc="a.landmark"/> · </t><t t-esc="a.lga"/>, <t t-esc="a.state"/> · <t t-esc="a.phone"/></small></span>
+                            <span t-esc="a.fee_kobo ? naira(a.fee_kobo) : 'Pickup only'"/>
+                        </label>
+                        <Button t-if="!form.adding" variant="'secondary'" onClick="() => this.form.adding = true">Add an address</Button>
+                        <div t-else="" class="kach_vet_stackform">
+                            <label class="kach_vet_control"><span>State</span>
+                                <select t-model="form.state_id"><option value="">Choose</option><option t-foreach="o.states" t-as="s" t-key="s.id" t-att-value="s.id" t-esc="s.name"/></select>
+                                <small t-if="form.errors.state_id" class="kach_vet_late" t-esc="form.errors.state_id"/>
+                            </label>
+                            <TextField label="'LGA'" value="form.lga" error="form.errors.lga" onInput="(v) => this.form.lga = v"/>
+                            <TextField label="'Address'" value="form.street" error="form.errors.street" onInput="(v) => this.form.street = v"/>
+                            <TextField label="'Landmark'" value="form.landmark" onInput="(v) => this.form.landmark = v"/>
+                            <TextField label="'Phone number'" type="'tel'" value="form.phone" error="form.errors.phone" onInput="(v) => this.form.phone = v"/>
+                            <Button loading="state.busy" onClick="() => this.saveAddress()">Save address</Button>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <label class="kach_vet_control"><span>State</span>
+                            <select t-on-change="(ev) => this.chooseState(ev.target.value)">
+                                <option value="">Choose</option>
+                                <option t-foreach="o.states" t-as="s" t-key="s.id" t-att-value="s.id" t-att-selected="o.state_id === s.id" t-esc="s.name"/>
+                            </select>
+                        </label>
+                        <p t-if="!o.pickups.length" class="kach_vet_text_2">No distributor is listed in this state yet.</p>
+                        <label t-foreach="o.pickups" t-as="p" t-key="p.id" class="kach_vet_choice" t-att-class="{ kach_vet_choice_on: form.pickup === p.id }">
+                            <input type="radio" name="kach_vet_pickup" t-att-checked="form.pickup === p.id" t-on-change="() => this.form.pickup = p.id"/>
+                            <span class="kach_vet_grow"><b t-esc="p.name"/><small t-esc="p.address"/><small t-if="p.hours" t-esc="p.hours"/></span>
+                        </label>
+                    </t>
+                    <p t-if="o.delivery_time and form.fulfilment === 'delivery'" class="kach_vet_text_2" t-esc="o.delivery_time"/>
+                </section>
+
+                <section class="kach_vet_panel">
+                    <h3>Payment</h3>
+                    <label class="kach_vet_choice" t-att-class="{ kach_vet_choice_on: form.payment === 'paystack' }">
+                        <input type="radio" name="kach_vet_payment" t-att-disabled="!o.can_pay_online" t-att-checked="form.payment === 'paystack'" t-on-change="() => this.form.payment = 'paystack'"/>
+                        <span class="kach_vet_grow"><b>Card, bank transfer or USSD</b><small t-esc="o.can_pay_online ? 'On Paystack’s secure page' : 'Online payment is not set up yet'"/></span>
+                    </label>
+                    <label t-if="o.can_pay_on_delivery" class="kach_vet_choice" t-att-class="{ kach_vet_choice_on: form.payment === 'cod' }">
+                        <input type="radio" name="kach_vet_payment" t-att-checked="form.payment === 'cod'" t-on-change="() => this.form.payment = 'cod'"/>
+                        <span class="kach_vet_grow"><b>Pay on delivery</b><small>Your account is approved for this</small></span>
+                    </label>
+                </section>
+
+                <section class="kach_vet_panel">
+                    <h3>Your order</h3>
+                    <div t-foreach="state.data.cart.lines" t-as="line" t-key="line.id" class="kach_vet_sum"><span><t t-esc="line.quantity"/> × <t t-esc="line.name"/></span><span t-esc="naira(line.total_kobo, state.data.cart.currency)"/></div>
+                    <div class="kach_vet_sum"><span>Delivery</span><span t-esc="form.fulfilment === 'pickup' ? 'Free' : fee ? naira(fee) : '–'"/></div>
+                    <div class="kach_vet_sum kach_vet_total"><span>Total</span><b t-esc="naira(total, state.data.cart.currency)"/></div>
+                </section>
+                <div class="kach_vet_savebar kach_vet_actions">
+                    <Button block="true" loading="state.busy" disabled="!ready" onClick="() => this.place()">
+                        <t t-if="form.payment === 'cod'">Place order</t><t t-else="">Pay <t t-esc="naira(total, state.data.cart.currency)"/></t>
+                    </Button>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Orders">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="3"/>
+            <EmptyState t-elif="!state.data.items.length" icon="'bag'" title="'No orders yet'"/>
+            <ul t-else="" class="kach_vet_lines kach_vet_stagger">
+                <li t-foreach="state.data.items" t-as="order" t-key="order.id">
+                    <button type="button" class="kach_vet_item" t-on-click="() => this.go('/orders/' + order.id)">
+                        <span class="kach_vet_grow kach_vet_product_text"><b t-esc="order.name"/><small t-esc="order.summary"/><small t-esc="day(order.placed_on)"/></span>
+                        <span class="kach_vet_amount"><b t-esc="naira(order.total_kobo, order.currency)"/><span class="kach_vet_pill" t-esc="order.status_label"/></span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.OrderDetail">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="4"/>
+            <t t-else="">
+                <t t-set="o" t-value="state.data"/>
+                <header class="kach_vet_row">
+                    <div class="kach_vet_grow"><h2 t-esc="o.name"/><p class="kach_vet_text_2" t-esc="day(o.placed_on)"/></div>
+                    <span class="kach_vet_pill" t-esc="o.status_label"/>
+                </header>
+                <section t-if="o.can_pay" class="kach_vet_panel">
+                    <p>We have not received the payment yet.</p>
+                    <Button loading="state.busy" onClick="() => this.act('pay')">Pay <t t-esc="naira(o.total_kobo, o.currency)"/></Button>
+                    <Button variant="'tertiary'" onClick="() => this.act('cancel')">Cancel order</Button>
+                </section>
+                <ol t-if="o.status !== 'cancelled'" class="kach_vet_timeline_steps kach_vet_panel">
+                    <li t-foreach="o.timeline" t-as="step" t-key="step.id" t-att-class="{ kach_vet_step_done: step.done }" t-attf-style="--kach_vet-index: {{ step_index }}">
+                        <span class="kach_vet_step_dot"><KachVetIcon t-if="step.done" name="'check'" size="14"/></span>
+                        <span class="kach_vet_grow" t-esc="step.label"/><small class="kach_vet_text_2" t-esc="day(step.at)"/>
+                    </li>
+                </ol>
+                <section class="kach_vet_panel">
+                    <h3 t-esc="o.fulfilment === 'pickup' ? 'Pick up at' : 'Deliver to'"/>
+                    <p t-esc="o.to"/>
+                    <p t-if="o.handled_by and o.fulfilment === 'delivery'" class="kach_vet_text_2">Handled by <t t-esc="o.handled_by.name"/><t t-if="o.handled_by.phone"> · <a t-att-href="'tel:' + o.handled_by.phone" t-esc="o.handled_by.phone"/></t></p>
+                </section>
+                <section class="kach_vet_panel">
+                    <h3>Items</h3>
+                    <div t-foreach="o.lines" t-as="line" t-key="line.id" class="kach_vet_sum"><span><t t-esc="line.quantity"/> × <t t-esc="line.name"/></span><span t-esc="naira(line.total_kobo, o.currency)"/></div>
+                    <div t-if="o.delivery_kobo" class="kach_vet_sum"><span>Delivery</span><span t-esc="naira(o.delivery_kobo, o.currency)"/></div>
+                    <div class="kach_vet_sum kach_vet_total"><span>Total</span><b t-esc="naira(o.total_kobo, o.currency)"/></div>
+                </section>
+                <a t-if="o.invoice_url" class="kach_vet_button kach_vet_button_secondary kach_vet_block" t-att-href="o.invoice_url">Download invoice (PDF)</a>
+                <Button variant="'secondary'" block="true" loading="state.busy" onClick="() => this.act('reorder')">Reorder</Button>
+                <Button variant="'tertiary'" block="true" onClick="() => this.help()">Need help with this order?</Button>
+            </t>
+        </div>
+    </t>
+</templates>

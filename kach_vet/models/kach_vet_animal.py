@@ -1,10 +1,14 @@
+from dateutil.relativedelta import relativedelta
+
 from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, ValidationError
 
 from . import kach_vet_utils as u
 from .kach_vet_farm import age_label
 
 SEX = [("male", "Male"), ("female", "Female"), ("unknown", "Unknown")]
-STATUS = [("active", "Active"), ("sold", "Sold"), ("deceased", "Deceased")]
+STATUS = [("active", "Active"), ("sold", "Sold"), ("deceased", "Deceased"),
+          ("lost", "Lost"), ("transferred", "Transferred")]
 
 
 class KachVetAnimal(models.Model):
@@ -24,8 +28,10 @@ class KachVetAnimal(models.Model):
     birth_date = fields.Date("Date of birth")
     age_label = fields.Char("Age", compute="_compute_age")
     weight = fields.Float("Latest weight (kg)", compute="_compute_health", store=True)
-    allergies = fields.Text()
+    allergy_ids = fields.One2many("kach_vet.allergy", "animal_id", "Allergy list")
+    allergies = fields.Text(compute="_compute_allergies", store=True)
     care_notes = fields.Text("Recommended care")
+    owner_notes = fields.Text("Owner's notes")
     status = fields.Selection(STATUS, default="active", required=True)
     image_1920 = fields.Image("Photo", max_width=1920, max_height=1920)
     attachment_ids = fields.Many2many("ir.attachment", "kach_vet_animal_attachment_rel", string="Documents / photos")
@@ -40,18 +46,77 @@ class KachVetAnimal(models.Model):
     record_count = fields.Integer(compute="_compute_counts")
     consultation_count = fields.Integer(compute="_compute_counts")
     active = fields.Boolean(default=True)
+    neutered = fields.Boolean("Neutered / spayed")
+    age_estimate_months = fields.Integer("Estimated age (months)", help="Used when the date of birth is unknown.")
+    age_estimate_date = fields.Date("Estimate made on", readonly=True)
+    colour_markings = fields.Char("Colour and markings", size=120)
+    status_date = fields.Date()
+    status_note = fields.Text()
+    client_uuid = fields.Char(copy=False, index=True)
+    deleted_on = fields.Datetime(readonly=True, copy=False, help="Deleted by the owner; restorable for 30 days.")
     preview = fields.Html(compute="_compute_preview", sanitize=False)
 
     @api.onchange("farm_id")
     def _onchange_farm(self):
         if self.farm_id:
-            self.species_id = self.farm_id.species_id
-            self.breed_id = self.farm_id.breed_id
+            self.species_id = self.farm_id.species_id or self.species_id
 
-    @api.depends("birth_date")
-    def _compute_age(self):
+    _sql_constraints = [("client_uuid_uniq", "unique(client_uuid)", "This animal has already been saved.")]
+
+    @api.depends("allergy_ids.substance", "allergy_ids.reaction", "allergy_ids.severity")
+    def _compute_allergies(self):
         for rec in self:
-            rec.age_label = age_label(rec.birth_date)
+            rec.allergies = ", ".join(
+                a.substance + (" (%s)" % ", ".join(filter(None, [a.severity, a.reaction])) if a.severity or a.reaction else "")
+                for a in rec.allergy_ids) or False
+
+    def _kach_vet_age_days(self):
+        self.ensure_one()
+        today = fields.Date.context_today(self)
+        if self.birth_date:
+            return (today - self.birth_date).days
+        if self.age_estimate_months:
+            return int(self.age_estimate_months * 30.4) + (today - (self.age_estimate_date or today)).days
+        return None
+
+    @api.depends("birth_date", "age_estimate_months", "age_estimate_date")
+    def _compute_age(self):
+        today = fields.Date.context_today(self)
+        for rec in self:
+            if rec.birth_date or not rec.age_estimate_months:
+                rec.age_label = age_label(rec.birth_date)
+            else:  # the estimate keeps ageing from the day it was made
+                since = relativedelta(today, rec.age_estimate_date or today)
+                months = rec.age_estimate_months + since.years * 12 + since.months
+                rec.age_label = (_("about %s years") % (months // 12)) if months >= 24 else _("about %s months") % months
+
+    @api.constrains("birth_date")
+    def _check_birth_date(self):
+        for rec in self:
+            if rec.birth_date and not fields.Date.to_date("1990-01-01") <= rec.birth_date <= fields.Date.context_today(rec):
+                raise ValidationError(_("The date of birth must be between 1990 and today."))
+
+    @api.constrains("tag_no", "partner_id")
+    def _check_tag(self):
+        for rec in self.filtered("tag_no"):
+            other = self.sudo().search([("id", "!=", rec.id), ("partner_id", "=", rec.partner_id.id),
+                                        ("tag_no", "=ilike", rec.tag_no.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))], limit=1)
+            if other:
+                raise ValidationError(_("You already have an animal with tag %s (%s).") % (rec.tag_no, other.name))
+
+    @api.constrains("farm_id", "partner_id")
+    def _check_farm_owner(self):
+        for rec in self:
+            if rec.farm_id and rec.farm_id.sudo().partner_id != rec.partner_id:
+                raise ValidationError(_("That farm belongs to another customer."))
+
+    def write(self, vals):
+        # portal users can call write over RPC, where the record rule is only checked before the change
+        if self.env.user.share and not self.env.su and "partner_id" in vals:
+            raise AccessError(_("The owner of an animal cannot be changed."))
+        if self.env.user.share and not self.env.su and "care_notes" in vals:
+            raise AccessError(_("Only KPRL staff can set recommended care."))
+        return super().write(vals)
 
     @api.depends("record_ids.record_type", "record_ids.weight", "record_ids.date")
     def _compute_health(self):
@@ -83,11 +148,11 @@ class KachVetAnimal(models.Model):
                  "allergies", "status", "record_ids", "reminder_ids.state", "reminder_ids.due_date")
     def _compute_preview(self):
         sexes, statuses = dict(SEX), dict(STATUS)
-        colour = {"active": "green", "sold": "grey", "deceased": "red"}
+        colour = {"active": "green", "sold": "grey", "deceased": "red", "lost": "grey", "transferred": "grey"}
         for rec in self:
             out = u.head(rec.name, u.status(statuses.get(rec.status), colour.get(rec.status, "grey")),
                          "%s%s" % (rec.tag_no + " · " if rec.tag_no else "", rec.partner_id.name or "No owner"))
-            out += u.tags_row([u.tag(rec.species_id.name, "rose"), u.tag(rec.breed_id.name), u.tag(sexes.get(rec.sex))])
+            out += u.tags_row([u.tag(rec.species_id.name, "blue"), u.tag(rec.breed_id.name), u.tag(sexes.get(rec.sex))])
             out += u.lines([
                 ("Age", rec.age_label),
                 ("Latest weight", ("%.2f kg" % rec.weight) if rec.weight else ""),

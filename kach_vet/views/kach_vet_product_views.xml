@@ -13,7 +13,8 @@
                 <filter name="kach_vet_tab_approved" string="Approved" domain="[('kach_vet_state', '=', 'approved')]"/>
                 <filter name="kach_vet_tab_review" string="In review" domain="[('kach_vet_state', '=', 'review')]" context="{'kach_vet_always': True}"/>
                 <filter name="kach_vet_tab_draft" string="Draft" domain="[('kach_vet_state', '=', 'draft')]"/>
-                <filter name="kach_vet_tab_retired" string="Retired" domain="[('kach_vet_state', '=', 'retired')]"/>
+                <filter name="kach_vet_tab_retired" string="Withdrawn" domain="[('kach_vet_state', '=', 'retired')]"/>
+                <filter name="kach_vet_tab_due" string="Needs review" domain="[('kach_vet_review_due', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
                 <separator/>
                 <filter name="kach_vet_scope_all" string="All categories" domain="[]"/>
                 <filter name="kach_vet_scope_antibiotic" string="Antibiotics" domain="[('kach_vet_category', '=', 'antibiotic')]"/>
@@ -97,7 +98,9 @@
                     <button name="action_kach_vet_submit" type="object" string="Submit for approval" class="btn-primary" invisible="kach_vet_state != 'draft'"/>
                     <button name="action_kach_vet_approve" type="object" string="Approve" class="btn-primary" invisible="kach_vet_state != 'review'" groups="kach_vet.group_kach_vet_approver"/>
                     <button name="action_kach_vet_request_changes" type="object" string="Request changes" invisible="kach_vet_state != 'review'" groups="kach_vet.group_kach_vet_approver"/>
-                    <button name="action_kach_vet_retire" type="object" string="Retire" invisible="kach_vet_state != 'approved'" groups="kach_vet.group_kach_vet_approver"/>
+                    <button name="action_kach_vet_retire" type="object" string="Withdraw" invisible="kach_vet_state != 'approved'" groups="kach_vet.group_kach_vet_approver" confirm="Customers will see that this product is no longer available. Continue?"/>
+                    <button name="action_kach_vet_reopen" type="object" string="Reopen" invisible="kach_vet_state != 'retired'" groups="kach_vet.group_kach_vet_approver"/>
+                    <button name="action_kach_vet_tell_users" type="object" string="Tell recent users" invisible="not kach_vet_version_id" groups="kach_vet.group_kach_vet_approver" confirm="Send a notice to everyone who recorded using this product in the last 90 days?"/>
                     <field name="kach_vet_state" widget="statusbar" statusbar_visible="draft,review,approved"/>
                 </header>
                 <sheet>
@@ -109,6 +112,11 @@
                     </div>
                     <div class="kach_vet_banner kach_vet_blue" invisible="kach_vet_state != 'approved'">
                         <span>Approved and visible in the app. Changing medical information sends it back for approval.</span>
+                    </div>
+                    <field name="kach_vet_version_id" invisible="1"/>
+                    <div class="kach_vet_card kach_vet_pad" invisible="kach_vet_state == 'approved' or not kach_vet_diff">
+                        <div class="kach_vet_up kach_vet_mb">Changes since the version customers see</div>
+                        <field name="kach_vet_diff" nolabel="1" readonly="1"/>
                     </div>
                     <div class="kach_vet_split">
                         <div>
@@ -187,6 +195,9 @@
                                         <field name="kach_vet_withdrawal" />
                                         <span class="kach_vet_hint">Meat, egg and milk.</span>
                                     </div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Meat withdrawal (days)</span><field name="kach_vet_withdrawal_meat_days"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Milk withdrawal (days)</span><field name="kach_vet_withdrawal_milk_days"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Egg withdrawal (days)</span><field name="kach_vet_withdrawal_egg_days"/></div>
                                 </div>
                                 <div class="kach_vet_frow">
                                     <div class="kach_vet_fld kach_vet_full_row">
@@ -200,6 +211,29 @@
                                         <field name="kach_vet_technical_info" />
                                     </div>
                                 </div>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Label details</div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Form</span><field name="kach_vet_form"/></div>
+<div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Pack sizes</span><field name="kach_vet_pack_sizes"/></div>
+<div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">NAFDAC Reg. No.</span><field name="kach_vet_nafdac"/></div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Prescription only</span><field name="kach_vet_requires_vet"/></div>
+<div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Leaflet (PDF)</span><field name="kach_vet_leaflet" filename="kach_vet_leaflet_name" options="{'accepted_file_extensions': '.pdf'}"/><field name="kach_vet_leaflet_name" invisible="1"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">More photos</span><field name="kach_vet_gallery_ids" widget="many2many_binary"/></div>
+                                </div>
+                                <span class="kach_vet_hint">Copy dosage exactly from the approved label.</span>
+                                <field name="kach_vet_dose_ids" nolabel="1">
+                                    <tree editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="species_id" options="{'no_create': True}"/>
+                                        <field name="dose"/>
+                                        <field name="route"/>
+                                        <field name="duration"/>
+                                    </tree>
+                                </field>
                             </div>
                             <div class="kach_vet_card kach_vet_pad">
                                 <div class="kach_vet_up kach_vet_mb">FAQs</div>
@@ -228,6 +262,9 @@
                                         <span class="o_form_label kach_vet_lbl">Approved by</span>
                                         <field name="kach_vet_approved_by" />
                                     </div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Version in the app</span><field name="kach_vet_version" readonly="1"/></div>
+<div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Next review</span><field name="kach_vet_review_due"/></div>
+
                                 </div>
                             </div>
                         </div>
@@ -247,6 +284,23 @@
                 -->
             </form>
         </field>
+    </record>
+
+    <record id="kach_vet_synonym_tree" model="ir.ui.view">
+        <field name="name">kach_vet.synonym.tree</field>
+        <field name="model">kach_vet.synonym</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" editable="bottom">
+                <field name="term"/>
+                <field name="means"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_synonyms" model="ir.actions.act_window">
+        <field name="name">Search synonyms</field>
+        <field name="res_model">kach_vet.synonym</field>
+        <field name="view_mode">tree</field>
     </record>
 
     <record id="action_kach_vet_products" model="ir.actions.act_window">
@@ -289,6 +343,7 @@
                 <field name="production_stage" optional="show"/>
                 <field name="min_age_days" optional="show"/>
                 <field name="max_age_days" optional="show"/>
+                <field name="season_id" optional="show"/>
                 <field name="approved_by" optional="hide"/>
                 <field name="state" widget="kach_vet_status"/>
             </tree>
@@ -353,6 +408,13 @@
                                 </div>
                                 <div class="kach_vet_frow">
                                     <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Season</span>
+                                        <field name="season_id"/>
+                                        <span class="kach_vet_hint">Empty: all year.</span>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
                                         <span class="o_form_label kach_vet_lbl">Approved by</span>
                                         <field name="approved_by" />
                                     </div>
@@ -389,4 +451,49 @@
         <field name="context">{'kach_vet_create_label': 'New rule', 'kach_vet_subtitle_for': 'kach_vet.recommendation.rule', 'kach_vet_subtitle': "Controlled, auditable rules that decide which KACH products are suggested for an animal or farm. No AI decides these."}</field>
     </record>
 
+
+    <record id="kach_vet_season_tree" model="ir.ui.view">
+        <field name="name">kach_vet.season.kach_vet.tree</field>
+        <field name="model">kach_vet.season</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <field name="name"/>
+                <field name="from_month"/>
+                <field name="to_month"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="kach_vet_season_form" model="ir.ui.view">
+        <field name="name">kach_vet.season.kach_vet.form</field>
+        <field name="model">kach_vet.season</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <group>
+                        <field name="name" placeholder="Dry season"/>
+                        <field name="from_month"/>
+                        <field name="to_month"/>
+                    </group>
+                    <p class="text-muted">The months are the usual pattern. Add actual dates below when a season starts or ends differently; they replace the months for that year.</p>
+                    <field name="period_ids">
+                        <tree editable="bottom">
+                            <field name="name" placeholder="2026/27"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="status"/>
+                        </tree>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kach_vet_seasons" model="ir.actions.act_window">
+        <field name="name">Seasons</field>
+        <field name="res_model">kach_vet.season</field>
+        <field name="view_mode">tree,form</field>
+    </record>
 </odoo>

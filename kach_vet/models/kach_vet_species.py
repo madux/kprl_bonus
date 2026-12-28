@@ -13,6 +13,8 @@ class KachVetSpecies(models.Model):
         [("poultry", "Poultry"), ("livestock", "Livestock"), ("companion", "Companion animal"), ("other", "Other")],
         required=True, default="livestock")
     group_unit = fields.Char("Group called", help="Flock, herd, litter… used on farm records.", default="Herd")
+    weight_max = fields.Float("Usual maximum weight (kg)",
+                              help="The app asks the owner to check a heavier weight. Empty: no check.")
     breed_ids = fields.One2many("kach_vet.breed", "species_id")
     breed_count = fields.Integer(compute="_compute_counts")
     animal_count = fields.Integer(compute="_compute_counts")

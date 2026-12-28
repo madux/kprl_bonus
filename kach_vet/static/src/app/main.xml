@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="kach_vet.App">
+        <t t-set="route" t-value="router.current.route"/>
+        <AppShell t-if="route and route.shell">
+            <div class="kach_vet_screen" t-att-class="{ kach_vet_screen_back: router.direction === 'back' }" t-key="screenKey">
+                <t t-component="route.component" params="router.current.params" query="router.current.query"/>
+            </div>
+        </AppShell>
+        <div t-elif="route" class="kach_vet_screen" t-att-class="{ kach_vet_screen_back: router.direction === 'back' }" t-key="screenKey">
+            <t t-component="route.component" params="router.current.params" query="router.current.query"/>
+        </div>
+        <EmptyState t-else="" icon="'search'" title="'This page does not exist'">
+            <a class="kach_vet_button kach_vet_button_primary" href="/app">Go home</a>
+        </EmptyState>
+        <ConsentSheet t-if="session.user and session.user.needs_consent"/>
+        <CallRing t-if="session.user"/>
+        <ToastHost/>
+    </t>
+</templates>

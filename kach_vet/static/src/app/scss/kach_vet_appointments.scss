@@ -1,0 +1,11 @@
+// Day strip, time chips and the booking summary.
+.kach_vet_daystrip { display: flex; gap: $kach_vet-space-2; overflow-x: auto; padding-bottom: $kach_vet-space-2; scroll-snap-type: x proximity; }
+.kach_vet_day, .kach_vet_time { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; padding: $kach_vet-space-2 $kach_vet-space-3;
+    border: 1.5px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; background: var(--kach_vet-card); color: var(--kach_vet-text); white-space: nowrap;
+    transition: background-color $kach_vet-fast, border-color $kach_vet-fast, transform $kach_vet-fast; scroll-snap-align: start;
+    small { color: var(--kach_vet-text-2); }
+    &:active { transform: scale(.96); }
+    &.kach_vet_day_on { border-color: var(--kach_vet-primary); background: var(--kach_vet-primary-tint); } }
+.kach_vet_times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: $kach_vet-space-2; .kach_vet_time small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; } }
+// the chosen time grows into the summary
+.kach_vet_summary { transform-origin: top; animation: kach_vet_pop $kach_vet-base $kach_vet-spring; }

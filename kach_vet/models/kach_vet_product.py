@@ -1,22 +1,45 @@
+from dateutil.relativedelta import relativedelta
+
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from . import kach_vet_utils as u
+from .kach_vet_catalog import FORMS
 
 CATEGORIES = [
     ("antibiotic", "Antibiotics"), ("antiparasitic", "Antiparasitics / dewormers"), ("vitamin", "Vitamins"),
     ("supplement", "Supplements"), ("vaccine", "Vaccines"), ("feed", "Feed-related"),
     ("disinfectant", "Disinfectants / sanitizers"), ("other", "Other animal-health"),
 ]
-APPROVAL = [("draft", "Draft"), ("review", "In review"), ("approved", "Approved"), ("retired", "Retired")]
+APPROVAL = [("draft", "Draft"), ("review", "In review"), ("approved", "Approved"), ("retired", "Withdrawn")]
 APPROVAL_COLOUR = {"draft": "grey", "review": "amber", "approved": "green", "retired": "grey"}
 # changing any of these on an approved product sends it back to review
 MEDICAL_FIELDS = {
     "kach_vet_category", "kach_vet_ingredients", "kach_vet_indications", "kach_vet_species_ids",
     "kach_vet_dosage", "kach_vet_precautions", "kach_vet_contraindications", "kach_vet_withdrawal",
     "kach_vet_storage", "kach_vet_technical_info",
+    "kach_vet_withdrawal_meat_days", "kach_vet_withdrawal_milk_days", "kach_vet_withdrawal_egg_days",
 }
 APPROVER_GROUP = "kach_vet.group_kach_vet_approver"
+# everything a customer reads: editing any of it needs a new approval
+CONTENT_FIELDS = MEDICAL_FIELDS | {
+    "name", "image_1920", "kach_vet_form", "kach_vet_pack_sizes", "kach_vet_nafdac", "kach_vet_requires_vet",
+    "kach_vet_leaflet", "kach_vet_gallery_ids", "kach_vet_dose_ids", "kach_vet_faq_ids",
+}
+# the snapshot keeps these as they were approved
+SNAPSHOT_TEXT = ["kach_vet_ingredients", "kach_vet_indications", "kach_vet_dosage", "kach_vet_precautions",
+                 "kach_vet_contraindications", "kach_vet_withdrawal", "kach_vet_storage", "kach_vet_pack_sizes",
+                 "kach_vet_nafdac", "kach_vet_requires_vet", "kach_vet_withdrawal_meat_days",
+                 "kach_vet_withdrawal_milk_days", "kach_vet_withdrawal_egg_days"]
+WITHDRAWN_DAYS = 90
+
+
+def _readable(value):
+    if isinstance(value, list):
+        return "; ".join(" ".join(str(v) for v in row.values() if v) for row in value)
+    return "" if value in (None, False) else str(value)
 
 
 class ProductTemplate(models.Model):
@@ -33,6 +56,9 @@ class ProductTemplate(models.Model):
     kach_vet_contraindications = fields.Text("Contraindications")
     kach_vet_withdrawal = fields.Text("Withdrawal period", help="Meat, egg and milk withdrawal where applicable.")
     kach_vet_storage = fields.Text("Storage")
+    kach_vet_withdrawal_meat_days = fields.Integer("Meat withdrawal (days)", help="0: not recorded; the app says to check the label.")
+    kach_vet_withdrawal_milk_days = fields.Integer("Milk withdrawal (days)")
+    kach_vet_withdrawal_egg_days = fields.Integer("Egg withdrawal (days)")
     kach_vet_technical_info = fields.Html("Approved technical information")
     kach_vet_faq_ids = fields.One2many("kach_vet.product.faq", "product_id", string="FAQs")
     kach_vet_article_ids = fields.Many2many("kach_vet.article", "kach_vet_article_product_rel",
@@ -42,6 +68,21 @@ class ProductTemplate(models.Model):
     kach_vet_approved_by = fields.Many2one("res.users", "Approved by", readonly=True, copy=False)
     kach_vet_approved_on = fields.Datetime("Approved on", readonly=True, copy=False)
     kach_vet_review_note = fields.Text("Reviewer note", copy=False)
+    kach_vet_form = fields.Selection(FORMS, "Form")
+    kach_vet_pack_sizes = fields.Char("Pack sizes")
+    kach_vet_nafdac = fields.Char("NAFDAC Reg. No.")
+    kach_vet_requires_vet = fields.Boolean("Prescription only")
+    kach_vet_leaflet = fields.Binary("Leaflet (PDF)", attachment=True)
+    kach_vet_leaflet_name = fields.Char()
+    kach_vet_gallery_ids = fields.Many2many("ir.attachment", "kach_vet_product_gallery_rel", "product_id",
+                                            "attachment_id", string="More photos")
+    kach_vet_dose_ids = fields.One2many("kach_vet.product.dose", "product_id", string="Dosage by species", copy=True)
+    kach_vet_version_id = fields.Many2one("kach_vet.product.version", "Version in the app", readonly=True, copy=False)
+    kach_vet_version = fields.Integer(related="kach_vet_version_id.version", string="Version number")
+    kach_vet_last_editor_id = fields.Many2one("res.users", "Last edited by", readonly=True, copy=False)
+    kach_vet_review_due = fields.Date("Next review", readonly=True, copy=False)
+    kach_vet_withdrawn_on = fields.Date("Withdrawn on", readonly=True, copy=False)
+    kach_vet_diff = fields.Html("Changes since the app version", compute="_compute_kach_vet_diff", sanitize=False)
     kach_vet_view_count = fields.Integer("App views (30 days)", compute="_compute_kach_vet_views")
     kach_vet_preview = fields.Html(compute="_compute_kach_vet_preview", sanitize=False)
 
@@ -53,20 +94,101 @@ class ProductTemplate(models.Model):
         for rec in self:
             rec.kach_vet_view_count = data.get(rec, 0)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("kach_vet_is_vet_product"):
+                vals["kach_vet_last_editor_id"] = self.env.uid
+                if vals.get("kach_vet_state") == "approved":
+                    self._kach_vet_check_approver()
+        records = super().create(vals_list)
+        records.filtered(lambda p: p.kach_vet_is_vet_product and p.kach_vet_state == "approved")._kach_vet_publish()
+        return records
+
     def write(self, vals):
-        if MEDICAL_FIELDS & set(vals) and not self.env.context.get("kach_vet_approving"):
+        approving = vals.get("kach_vet_state") == "approved"
+        if approving:
+            self._kach_vet_check_approver()
+            # four eyes: whoever last changed the content cannot be the one to approve it
+            if not self.env.su and self.filtered(lambda p: p.kach_vet_last_editor_id == self.env.user):
+                raise UserError(_("Someone other than the last editor must approve this."))
+        changed = CONTENT_FIELDS & set(vals) and not self.env.context.get("kach_vet_approving")
+        approved = self.browse()
+        if changed:
             approved = self.filtered(lambda p: p.kach_vet_state == "approved")
-            if approved:
-                res = super().write(vals)
-                super(ProductTemplate, approved).write({
-                    "kach_vet_state": "review", "kach_vet_approved_by": False, "kach_vet_approved_on": False,
-                    "kach_vet_review_note": _("Medical information changed after approval; needs a new approval."),
-                })
-                return res
-        return super().write(vals)
+        res = super().write(vals)
+        if changed:
+            super(ProductTemplate, self.filtered("kach_vet_is_vet_product")).write({"kach_vet_last_editor_id": self.env.uid})
+        if approved:
+            super(ProductTemplate, approved).write({
+                "kach_vet_state": "review", "kach_vet_approved_by": False, "kach_vet_approved_on": False,
+                "kach_vet_review_note": _("Product information changed after approval; needs a new approval."),
+            })
+        if approving:
+            self.filtered("kach_vet_is_vet_product")._kach_vet_publish()
+        return res
+
+    # ------------------------------------------------------------------ publishing
+    def _kach_vet_snapshot(self):
+        self.ensure_one()
+        data = {name[len("kach_vet_"):]: self[name] or None for name in SNAPSHOT_TEXT}
+        data["doses"] = [{"species": d.species_id.name, "dose": d.dose, "route": d.route or None, "duration": d.duration or None}
+                         for d in self.kach_vet_dose_ids]
+        data["faqs"] = [{"question": f.question, "answer": f.answer} for f in self.kach_vet_faq_ids]
+        return data
+
+    def _kach_vet_publish(self):
+        """Freeze the approved information as the version customers see."""
+        today = fields.Date.context_today(self)
+        for product in self.sudo():
+            categories = dict(CATEGORIES)
+            words = [product.name, product.default_code, product.kach_vet_ingredients, product.kach_vet_indications,
+                     categories.get(product.kach_vet_category)] + product.kach_vet_species_ids.mapped("name")
+            gallery = self.env["ir.attachment"].sudo()
+            for attachment in product.kach_vet_gallery_ids:
+                gallery |= attachment.copy({"res_model": False, "res_id": 0})
+            version = self.env["kach_vet.product.version"].sudo().create({
+                "product_id": product.id, "version": (product.kach_vet_version_id.version or 0) + 1,
+                "name": product.name, "category": product.kach_vet_category, "form": product.kach_vet_form,
+                "species_ids": [(6, 0, product.kach_vet_species_ids.ids)], "data": product._kach_vet_snapshot(),
+                "search_text": " ".join(w for w in words if w).lower(), "image": product.image_1024,
+                "leaflet": product.kach_vet_leaflet, "leaflet_name": product.kach_vet_leaflet_name,
+                "gallery_ids": [(6, 0, gallery.ids)],
+                "approved_by": product.kach_vet_approved_by.id or self.env.uid,
+                "approved_on": product.kach_vet_approved_on or fields.Datetime.now(),
+            })
+            super(ProductTemplate, product).write({
+                "kach_vet_version_id": version.id, "kach_vet_review_due": today + relativedelta(years=1),
+                "kach_vet_withdrawn_on": False,
+            })
+
+    @api.model
+    def _kach_vet_published_domain(self):
+        return [("kach_vet_is_vet_product", "=", True), ("kach_vet_version_id", "!=", False),
+                ("kach_vet_state", "!=", "retired"), ("active", "=", True)]
+
+    @api.depends("kach_vet_version_id", "name", "kach_vet_indications", "kach_vet_dosage", "kach_vet_ingredients",
+                 "kach_vet_precautions", "kach_vet_contraindications", "kach_vet_withdrawal", "kach_vet_storage",
+                 "kach_vet_withdrawal_meat_days", "kach_vet_withdrawal_milk_days", "kach_vet_withdrawal_egg_days",
+                 "kach_vet_nafdac", "kach_vet_pack_sizes", "kach_vet_dose_ids", "kach_vet_faq_ids")
+    def _compute_kach_vet_diff(self):
+        for rec in self:
+            old = rec.kach_vet_version_id.data if rec.kach_vet_version_id else None
+            if not old:
+                rec.kach_vet_diff = False
+                continue
+            new = rec._kach_vet_snapshot()
+            new["name"], old = rec.name, dict(old, name=rec.kach_vet_version_id.name)
+            rows = [(rec._fields.get("kach_vet_" + key, rec._fields.get(key)), key) for key in new if (new[key] or None) != (old.get(key) or None)]
+            body = Markup("").join(
+                Markup("<tr><th>%s</th><td>%s</td><td>%s</td></tr>") % (
+                    field.string if field else {"doses": "Dosage by species", "faqs": "FAQs"}.get(key, key),
+                    _readable(old.get(key)), _readable(new[key]))
+                for field, key in rows)
+            rec.kach_vet_diff = Markup('<table class="table table-sm"><tr><th/><th>In the app now</th><th>Your changes</th></tr>%s</table>') % body if rows else False
 
     def _kach_vet_check_approver(self):
-        if not self.env.user.has_group(APPROVER_GROUP):
+        if not self.env.su and not self.env.user.has_group(APPROVER_GROUP):
             raise UserError(_("Only KPRL technical / regulatory approvers can do this."))
 
     def action_kach_vet_submit(self):
@@ -91,7 +213,23 @@ class ProductTemplate(models.Model):
 
     def action_kach_vet_retire(self):
         self._kach_vet_check_approver()
-        self.write({"kach_vet_state": "retired"})
+        self.write({"kach_vet_state": "retired", "kach_vet_withdrawn_on": fields.Date.context_today(self)})
+
+    def action_kach_vet_reopen(self):
+        self._kach_vet_check_approver()
+        self.write({"kach_vet_state": "draft"})
+
+    def action_kach_vet_tell_users(self):
+        """Withdrawn or relabelled: tell people who recorded using it in the last 90 days."""
+        self._kach_vet_check_approver()
+        self.ensure_one()
+        since = fields.Date.context_today(self) - relativedelta(days=WITHDRAWN_DAYS)
+        partners = self.env["kach_vet.health.record"].sudo().search(
+            [("product_id", "=", self.id), ("date", ">=", since)]).mapped("partner_id")
+        partners._kach_vet_notify(_("Notice about %s") % self.name,
+                                  _("KPRL has withdrawn or updated this product. Check with a vet before using it again."))
+        return {"type": "ir.actions.client", "tag": "display_notification",
+                "params": {"type": "success", "message": _("%s customers told.") % len(partners)}}
 
     @api.depends("name", "kach_vet_category", "kach_vet_state", "kach_vet_species_ids", "kach_vet_indications",
                  "kach_vet_dosage", "kach_vet_withdrawal", "list_price", "kach_vet_approved_by", "kach_vet_faq_ids",
@@ -101,7 +239,7 @@ class ProductTemplate(models.Model):
         for rec in self:
             out = u.head(rec.name, u.status(states.get(rec.kach_vet_state), APPROVAL_COLOUR.get(rec.kach_vet_state)),
                          cats.get(rec.kach_vet_category, ""))
-            out += u.tags_row([u.tag(s.name, "rose") for s in rec.kach_vet_species_ids])
+            out += u.tags_row([u.tag(s.name, "blue") for s in rec.kach_vet_species_ids])
             out += u.lines([
                 ("Indications", (rec.kach_vet_indications or "")[:120]),
                 ("Dosage", (rec.kach_vet_dosage or "")[:120]),
@@ -144,11 +282,12 @@ class KachVetRecommendationRule(models.Model):
     product_id = fields.Many2one("product.template", required=True, ondelete="cascade",
                                  domain="[('kach_vet_is_vet_product', '=', True)]")
     species_ids = fields.Many2many("kach_vet.species", "kach_vet_rule_species_rel", string="Species")
-    production_stage = fields.Selection(lambda self: self.env["kach_vet.farm"]._fields["production_stage"].selection,
+    production_stage = fields.Selection(lambda self: self.env["kach_vet.unit"]._stages(),
                                         string="Production stage")
     min_age_days = fields.Integer("From age (days)")
     max_age_days = fields.Integer("To age (days)", help="0 = no upper limit")
     topic_id = fields.Many2one("kach_vet.topic", "Condition / topic")
+    season_id = fields.Many2one("kach_vet.season", "Season", help="Empty: all year.")
     rationale = fields.Text(required=True)
     state = fields.Selection([("draft", "Draft"), ("approved", "Approved"), ("retired", "Retired")],
                              default="draft", required=True)
@@ -168,8 +307,9 @@ class KachVetRecommendationRule(models.Model):
 
     @api.model
     def _kach_vet_match(self, species, birth_date=None, stage=None):
-        rules = self.search([("state", "=", "approved"), ("product_id.kach_vet_state", "=", "approved")])
-        age = (fields.Date.today() - birth_date).days if birth_date else None
+        rules = self.search([("state", "=", "approved"), ("product_id.kach_vet_version_id", "!=", False),
+                             ("product_id.kach_vet_state", "!=", "retired")])
+        age = (fields.Date.context_today(self) - birth_date).days if birth_date else None
         out = self.browse()
         for r in rules:
             if r.species_ids and species not in r.species_ids:
