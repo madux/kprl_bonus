@@ -1,0 +1,23 @@
+// Account screens (plan S25): grouped 56px rows, profile header, switches.
+.kach_vet_me { display: flex; align-items: center; flex-wrap: wrap; gap: $kach_vet-space-3; h2 { margin: 0; } p { margin: 0; } }
+.kach_vet_me_photo { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; flex: none; border-radius: 50%;
+    object-fit: cover; background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary); @include kach_vet-type-h2; }
+.kach_vet_rows { list-style: none; margin: 0; padding: 0; overflow: hidden; background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border);
+    border-radius: $kach_vet-radius-md;
+    li + li { border-top: 1px solid var(--kach_vet-border); } }
+.kach_vet_row_link, .kach_vet_row_item { display: flex; align-items: center; gap: $kach_vet-space-3; width: 100%; min-height: 56px; padding: $kach_vet-space-2 $kach_vet-space-4; }
+.kach_vet_row_item p { margin: 0; }
+.kach_vet_row_link { border: 0; background: transparent; color: var(--kach_vet-text); text-align: left; text-decoration: none; transition: background-color $kach_vet-fast;
+    &:hover { background: var(--kach_vet-sunken); color: var(--kach_vet-text); }
+    > svg:last-child { color: var(--kach_vet-text-2); transition: transform $kach_vet-fast $kach_vet-ease-out; }
+    &:hover > svg:last-child { transform: translateX(3px); } }
+.kach_vet_switch { display: flex; align-items: center; justify-content: space-between; gap: $kach_vet-space-3; width: 100%; min-height: 48px; padding: 0;
+    border: 0; background: transparent; color: var(--kach_vet-text); text-align: left;
+    i { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--kach_vet-border); transition: background-color $kach_vet-base; }
+    i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform $kach_vet-base $kach_vet-ease-out; }
+    &[aria-checked="true"] i { background: var(--kach_vet-primary); }
+    &[aria-checked="true"] i::after { transform: translateX(18px); } }
+.kach_vet_select { width: 100%; min-height: 52px; padding: 0 $kach_vet-space-3; border: 1.5px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md;
+    background: var(--kach_vet-card); color: var(--kach_vet-text); }
+.kach_vet_version { text-align: center; @include kach_vet-type-caption; }

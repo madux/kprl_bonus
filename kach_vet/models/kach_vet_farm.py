@@ -1,3 +1,6 @@
+from datetime import datetime
+
+import pytz
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
@@ -15,7 +18,7 @@ STAGES = [
 def age_label(start, end=None):
     if not start:
         return ""
-    end = end or fields.Date.today()
+    end = end or datetime.now(pytz.timezone("Africa/Lagos")).date()
     days = (end - start).days
     if days < 0:
         return ""
@@ -25,6 +28,13 @@ def age_label(start, end=None):
     if d.years:
         return _("%s y %s m") % (d.years, d.months)
     return _("%s months") % d.months
+
+FARM_TYPES = [("layers", "Poultry layers"), ("broilers", "Poultry broilers"), ("mixed_poultry", "Mixed poultry"),
+              ("piggery", "Piggery"), ("cattle", "Cattle ranch"), ("dairy", "Dairy"), ("ruminants", "Small ruminants"),
+              ("mixed", "Mixed")]
+HOUSING = [("deep_litter", "Deep litter"), ("battery", "Battery cage"), ("free_range", "Free range"), ("pen", "Pen"),
+           ("paddock", "Paddock"), ("mixed", "Mixed")]
+WATER = [("borehole", "Borehole"), ("well", "Well"), ("municipal", "Municipal"), ("river", "River"), ("other", "Other")]
 
 
 class KachVetFarm(models.Model):
@@ -36,20 +46,28 @@ class KachVetFarm(models.Model):
     code = fields.Char("Reference", copy=False, readonly=True, default="New")
     partner_id = fields.Many2one("res.partner", "Owner", required=True, index=True,
                                  domain="[('kach_vet_type', '!=', False)]")
-    species_id = fields.Many2one("kach_vet.species", required=True)
+    species_id = fields.Many2one("kach_vet.species", "Main species")
     group_unit = fields.Char(related="species_id.group_unit")
-    breed_id = fields.Many2one("kach_vet.breed", domain="[('species_id', '=', species_id)]")
-    production_stage = fields.Selection(STAGES)
-    placement_date = fields.Date("Placed / started on", help="Date the current batch was placed; drives the age.")
-    age_label = fields.Char("Age", compute="_compute_age")
-    headcount_initial = fields.Integer("Animals placed", required=True, default=0)
+    unit_ids = fields.One2many("kach_vet.unit", "farm_id", "Flocks, herds and pens")
+    farm_type = fields.Selection(FARM_TYPES)
+    lga = fields.Char("LGA")
+    housing_type = fields.Selection(HOUSING)
+    water_source = fields.Selection(WATER)
+    staff_count = fields.Integer("Number of staff")
+    size_hectares = fields.Float("Size (hectares)")
+    gps_accuracy = fields.Float("GPS accuracy (m)")
+    member_ids = fields.One2many("kach_vet.farm.member", "farm_id", "Team")
+    member_partner_ids = fields.Many2many("res.partner", "kach_vet_farm_access_rel", compute="_compute_members", store=True)
+    client_uuid = fields.Char(copy=False, index=True)
+    deleted_on = fields.Datetime(readonly=True, copy=False)
+    headcount_initial = fields.Integer("Animals placed", compute="_compute_health", store=True)
     mortality = fields.Integer(compute="_compute_health", store=True)
     headcount_current = fields.Integer("Current headcount", compute="_compute_health", store=True)
     mortality_rate = fields.Float("Mortality %", compute="_compute_health", store=True, digits=(5, 2))
     avg_weight = fields.Float("Latest average weight (kg)", compute="_compute_health", store=True)
     last_visit = fields.Date(compute="_compute_health", store=True)
     street = fields.Char()
-    city = fields.Char("Town / LGA")
+    city = fields.Char("Town")
     state_id = fields.Many2one("res.country.state", domain="[('country_id', '=?', country_id)]")
     country_id = fields.Many2one("res.country", default=lambda self: self.env.company.country_id)
     latitude = fields.Float(digits=(10, 7))
@@ -77,28 +95,23 @@ class KachVetFarm(models.Model):
                 vals["code"] = self.env["ir.sequence"].next_by_code("kach_vet.farm") or "New"
         return super().create(vals_list)
 
-    @api.constrains("headcount_initial")
-    def _check_headcount(self):
-        if any(f.headcount_initial < 0 for f in self):
-            raise ValidationError(_("The number of animals placed cannot be negative."))
-
-    @api.depends("placement_date")
-    def _compute_age(self):
+    @api.depends("member_ids.partner_id", "member_ids.state")
+    def _compute_members(self):
         for rec in self:
-            rec.age_label = age_label(rec.placement_date)
+            rec.member_partner_ids = rec.member_ids.filtered(lambda m: m.state == "active").partner_id
 
-    @api.depends("headcount_initial", "record_ids.record_type", "record_ids.count", "record_ids.weight",
-                 "record_ids.date")
+    @api.depends("unit_ids.status", "unit_ids.initial_count", "unit_ids.headcount_current", "unit_ids.mortality",
+                 "unit_ids.avg_weight", "record_ids.record_type", "record_ids.date")
     def _compute_health(self):
         for rec in self:
-            recs = rec.record_ids
-            dead = sum(recs.filtered(lambda r: r.record_type == "mortality").mapped("count"))
-            rec.mortality = dead
-            rec.headcount_current = max(rec.headcount_initial - dead, 0)
-            rec.mortality_rate = (dead * 100.0 / rec.headcount_initial) if rec.headcount_initial else 0.0
-            weights = recs.filtered(lambda r: r.record_type == "weight" and r.weight).sorted("date", reverse=True)
-            rec.avg_weight = weights[:1].weight if weights else 0.0
-            visits = recs.filtered(lambda r: r.record_type == "visit").sorted("date", reverse=True)
+            units = rec.unit_ids.filtered(lambda u: u.status == "active")
+            rec.headcount_initial = sum(units.mapped("initial_count"))
+            rec.headcount_current = sum(units.mapped("headcount_current"))
+            rec.mortality = sum(units.mapped("mortality"))
+            rec.mortality_rate = rec.mortality * 100.0 / rec.headcount_initial if rec.headcount_initial else 0.0
+            weighed = units.filtered("avg_weight").sorted("start_date", reverse=True)
+            rec.avg_weight = weighed[:1].avg_weight
+            visits = rec.record_ids.filtered(lambda r: r.record_type == "visit").sorted("date", reverse=True)
             rec.last_visit = visits[:1].date if visits else False
 
     @api.depends("record_ids.product_id")
@@ -112,18 +125,15 @@ class KachVetFarm(models.Model):
             rec.consultation_count = len(rec.consultation_ids)
             rec.reminder_count = len(rec.reminder_ids.filtered(lambda r: r.state in ("scheduled", "sent")))
 
-    @api.depends("name", "code", "partner_id", "species_id", "breed_id", "production_stage", "placement_date",
+    @api.depends("name", "code", "partner_id", "species_id", "unit_ids.name", "unit_ids.headcount_current",
                  "headcount_initial", "headcount_current", "mortality_rate", "avg_weight", "last_visit",
                  "record_ids", "reminder_ids.state", "reminder_ids.due_date")
     def _compute_preview(self):
-        stages = dict(STAGES)
         for rec in self:
             colour = "red" if rec.mortality_rate >= 5 else "amber" if rec.mortality_rate >= 2 else "green"
             out = u.head(rec.name, u.tag(rec.code), "%s · %s" % (rec.partner_id.name or "No owner", rec.city or ""))
-            out += u.tags_row([u.tag(rec.species_id.name, "rose"), u.tag(rec.breed_id.name),
-                               u.tag(stages.get(rec.production_stage), "blue")])
+            out += u.tags_row([u.tag(rec.species_id.name, "blue")])
             out += u.lines([
-                ("Age", rec.age_label),
                 ("Placed", rec.headcount_initial),
                 ("Mortality", "%s (%.1f%%)" % (rec.mortality, rec.mortality_rate)),
                 ("Latest average weight", ("%.2f kg" % rec.avg_weight) if rec.avg_weight else ""),
@@ -131,6 +141,9 @@ class KachVetFarm(models.Model):
             ], total=("Current headcount", rec.headcount_current))
             if rec.mortality_rate >= 5:
                 out += u.banner("Mortality is at %.1f%%. Consider a technical visit." % rec.mortality_rate, "red")
+            out += u.section("Flocks and herds")
+            out += u.bullets(["%s · %s alive" % (unit.name, unit.headcount_current)
+                              for unit in rec.unit_ids.filtered(lambda x: x.status == "active")[:8]], "None yet")
             out += u.section("Coming up")
             due = rec.reminder_ids.filtered(lambda r: r.state in ("scheduled", "sent")).sorted("due_date")[:5]
             out += u.bullets(["%s · %s" % (fields.Date.to_string(r.due_date), r.name) for r in due], "No reminders")

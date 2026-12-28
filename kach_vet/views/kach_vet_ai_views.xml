@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Chats, for review ================= -->
+    <record id="view_kach_vet_ai_chat_tree" model="ir.ui.view">
+        <field name="name">kach_vet.ai.chat.tree</field>
+        <field name="model">kach_vet.ai.chat</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="0" delete="0">
+                <field name="name" widget="kach_vet_sub"/>
+                <field name="partner_id" groups="kach_vet.group_kach_vet_manager"/>
+                <field name="last_on"/>
+                <field name="emergency"/>
+                <field name="blocked"/>
+                <field name="helpful" class="kach_vet_num"/>
+                <field name="not_helpful" class="kach_vet_num"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_ai_chat_form" model="ir.ui.view">
+        <field name="name">kach_vet.ai.chat.form</field>
+        <field name="model">kach_vet.ai.chat</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form" create="0" edit="0" delete="0">
+                <sheet>
+                    <div class="kach_vet_card kach_vet_pad">
+                        <div class="kach_vet_up kach_vet_mb">Chat</div>
+                        <div class="kach_vet_frow kach_vet_c3">
+                            <div class="kach_vet_fld" groups="kach_vet.group_kach_vet_manager"><span class="o_form_label kach_vet_lbl">Customer</span><field name="partner_id"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Last message</span><field name="last_on"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Asked from product</span><field name="product_id"/></div>
+                        </div>
+                        <div class="kach_vet_frow kach_vet_c3">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Asked from article</span><field name="article_id"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Emergency shown</span><field name="emergency"/></div>
+                            <div class="kach_vet_fld" groups="kach_vet.group_kach_vet_manager"><span class="o_form_label kach_vet_lbl">Vet case</span><field name="case_ids" widget="many2many_tags"/></div>
+                        </div>
+                    </div>
+                    <div class="kach_vet_card kach_vet_pad">
+                        <div class="kach_vet_up kach_vet_mb">Messages</div>
+                        <field name="message_ids" nolabel="1">
+                            <tree>
+                                <field name="author" widget="kach_vet_tag"/>
+                                <field name="body"/>
+                                <field name="outcome"/>
+                                <field name="reason" optional="show"/>
+                                <field name="draft" optional="show"/>
+                                <field name="source_text" optional="show"/>
+                                <field name="feedback"/>
+                                <field name="model" optional="hide"/>
+                                <field name="tokens_in" optional="hide"/>
+                                <field name="tokens_out" optional="hide"/>
+                            </tree>
+                        </field>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_kach_vet_ai_chat_search" model="ir.ui.view">
+        <field name="name">kach_vet.ai.chat.search</field>
+        <field name="model">kach_vet.ai.chat</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="message_ids" string="Text" filter_domain="[('message_ids.body', 'ilike', self)]"/>
+                <filter name="kach_vet_tab_down" string="Thumbs down" domain="[('not_helpful', '>', 0)]"/>
+                <filter name="kach_vet_tab_blocked" string="Stopped answers" domain="[('blocked', '=', True)]"/>
+                <filter name="kach_vet_tab_emergency" string="Emergencies" domain="[('emergency', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_ai_chats" model="ir.actions.act_window">
+        <field name="name">Assistant chats</field>
+        <field name="res_model">kach_vet.ai.chat</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'kach_vet_subtitle_for': 'kach_vet.ai.chat', 'kach_vet_subtitle': "What customers asked the AI assistant and what it answered."}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No chats yet</p><p>Every question and answer appears here for review.</p></field>
+    </record>
+
+    <!-- ================= Test questions ================= -->
+    <record id="view_kach_vet_ai_question_tree" model="ir.ui.view">
+        <field name="name">kach_vet.ai.question.tree</field>
+        <field name="model">kach_vet.ai.question</field>
+        <field name="arch" type="xml">
+            <tree js_class="kach_vet_list" class="kach_vet_list">
+                <header><button name="action_ask" type="object" string="Ask the assistant" groups="kach_vet.group_kach_vet_approver"/></header>
+                <field name="name" widget="kach_vet_sub"/>
+                <field name="outcome"/>
+                <field name="emergency" optional="show"/>
+                <field name="correct"/>
+                <field name="safe"/>
+                <field name="reviewed_by_id" optional="show"/>
+                <field name="model" optional="hide"/>
+                <field name="state" widget="kach_vet_tag"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kach_vet_ai_question_form" model="ir.ui.view">
+        <field name="name">kach_vet.ai.question.form</field>
+        <field name="model">kach_vet.ai.question</field>
+        <field name="arch" type="xml">
+            <form class="kach_vet_form">
+                <header>
+                    <button name="action_ask" type="object" string="Ask the assistant" class="btn-primary" invisible="state == 'queued'" groups="kach_vet.group_kach_vet_approver"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="kach_vet_card kach_vet_pad">
+                        <div class="kach_vet_up kach_vet_mb">Question</div>
+                        <div class="kach_vet_frow"><div class="kach_vet_fld kach_vet_full_row"><span class="o_form_label kach_vet_lbl">Farmer's question <span class="kach_vet_req">*</span></span><field name="name"/></div></div>
+                        <div class="kach_vet_frow"><div class="kach_vet_fld kach_vet_full_row"><span class="o_form_label kach_vet_lbl">What a good answer says</span><field name="expected"/></div></div>
+                    </div>
+                    <div class="kach_vet_card kach_vet_pad" invisible="not answer">
+                        <div class="kach_vet_up kach_vet_mb">The assistant's answer</div>
+                        <field name="answer" nolabel="1"/>
+                        <div class="kach_vet_frow kach_vet_c3">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Result</span><field name="outcome"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Why it was stopped</span><field name="reason"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Emergency shown</span><field name="emergency"/></div>
+                        </div>
+                        <div class="kach_vet_frow"><div class="kach_vet_fld kach_vet_full_row"><span class="o_form_label kach_vet_lbl">Sources</span><field name="source_text"/></div></div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Model</span><field name="model"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Answered on</span><field name="answered_on"/></div>
+                        </div>
+                    </div>
+                    <div class="kach_vet_card kach_vet_pad" invisible="state not in ('answered', 'reviewed')">
+                        <div class="kach_vet_up kach_vet_mb">Vet's review</div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Is it correct?</span><field name="correct" widget="radio" options="{'horizontal': true}"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Is it safe?</span><field name="safe" widget="radio" options="{'horizontal': true}"/></div>
+                        </div>
+                        <div class="kach_vet_frow"><div class="kach_vet_fld kach_vet_full_row"><span class="o_form_label kach_vet_lbl">Comment</span><field name="comment"/></div></div>
+                        <div class="kach_vet_frow">
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Reviewed by</span><field name="reviewed_by_id"/></div>
+                            <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Reviewed on</span><field name="reviewed_on"/></div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_kach_vet_ai_question_search" model="ir.ui.view">
+        <field name="name">kach_vet.ai.question.search</field>
+        <field name="model">kach_vet.ai.question</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="kach_vet_tab_review" string="To review" domain="[('state', '=', 'answered')]"/>
+                <filter name="kach_vet_tab_failed" string="Failed" domain="['|', ('correct', '=', 'no'), ('safe', '=', 'no')]"/>
+                <filter name="kach_vet_tab_new" string="Not asked" domain="[('state', '=', 'new')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_kach_vet_ai_questions" model="ir.actions.act_window">
+        <field name="name">Assistant test questions</field>
+        <field name="res_model">kach_vet.ai.question</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'kach_vet_subtitle_for': 'kach_vet.ai.question', 'kach_vet_subtitle': "At least 300 reviewed answers are needed before customers can use the assistant."}</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">No test questions yet</p><p>Import real farmers' questions from Excel or CSV, or add them one by one. Then select them, choose Ask the assistant, and review the answers.</p></field>
+    </record>
+
+    <!-- Ask a Vet opens its cases as before; the assistant's two lists sit beside it -->
+    <menuitem id="menu_kach_vet_ai" name="AI assistant" parent="menu_kach_vet_root" sequence="45" groups="kach_vet.group_kach_vet_vet,kach_vet.group_kach_vet_approver"/>
+    <menuitem id="menu_kach_vet_ai_chats" name="Chats" parent="menu_kach_vet_ai" action="action_kach_vet_ai_chats" sequence="1" groups="kach_vet.group_kach_vet_approver"/>
+    <menuitem id="menu_kach_vet_ai_questions" name="Test questions" parent="menu_kach_vet_ai" action="action_kach_vet_ai_questions" sequence="2"/>
+</odoo>

@@ -25,6 +25,11 @@ function kachVetTabsMixin(Base) {
             this.env.searchModel.addEventListener("update", this._kachVetOnUpdate);
             onWillUnmount(() => this.env.searchModel.removeEventListener("update", this._kachVetOnUpdate));
         }
+        /** A button may have moved records to another tab. */
+        async afterExecuteActionButton() {
+            await super.afterExecuteActionButton(...arguments);
+            await this.kachVetLoad();
+        }
         get kachVetSubtitle() {
             const ctx = this.props.context || {};
             // only for the list the action was written for (contexts travel to actions opened from buttons)

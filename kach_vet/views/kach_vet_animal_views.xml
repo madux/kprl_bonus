@@ -23,7 +23,6 @@
                 <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
                 <group expand="0" string="Group By">
                     <filter name="g_species" string="Species" context="{'group_by': 'species_id'}"/>
-                    <filter name="g_stage" string="Production stage" context="{'group_by': 'production_stage'}"/>
                     <filter name="g_state" string="State" context="{'group_by': 'state_id'}"/>
                 </group>
             </search>
@@ -40,8 +39,6 @@
                 <field name="code" column_invisible="True"/>
                 <field name="partner_id" widget="kach_vet_person"/>
                 <field name="species_id" widget="kach_vet_tag"/>
-                <field name="production_stage" optional="show"/>
-                <field name="age_label" optional="show"/>
                 <field name="headcount_current" class="kach_vet_num" sum="Total"/>
                 <field name="mortality_rate" string="Mortality %" class="kach_vet_num"
                        decoration-danger="mortality_rate &gt;= 5" decoration-warning="mortality_rate &gt;= 2 and mortality_rate &lt; 5"/>
@@ -69,8 +66,7 @@
                             </div>
                             <div class="kach_vet_val"><field name="headcount_current"/> <span class="kach_vet_small kach_vet_muted"><field name="group_unit"/></span></div>
                             <div class="kach_vet_meta">
-                                <span class="kach_vet_tag kach_vet_rose"><field name="species_id"/></span>
-                                <span class="kach_vet_tag kach_vet_blue" t-if="record.production_stage.raw_value"><field name="production_stage"/></span>
+                                <span class="kach_vet_tag kach_vet_blue"><field name="species_id"/></span>
                                 <span t-attf-class="kach_vet_tag #{record.mortality_rate.raw_value &gt;= 5 ? 'kach_vet_red' : record.mortality_rate.raw_value &gt;= 2 ? 'kach_vet_amber' : 'kach_vet_green'}">
                                     <t t-esc="record.mortality_rate.value"/>% mortality</span>
                             </div>
@@ -134,60 +130,46 @@
                                     </div>
                                 </div>
                                 <div class="kach_vet_frow kach_vet_c3">
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Species <span class="kach_vet_req">*</span></span>
-                                        <field name="species_id" options="{'no_create': True}"/>
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Breed</span>
-                                        <field name="breed_id" />
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Production stage</span>
-                                        <field name="production_stage" />
-                                    </div>
-                                </div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Main species</span><field name="species_id" options="{'no_create': True}"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Farm type</span><field name="farm_type"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Housing</span><field name="housing_type"/></div>
+                                  </div>
+                                  <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Water source</span><field name="water_source"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Staff</span><field name="staff_count"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Size (hectares)</span><field name="size_hectares"/></div>
+                                  </div>
                             </div>
                             <div class="kach_vet_card kach_vet_pad">
-                                <div class="kach_vet_up kach_vet_mb">Numbers</div>
+                                <div class="kach_vet_up kach_vet_mb">Flocks, herds and pens</div>
+                                <field name="unit_ids" nolabel="1" context="{'default_farm_id': id}">
+                                    <tree editable="bottom">
+                                        <field name="name"/>
+                                        <field name="species_id" options="{'no_create': True}"/>
+                                        <field name="breed_id" optional="show"/>
+                                        <field name="purpose"/>
+                                        <field name="production_stage" optional="hide"/>
+                                        <field name="start_date"/>
+                                        <field name="age_at_start_days" optional="hide"/>
+                                        <field name="initial_count"/>
+                                        <field name="headcount_current"/>
+                                        <field name="mortality_rate"/>
+                                        <field name="status"/>
+                                    </tree>
+                                </field>
+                            </div>
+                            <div class="kach_vet_card kach_vet_pad">
+                                <div class="kach_vet_up kach_vet_mb">Totals for active flocks</div>
                                 <div class="kach_vet_frow kach_vet_c3">
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Placed / started on</span>
-                                        <field name="placement_date" />
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Age</span>
-                                        <field name="age_label" />
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Animals placed <span class="kach_vet_req">*</span></span>
-                                        <field name="headcount_initial" />
-                                    </div>
-                                </div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Animals placed</span><field name="headcount_initial"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Alive</span><field name="headcount_current"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Mortality</span><field name="mortality"/></div>
+                                  </div>
                                 <div class="kach_vet_frow kach_vet_c3">
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Current headcount</span>
-                                        <field name="headcount_current" />
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Mortality</span>
-                                        <field name="mortality" />
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Mortality %</span>
-                                        <field name="mortality_rate" />
-                                    </div>
-                                </div>
-                                <div class="kach_vet_frow">
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Latest average weight (kg)</span>
-                                        <field name="avg_weight" />
-                                    </div>
-                                    <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Last farm visit</span>
-                                        <field name="last_visit" />
-                                    </div>
-                                </div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Mortality %</span><field name="mortality_rate"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Latest average weight (kg)</span><field name="avg_weight"/></div>
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">Last farm visit</span><field name="last_visit"/></div>
+                                  </div>
                             </div>
                             <div class="kach_vet_card kach_vet_pad">
                                 <div class="kach_vet_up kach_vet_mb">Location</div>
@@ -199,7 +181,7 @@
                                 </div>
                                 <div class="kach_vet_frow kach_vet_c3">
                                     <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Town / LGA</span>
+                                        <span class="o_form_label kach_vet_lbl">Town</span>
                                         <field name="city" />
                                     </div>
                                     <div class="kach_vet_fld">
@@ -210,6 +192,9 @@
                                         <span class="o_form_label kach_vet_lbl">Country</span>
                                         <field name="country_id" options="{'no_create': True}"/>
                                     </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld"><span class="o_form_label kach_vet_lbl">LGA</span><field name="lga"/></div>
                                 </div>
                                 <div class="kach_vet_frow">
                                     <div class="kach_vet_fld">
@@ -315,6 +300,8 @@
                 <filter name="kach_vet_tab_livestock" string="Livestock" domain="[('species_id.kind', 'in', ('livestock', 'poultry'))]"/>
                 <filter name="kach_vet_tab_sold" string="Sold" domain="[('status', '=', 'sold')]"/>
                 <filter name="kach_vet_tab_deceased" string="Deceased" domain="[('status', '=', 'deceased')]"/>
+                <filter name="kach_vet_tab_lost" string="Lost" domain="[('status', '=', 'lost')]"/>
+                <filter name="kach_vet_tab_transferred" string="Transferred" domain="[('status', '=', 'transferred')]"/>
                 <separator/>
                 <filter name="kach_vet_scope_active" string="Active animals" domain="[('status', '=', 'active')]"/>
                 <filter name="kach_vet_scope_all" string="All animals" domain="[]"/>
@@ -369,7 +356,7 @@
                                 <field name="status" widget="kach_vet_status"/>
                             </div>
                             <div class="kach_vet_meta">
-                                <span class="kach_vet_tag kach_vet_rose"><field name="species_id"/></span>
+                                <span class="kach_vet_tag kach_vet_blue"><field name="species_id"/></span>
                                 <span class="kach_vet_tag"><field name="sex"/></span>
                                 <span class="kach_vet_tag kach_vet_blue" t-if="record.age_label.raw_value"><field name="age_label"/></span>
                             </div>
@@ -394,7 +381,7 @@
                     <field name="status" widget="statusbar" options="{'clickable': '1'}"/>
                 </header>
                 <sheet>
-                    <field name="active" invisible="1"/>
+                    <field name="active" invisible="1"/><field name="allergies" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_records" type="object" class="oe_stat_button" icon="fa-list">
                             <field name="record_count" widget="statinfo" string="Records"/>
@@ -459,13 +446,41 @@
                                         <field name="weight" />
                                     </div>
                                 </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Estimated age (months)</span>
+                                        <field name="age_estimate_months"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Neutered / spayed</span>
+                                        <field name="neutered"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Colour and markings</span>
+                                        <field name="colour_markings"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Status date</span>
+                                        <field name="status_date"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Status note</span>
+                                        <field name="status_note"/>
+                                    </div>
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Owner's notes</span>
+                                        <field name="owner_notes" readonly="1"/>
+                                    </div>
+                                </div>
                             </div>
                             <div class="kach_vet_card kach_vet_pad">
                                 <div class="kach_vet_up kach_vet_mb">Care</div>
                                 <div class="kach_vet_frow">
                                     <div class="kach_vet_fld">
                                         <span class="o_form_label kach_vet_lbl">Allergies</span>
-                                        <field name="allergies" />
+                                        <field name="allergy_ids"><tree editable="bottom"><field name="substance"/><field name="severity"/><field name="reaction"/></tree></field>
                                     </div>
                                     <div class="kach_vet_fld">
                                         <span class="o_form_label kach_vet_lbl">Recommended care</span>
@@ -488,7 +503,11 @@
                                         <field name="date"/>
                                         <field name="record_type"/>
                                         <field name="product_id" options="{'no_create': True}"/>
+                                        <field name="product_free_text" optional="show"/>
                                         <field name="dose" optional="show"/>
+                                        <field name="route" optional="hide"/>
+                                        <field name="batch_number" optional="hide"/>
+                                        <field name="source" optional="show" readonly="1"/>
                                         <field name="count" optional="show"/>
                                         <field name="weight" optional="show"/>
                                         <field name="condition" optional="hide"/>

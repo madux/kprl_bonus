@@ -4,12 +4,14 @@ from odoo import api, fields, models
 class HrEmployee(models.Model):
     _inherit = "hr.employee"
 
-    kach_vet_is_vet = fields.Boolean("VetCare professional",
+    kach_vet_is_vet = fields.Boolean("KachCare professional",
                                      help="Can be assigned Ask a Vet consultations.")
     kach_vet_role = fields.Selection(
         [("vet", "Veterinarian"), ("technical", "Technical specialist"), ("rep", "Sales / technical rep")],
-        string="VetCare role")
+        string="KachCare role")
     kach_vet_licence = fields.Char("Licence / registration no.")
+    kach_vet_vcn_verified = fields.Boolean("VCN registration checked", help="Shows a verified badge to customers.")
+    kach_vet_on_call = fields.Boolean("On call for urgent cases")
     kach_vet_species_ids = fields.Many2many("kach_vet.species", string="Species covered")
 
     @api.model

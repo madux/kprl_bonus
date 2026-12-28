@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.AppShell">
+        <div class="kach_vet_shell" t-att-class="{ kach_vet_shell_rail: state.rail }">
+            <a class="kach_vet_skip" href="#kach_vet_main">Skip to content</a>
+
+            <nav class="kach_vet_side" aria-label="Main">
+                <div class="kach_vet_brand"><span class="kach_vet_mark">K</span><b>KachCare</b></div>
+                <div class="kach_vet_side_items">
+                    <span class="kach_vet_side_indicator" t-if="activeIndex >= 0" t-attf-style="--kach_vet-index: {{ activeIndex }}" aria-hidden="true"/>
+                    <button t-foreach="tabs" t-as="tab" t-key="tab.id" type="button" class="kach_vet_side_item"
+                            t-att-title="tab.label" t-att-aria-current="activeTab === tab.id ? 'page' : false" t-on-click="() => this.go(tab.path)">
+                        <KachVetIcon name="tab.icon" size="22"/><span t-esc="tab.label"/>
+                    </button>
+                </div>
+                <button t-if="session.user and session.user.pro" type="button" class="kach_vet_side_item" title="Vet dashboard" t-att-aria-current="activeTab === 'pro' ? 'page' : false" t-on-click="() => this.go('/pro')">
+                    <KachVetIcon name="'grid'" size="22"/><span>Vet dashboard</span>
+                </button>
+                <button t-if="session.user and session.user.distributor" type="button" class="kach_vet_side_item" title="Distributor orders" t-att-aria-current="activeTab === 'distributor' ? 'page' : false" t-on-click="() => this.go('/distributor')">
+                    <KachVetIcon name="'layers'" size="22"/><span>Distributor orders</span>
+                </button>
+                <button t-if="session.user" type="button" class="kach_vet_side_item" title="Reminders" t-att-aria-current="router.current.path.startsWith('/reminders') ? 'page' : false" t-on-click="() => this.go('/reminders')">
+                    <KachVetIcon name="'clock'" size="22"/><span>Reminders</span>
+                </button>
+                <button t-if="session.user" type="button" class="kach_vet_side_item" title="Saved" t-att-aria-current="router.current.path === '/saved' ? 'page' : false" t-on-click="() => this.go('/saved')">
+                    <KachVetIcon name="'bookmark'" size="22"/><span>Saved</span>
+                </button>
+                <button type="button" class="kach_vet_side_toggle" t-on-click="toggleRail" aria-label="Collapse or expand the sidebar">
+                    <KachVetIcon name="state.rail ? 'chev' : 'chevl'" size="20"/>
+                </button>
+            </nav>
+
+            <header class="kach_vet_top" t-att-class="{ kach_vet_top_hidden: state.hidden }">
+                <button t-if="router.current.route and router.current.route.back" type="button" class="kach_vet_iconbutton" aria-label="Back"
+                        t-on-click="() => this.router.back(this.router.current.route.back)">
+                    <KachVetIcon name="'arrowl'" size="22"/>
+                </button>
+                <b class="kach_vet_top_title" t-esc="router.current.route and router.current.route.title or 'KachCare'"/>
+                <span class="kach_vet_grow"/>
+                <button t-if="session.user" type="button" class="kach_vet_iconbutton kach_vet_cartbutton" t-att-aria-label="'Cart, ' + cart.count + ' items'" t-on-click="() => this.go('/cart')">
+                    <KachVetIcon name="'bag'" size="22"/>
+                    <span t-if="cart.count" class="kach_vet_badge" t-key="cart.count" aria-hidden="true" t-esc="cart.count > 9 ? '9+' : cart.count"/>
+                </button>
+                <button t-if="session.user" t-ref="bell" type="button" class="kach_vet_iconbutton kach_vet_bell" t-att-aria-label="'Notifications, ' + inbox.unread + ' unread'" t-on-click="() => this.go('/notifications')">
+                    <KachVetIcon name="'bell'" size="22"/>
+                    <span t-if="inbox.unread" class="kach_vet_badge" aria-hidden="true" t-esc="inbox.unread > 9 ? '9+' : inbox.unread"/>
+                </button>
+                <button t-if="session.user" type="button" class="kach_vet_avatar" aria-label="Your account" t-on-click="() => this.go('/account')" t-esc="initials"/>
+                <button t-else="" type="button" class="kach_vet_chip" t-on-click="() => this.go('/signin?next=' + router.current.path)">Sign in</button>
+            </header>
+
+            <main id="kach_vet_main" class="kach_vet_main">
+                <t t-slot="default"/>
+            </main>
+
+            <nav class="kach_vet_tabs" aria-label="Main">
+                <span class="kach_vet_tabs_indicator" t-if="activeIndex >= 0" t-attf-style="--kach_vet-index: {{ activeIndex }}" aria-hidden="true"/>
+                <button t-foreach="tabs" t-as="tab" t-key="tab.id" type="button" class="kach_vet_tab"
+                        t-att-aria-current="activeTab === tab.id ? 'page' : false" t-on-click="() => this.go(tab.path)">
+                    <KachVetIcon name="tab.icon" size="24"/><span t-esc="tab.label"/>
+                </button>
+            </nav>
+        </div>
+    </t>
+</templates>

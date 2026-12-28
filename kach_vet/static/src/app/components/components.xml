@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.Spinner">
+        <span class="kach_vet_spinner" role="status" aria-label="Loading"/>
+    </t>
+
+    <t t-name="kach_vet.Button">
+        <button t-att-type="props.type" class="kach_vet_button" t-att-disabled="props.disabled"
+                t-att-class="{ kach_vet_button_primary: props.variant === 'primary', kach_vet_button_secondary: props.variant === 'secondary',
+                    kach_vet_button_tertiary: props.variant === 'tertiary', kach_vet_button_danger: props.variant === 'danger',
+                    kach_vet_block: props.block, kach_vet_loading: props.loading }"
+                t-att-aria-busy="props.loading ? 'true' : 'false'" t-on-click="click">
+            <span class="kach_vet_button_label"><t t-slot="default"/></span>
+            <Spinner t-if="props.loading"/>
+        </button>
+    </t>
+
+    <t t-name="kach_vet.TextField">
+        <div class="kach_vet_field" t-att-class="{ kach_vet_field_error: props.error }">
+            <label t-att-for="id" t-esc="props.label"/>
+            <div class="kach_vet_field_box">
+                <span t-if="props.prefix" class="kach_vet_field_prefix" t-esc="props.prefix"/>
+                <input t-ref="input" t-att-id="id" t-att-type="inputType" t-att-value="props.value"
+                       t-att-autocomplete="props.autocomplete" t-att-inputmode="props.inputmode" t-att-maxlength="props.maxlength"
+                       t-att-aria-invalid="props.error ? 'true' : 'false'" t-att-aria-describedby="id + '_help'"
+                       t-on-input="(ev) => props.onInput(ev.target.value)"/>
+                <button t-if="props.type === 'password'" type="button" class="kach_vet_field_eye"
+                        t-att-aria-label="state.reveal ? 'Hide password' : 'Show password'"
+                        t-on-click="() => this.state.reveal = !this.state.reveal">
+                    <KachVetIcon name="'eye'" size="18"/>
+                </button>
+            </div>
+            <div t-att-id="id + '_help'" class="kach_vet_field_help">
+                <t t-if="props.error"><KachVetIcon name="'alert'" size="14"/> <t t-esc="props.error"/></t>
+                <t t-elif="props.hint" t-esc="props.hint"/>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Segmented">
+        <div class="kach_vet_segmented" role="tablist" t-att-aria-label="props.label"
+             t-attf-style="--kach_vet-count: {{ props.options.length }}; --kach_vet-index: {{ index }}">
+            <span class="kach_vet_segmented_thumb" aria-hidden="true"/>
+            <button t-foreach="props.options" t-as="option" t-key="option.id" type="button" role="tab"
+                    t-att-aria-selected="option.id === props.value ? 'true' : 'false'"
+                    t-on-click="() => this.props.onSelect(option.id)" t-esc="option.label"/>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.OtpInput">
+        <div class="kach_vet_otp" t-att-class="{ kach_vet_otp_ok: props.state === 'ok', kach_vet_otp_bad: props.state === 'bad' }">
+            <span t-foreach="boxes" t-as="i" t-key="i" class="kach_vet_otp_box" aria-hidden="true"
+                  t-att-class="{ kach_vet_otp_on: props.value.length === i }" t-esc="props.value[i] || ''"/>
+            <input t-ref="input" class="kach_vet_otp_input" inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="6" aria-label="6-digit code" t-att-value="props.value" t-on-input="change"/>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Switch">
+        <button type="button" class="kach_vet_switch" role="switch" t-att-aria-checked="props.checked ? 'true' : 'false'" t-on-click="props.onToggle">
+            <span t-esc="props.label"/><i aria-hidden="true"/>
+        </button>
+    </t>
+
+    <t t-name="kach_vet.EmptyState">
+        <div class="kach_vet_emptystate">
+            <span class="kach_vet_emptystate_icon"><KachVetIcon name="props.icon" size="40"/></span>
+            <h2 t-esc="props.title"/>
+            <p t-if="props.text" t-esc="props.text"/>
+            <t t-slot="default"/>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.ErrorState">
+        <div class="kach_vet_emptystate" role="alert">
+            <span class="kach_vet_emptystate_icon kach_vet_tone_danger"><KachVetIcon name="'alert'" size="40"/></span>
+            <h2>Something went wrong</h2>
+            <p t-esc="props.error.message"/>
+            <Button variant="'secondary'" onClick="props.onRetry">Retry</Button>
+            <small t-if="props.error.requestId">Reference <t t-esc="props.error.requestId"/></small>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Skeleton">
+        <div aria-hidden="true" class="kach_vet_skeleton" t-if="state.show">
+            <div t-foreach="list" t-as="i" t-key="i" class="kach_vet_skeleton_row">
+                <span class="kach_vet_skeleton_dot"/>
+                <span class="kach_vet_skeleton_lines"><i/><i/></span>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Sheet">
+        <div class="kach_vet_sheet_wrap">
+            <div class="kach_vet_scrim" t-on-click="props.onClose"/>
+            <section t-ref="panel" class="kach_vet_sheet" role="dialog" aria-modal="true" t-att-aria-label="props.title" tabindex="-1">
+                <div class="kach_vet_sheet_grab" t-on-pointerdown="dragStart" t-on-pointermove="dragMove" t-on-pointerup="dragEnd"><i/></div>
+                <header class="kach_vet_sheet_head">
+                    <h2 t-esc="props.title"/>
+                    <button type="button" class="kach_vet_iconbutton" aria-label="Close" t-on-click="props.onClose"><KachVetIcon name="'x'" size="22"/></button>
+                </header>
+                <div class="kach_vet_sheet_body"><t t-slot="default"/></div>
+            </section>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.ToastHost">
+        <div class="kach_vet_offline" t-if="!network.online" role="status">
+            <KachVetIcon name="'cloudoff'" size="16"/> You're offline. Changes will sync when you reconnect.
+            <button type="button" t-if="outbox.items.length" t-on-click="openSync"><t t-esc="outbox.items.length"/> waiting ›</button>
+        </div>
+        <div class="kach_vet_offline" t-elif="outbox.items.length" role="status" t-att-class="{ kach_vet_offline_stuck: outbox.stuck }">
+            <KachVetIcon name="outbox.stuck ? 'alert' : 'cloud'" size="16"/>
+            <t t-if="outbox.stuck"><t t-esc="outbox.stuck"/> couldn't sync.</t>
+            <t t-else=""><t t-esc="outbox.waiting"/> waiting to sync.</t>
+            <button type="button" t-on-click="openSync">View ›</button>
+        </div>
+        <div class="kach_vet_toasts" aria-live="polite">
+            <div t-foreach="toasts.items" t-as="toast" t-key="toast.id" class="kach_vet_toast"
+                 t-att-class="{ kach_vet_toast_success: toast.type === 'success', kach_vet_toast_error: toast.type === 'error' }">
+                <KachVetIcon t-if="toast.type === 'success'" name="'check'" size="18"/>
+                <KachVetIcon t-if="toast.type === 'error'" name="'alert'" size="18"/>
+                <span t-esc="toast.message"/>
+                <button t-if="toast.action" type="button" t-esc="toast.actionLabel"
+                        t-on-click="() => { toast.action(); this.toasts.dismiss(toast.id); }"/>
+            </div>
+        </div>
+    </t>
+</templates>

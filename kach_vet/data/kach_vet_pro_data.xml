@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- the plan names this disease; KPRL's vets add the others and write every checklist -->
+    <record id="kach_vet_disease_avian_influenza" model="kach_vet.disease">
+        <field name="name">Avian influenza</field>
+        <field name="species_ids" eval="[(6, 0, [ref('kach_vet.species_poultry')])]"/>
+    </record>
+</odoo>

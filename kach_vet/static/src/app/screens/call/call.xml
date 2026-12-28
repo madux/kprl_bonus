@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <t t-name="kach_vet.CallScreen">
+        <main class="kach_vet_call" t-att-class="{ kach_vet_call_seen: state.step === 'call' and state.peer.camera and state.phase !== 'waiting' }">
+            <t t-set="c" t-value="state.call"/>
+            <div t-if="state.step === 'loading'" class="kach_vet_call_center" role="status"><span class="kach_vet_spinner"/><span class="visually-hidden">Loading</span></div>
+
+            <div t-elif="state.step === 'lobby'" class="kach_vet_call_center kach_vet_enter">
+                <span class="kach_vet_call_face" t-esc="initials(c.name)"/>
+                <h1 t-esc="c.name"/>
+                <p><t t-esc="c.kind_label"/> is open. Your browser will ask for the microphone<t t-if="c.kind === 'video'"> and camera</t>.</p>
+                <p t-if="state.problem" class="kach_vet_call_problem" role="alert" t-esc="state.problem"/>
+                <Button loading="state.busy" onClick="() => this.enter()">Join the call</Button>
+            </div>
+
+            <t t-elif="state.step === 'call'">
+                <audio t-ref="sound" autoplay="autoplay"/>
+                <video t-if="state.peer.camera" t-ref="remote" class="kach_vet_call_remote" autoplay="autoplay" playsinline="playsinline" muted="muted" t-attf-aria-label="Video from {{ c.name }}"/>
+                <div t-else="" class="kach_vet_call_center">
+                    <span class="kach_vet_call_face" t-att-class="{ kach_vet_call_waiting: state.phase !== 'live' }" t-esc="initials(c.name)"/>
+                </div>
+                <header class="kach_vet_call_head">
+                    <h1 t-esc="c.name"/>
+                    <small t-if="c.title" t-esc="c.title"/>
+                    <p role="status" aria-live="polite"><t t-if="state.phase !== 'live'" t-esc="status"/></p>
+                    <p t-if="state.phase === 'live'" class="kach_vet_call_time" role="timer" t-esc="status"/>
+                    <p t-if="state.phase === 'live' and state.peer.muted" class="kach_vet_call_note"><KachVetIcon name="'micoff'" size="16"/> <t t-esc="c.name"/> is muted</p>
+                    <p t-if="state.problem" class="kach_vet_call_problem" role="alert" t-esc="state.problem"/>
+                </header>
+                <video t-if="state.camera" t-ref="own" class="kach_vet_call_own" t-att-class="{ kach_vet_call_mirror: state.facing === 'user' }" autoplay="autoplay" playsinline="playsinline" muted="muted" aria-label="Your camera"/>
+                <div class="kach_vet_call_bar" role="toolbar" aria-label="Call controls">
+                    <button type="button" class="kach_vet_call_button" t-on-click="mute">
+                        <KachVetIcon name="state.muted ? 'micoff' : 'mic'" size="24"/><small t-esc="state.muted ? 'Unmute' : 'Mute'"/></button>
+                    <button type="button" class="kach_vet_call_button" t-att-disabled="state.busy" t-on-click="() => this.setCamera(!state.camera)">
+                        <KachVetIcon name="state.camera ? 'video' : 'videooff'" size="24"/><small t-esc="state.camera ? 'Stop camera' : 'Start camera'"/></button>
+                    <button t-if="state.camera and state.cameras > 1" type="button" class="kach_vet_call_button" t-att-disabled="state.busy" t-on-click="flip">
+                        <KachVetIcon name="'repeat'" size="24"/><small>Switch</small></button>
+                    <button type="button" class="kach_vet_call_button kach_vet_call_end" t-on-click="hangUp">
+                        <KachVetIcon name="'phone'" size="24"/><small>End</small></button>
+                </div>
+            </t>
+
+            <div t-else="" class="kach_vet_call_center kach_vet_enter">
+                <span class="kach_vet_call_face" t-if="c" t-esc="initials(c.name)"/>
+                <h1 t-esc="state.step === 'ended' ? outcome : 'The call cannot go on here'"/>
+                <p t-if="state.step === 'problem'" role="alert" t-esc="state.problem"/>
+                <p t-elif="c.pro and c.state === 'ended' and c.case_id">The call was not recorded. Write what you advised in the case, so the customer can read it again.</p>
+                <p t-elif="c.state === 'ended'">The call was not recorded.</p>
+                <Button t-if="back" onClick="() => this.leave()"><t t-esc="back.label"/></Button>
+                <p t-else="">You can close this page and go back to the KachCare app.</p>
+            </div>
+        </main>
+    </t>
+
+    <t t-name="kach_vet.CallRing">
+        <t t-set="c" t-value="away"/>
+        <div t-if="ringing" class="kach_vet_callring" role="alertdialog" aria-modal="true" aria-labelledby="kach_vet_callring_name">
+            <div class="kach_vet_callring_card">
+                <span class="kach_vet_call_face kach_vet_call_waiting" t-esc="initials(c.name)"/>
+                <h2 id="kach_vet_callring_name" t-esc="c.name"/>
+                <p><t t-esc="c.kind_label"/><t t-if="c.title"> · <t t-esc="c.title"/></t></p>
+                <div class="kach_vet_callring_buttons">
+                    <button type="button" class="kach_vet_call_button kach_vet_call_end" t-on-click="() => this.calls.decline(c)"><KachVetIcon name="'phone'" size="26"/><small>Decline</small></button>
+                    <button type="button" t-ref="answer" class="kach_vet_call_button kach_vet_call_answer" t-att-disabled="calls.busy" t-on-click="() => this.calls.answer(c)"><KachVetIcon name="c.kind === 'video' ? 'video' : 'phone'" size="26"/><small>Answer</small></button>
+                </div>
+            </div>
+        </div>
+        <button t-elif="c" type="button" class="kach_vet_call_open" t-on-click="() => this.calls.answer(c)">
+            <KachVetIcon name="'phone'" size="18"/> <t t-esc="c.kind_label"/> with <t t-esc="c.name"/> is open <b>Join</b>
+        </button>
+    </t>
+</templates>

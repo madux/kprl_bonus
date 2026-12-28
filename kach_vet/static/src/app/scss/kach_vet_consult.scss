@@ -1,0 +1,80 @@
+// Ask a Vet.
+.kach_vet_urgent_card { border-color: var(--kach_vet-danger); h2 { display: flex; align-items: center; gap: $kach_vet-space-2; color: var(--kach_vet-danger); } }
+.kach_vet_vetline { display: flex; flex-wrap: wrap; gap: $kach_vet-space-3; > * { flex: 1; } }
+.kach_vet_callout { display: flex; flex-direction: column; gap: $kach_vet-space-2; padding: $kach_vet-space-4; border-radius: $kach_vet-radius-md; background: var(--kach_vet-danger-tint);
+    b { display: flex; align-items: center; gap: $kach_vet-space-2; color: var(--kach_vet-danger); } }
+.kach_vet_hours { display: flex; align-items: center; gap: $kach_vet-space-2; @include kach_vet-type-caption; }
+.kach_vet_dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--kach_vet-text-2); }
+.kach_vet_dot_on { background: var(--kach_vet-success); animation: kach_vet_breathe 2s ease-in-out 3; }
+
+.kach_vet_case_text { display: flex; flex-direction: column; min-width: 0; text-align: left; small { color: var(--kach_vet-text-2); } }
+.kach_vet_case_preview { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kach_vet_case_meta { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: $kach_vet-space-1; small { color: var(--kach_vet-text-2); } }
+.kach_vet_unread { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--kach_vet-primary); animation: kach_vet_pop $kach_vet-base $kach_vet-spring; }
+
+.kach_vet_steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: $kach_vet-space-2;
+    i { height: 4px; border-radius: 2px; background: var(--kach_vet-border); transition: background-color $kach_vet-base; }
+    i.kach_vet_on { background: var(--kach_vet-primary); } }
+.kach_vet_drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: $kach_vet-space-2; min-height: 132px; margin: 0;
+    border: 2px dashed var(--kach_vet-border); border-radius: $kach_vet-radius-lg; color: var(--kach_vet-primary); cursor: pointer; transition: border-color $kach_vet-fast, background-color $kach_vet-fast;
+    input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    &:hover, &:focus-within { border-color: var(--kach_vet-primary); background: var(--kach_vet-primary-tint); } }
+.kach_vet_files { display: flex; flex-wrap: wrap; gap: $kach_vet-space-3; margin: 0; padding: 0; list-style: none; }
+.kach_vet_file { position: relative; display: flex; align-items: center; justify-content: center; width: 88px; height: 88px; border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md;
+    background: var(--kach_vet-card); color: var(--kach_vet-primary); img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; } }
+.kach_vet_file_remove { position: absolute; top: -8px; right: -8px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 50%;
+    background: var(--kach_vet-text); color: var(--kach_vet-bg); }
+.kach_vet_ring { width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(var(--kach_vet-primary) calc(var(--kach_vet-part) * 1turn), var(--kach_vet-sunken) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent 68%, #000 70%); mask: radial-gradient(farthest-side, transparent 68%, #000 70%); }
+.kach_vet_review { display: grid; grid-template-columns: max-content 1fr; margin: 0; dt { color: var(--kach_vet-text-2); font-weight: 400; } dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } }
+
+.kach_vet_sent { display: flex; flex-direction: column; align-items: center; gap: $kach_vet-space-3; padding: $kach_vet-space-6 0; text-align: center; > .kach_vet_button { align-self: stretch; } }
+.kach_vet_next { margin: 0; text-align: left; li { margin-bottom: $kach_vet-space-2; } }
+.kach_vet_sent_tick { width: 72px; height: 72px; fill: none; stroke: var(--kach_vet-success); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+    circle, path { stroke-dasharray: 1; animation: kach_vet_draw .5s $kach_vet-ease-out backwards; } path { animation-delay: .35s; } }
+
+.kach_vet_case_head { display: flex; align-items: center; gap: $kach_vet-space-3; width: 100%; padding: 0; border: 0; background: transparent; }
+.kach_vet_pro_photo { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; overflow: hidden; border-radius: 50%; background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary);
+    img { width: 100%; height: 100%; object-fit: cover; } }
+.kach_vet_pro_waiting { animation: kach_vet_breathe 2s ease-in-out infinite; }
+.kach_vet_verified { display: flex; align-items: center; gap: $kach_vet-space-1; }
+
+.kach_vet_thread { display: flex; flex-direction: column; gap: $kach_vet-space-3; margin: 0; padding: 0; list-style: none; }
+.kach_vet_msg { display: flex; flex-direction: column; align-items: flex-start; animation: kach_vet_rise $kach_vet-base $kach_vet-spring backwards; }
+.kach_vet_bubble { max-width: 85%; padding: $kach_vet-space-3 $kach_vet-space-4; border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-lg; border-bottom-left-radius: 4px;
+    background: var(--kach_vet-card); overflow-wrap: anywhere; }
+.kach_vet_msg_name { display: block; font-weight: 600; color: var(--kach_vet-primary); }
+.kach_vet_msg_customer { align-items: flex-end;
+    .kach_vet_bubble { border: 1px solid transparent; border-radius: $kach_vet-radius-lg; border-bottom-right-radius: 4px; background: var(--kach_vet-primary); color: var(--kach_vet-on-primary);
+        a { color: inherit; } } }
+.kach_vet_msg_customer .kach_vet_bubble_pending { opacity: .65; }
+.kach_vet_msg_system { align-items: center;
+    .kach_vet_bubble { border: 0; border-radius: 999px; background: var(--kach_vet-sunken); color: var(--kach_vet-text-2); text-align: center; @include kach_vet-type-caption; } }
+.kach_vet_msg_meta { display: flex; align-items: center; gap: $kach_vet-space-1; margin-top: 2px; color: var(--kach_vet-text-2); }
+.kach_vet_ticks { display: inline-flex; .kach_vet_i + .kach_vet_i { margin-left: -8px; } }
+.kach_vet_ticks_read { color: var(--kach_vet-primary); }
+.kach_vet_retry { padding: 0; border: 0; background: transparent; color: var(--kach_vet-danger); font-weight: 600; min-height: 32px; }
+.kach_vet_bubble_files { display: flex; flex-wrap: wrap; gap: $kach_vet-space-2; margin-top: $kach_vet-space-2;
+    img { width: 120px; height: 120px; object-fit: cover; border-radius: $kach_vet-radius-sm; } }
+.kach_vet_bubble_file { display: inline-flex; align-items: center; gap: $kach_vet-space-1; text-decoration: underline; }
+.kach_vet_rx { display: flex; flex-direction: column; gap: $kach_vet-space-2; margin-top: $kach_vet-space-3; padding: $kach_vet-space-3; border-radius: $kach_vet-radius-md;
+    background: var(--kach_vet-primary-tint); color: var(--kach_vet-text); }
+.kach_vet_rx_item { display: flex; flex-direction: column; gap: 2px; }
+.kach_vet_rx_item + .kach_vet_rx_item { padding-top: $kach_vet-space-2; border-top: 1px solid var(--kach_vet-border); }
+.kach_vet_rx_product { align-self: flex-start; padding: 0; border: 0; background: transparent; color: var(--kach_vet-primary); font-weight: 600; text-decoration: underline; }
+.kach_vet_outcome { border-color: var(--kach_vet-success); h3 { display: flex; align-items: center; gap: $kach_vet-space-2; } }
+
+.kach_vet_stars { display: flex; gap: $kach_vet-space-1;
+    button { width: 48px; height: 48px; padding: 0; border: 0; background: transparent; color: var(--kach_vet-border); font-size: 2rem; line-height: 1; }
+    button.kach_vet_on { color: var(--kach_vet-primary); animation: kach_vet_pop $kach_vet-base $kach_vet-spring; } }
+
+.kach_vet_composer { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-direction: column; gap: $kach_vet-space-2; padding: $kach_vet-space-2 0; background: var(--kach_vet-bg);
+    @media (min-width: $kach_vet-bp-tablet) { bottom: 0; } }
+.kach_vet_composer_files { display: flex; flex-wrap: wrap; gap: $kach_vet-space-2; margin: 0; padding: 0; list-style: none; }
+.kach_vet_composer_row { display: flex; align-items: flex-end; gap: $kach_vet-space-2;
+    textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 140px; padding: $kach_vet-space-3 $kach_vet-space-4; border: 1.5px solid var(--kach_vet-border); border-radius: $kach_vet-radius-lg; background: var(--kach_vet-card); resize: vertical; } }
+.kach_vet_attach { position: relative; margin: 0; input { position: absolute; inset: 0; opacity: 0; } }
+.kach_vet_send { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--kach_vet-primary); color: var(--kach_vet-on-primary);
+    transition: transform $kach_vet-fast $kach_vet-ease-out, opacity $kach_vet-fast; &:active:not(:disabled) { transform: scale(.92); } &:disabled { opacity: .4; } }
+.kach_vet_productcard { min-width: 220px; margin-top: $kach_vet-space-2; color: var(--kach_vet-text); img { width: 48px; height: 48px; object-fit: contain; border-radius: $kach_vet-radius-sm; } }
+.kach_vet_prolink { color: var(--kach_vet-text); }

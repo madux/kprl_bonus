@@ -1,0 +1,83 @@
+// Shell: tabs under 600px, 72px rail to 1023px, 248px sidebar from 1024px.
+.kach_vet_shell { --kach_vet-side: 0px; min-height: 100vh; }
+.kach_vet_main { max-width: $kach_vet-bp-content; margin: 0 auto; padding: $kach_vet-space-4; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.kach_vet_page_narrow { max-width: $kach_vet-bp-reading; margin: 0 auto; display: flex; flex-direction: column; gap: $kach_vet-space-4; }
+
+.kach_vet_top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: $kach_vet-space-2; height: 56px; padding: 0 $kach_vet-space-3;
+    background: var(--kach_vet-card); border-bottom: 1px solid var(--kach_vet-border); transition: transform $kach_vet-base $kach_vet-ease-out; }
+.kach_vet_top_title { @include kach_vet-type-h2; padding-left: $kach_vet-space-1; }
+.kach_vet_top_hidden { transform: translateY(-100%); }
+
+.kach_vet_side { display: none; }
+.kach_vet_tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom); background: var(--kach_vet-card); border-top: 1px solid var(--kach_vet-border); }
+.kach_vet_tabs_indicator { position: absolute; top: -1px; left: 0; width: 20%; height: 3px; transform: translateX(calc(var(--kach_vet-index) * 100%));
+    transition: transform $kach_vet-base $kach_vet-spring;
+    &::after { content: ""; display: block; width: 32px; height: 3px; margin: 0 auto; border-radius: 0 0 3px 3px; background: var(--kach_vet-primary); } }
+.kach_vet_tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--kach_vet-text-2);
+    white-space: nowrap; font-size: .6875rem; font-weight: 500; transition: color $kach_vet-base;
+    .kach_vet_i { transition: transform $kach_vet-base $kach_vet-spring; }
+    &[aria-current="page"] { color: var(--kach_vet-primary); font-weight: 600; .kach_vet_i { transform: translateY(-2px) scale(1.08); } } }
+
+.kach_vet_brand { display: flex; align-items: center; gap: $kach_vet-space-2; @include kach_vet-type-h3; }
+.kach_vet_mark { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: $kach_vet-radius-sm; background: var(--kach_vet-primary);
+    color: var(--kach_vet-on-primary); font-weight: 700; flex: none; }
+
+@media (min-width: $kach_vet-bp-tablet) {
+    .kach_vet_shell { --kach_vet-side: 72px; }
+    .kach_vet_tabs { display: none; }
+    .kach_vet_top, .kach_vet_main { margin-left: var(--kach_vet-side); transition: margin-left $kach_vet-base $kach_vet-ease-out; }
+    .kach_vet_top_hidden { transform: none; }
+    .kach_vet_main { padding: $kach_vet-space-6; }
+    .kach_vet_side { position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; display: flex; flex-direction: column; gap: $kach_vet-space-4; width: var(--kach_vet-side);
+        padding: $kach_vet-space-3; background: var(--kach_vet-card); border-right: 1px solid var(--kach_vet-border); transition: width $kach_vet-base $kach_vet-ease-out; overflow: hidden;
+        .kach_vet_brand { height: 40px; justify-content: center; b { display: none; } } }
+    .kach_vet_side_items { position: relative; display: flex; flex-direction: column; gap: $kach_vet-space-1; flex: 1; }
+    .kach_vet_side_indicator { position: absolute; top: 0; left: 0; right: 0; height: 48px; border-radius: $kach_vet-radius-md; background: var(--kach_vet-primary-tint);
+        transform: translateY(calc(var(--kach_vet-index) * 52px)); transition: transform $kach_vet-base $kach_vet-spring; }
+    .kach_vet_side_item { position: relative; display: flex; align-items: center; justify-content: center; gap: $kach_vet-space-3; height: 48px; border: 0; border-radius: $kach_vet-radius-md;
+        background: transparent; color: var(--kach_vet-text-2); @include kach_vet-type-label; white-space: nowrap;
+        span { display: none; }
+        &:hover { color: var(--kach_vet-text); }
+        &[aria-current="page"] { color: var(--kach_vet-primary); font-weight: 600; } }
+    .kach_vet_side_toggle { display: none; }
+}
+
+@media (min-width: $kach_vet-bp-desktop) {
+    .kach_vet_shell { --kach_vet-side: 248px; }
+    .kach_vet_shell_rail { --kach_vet-side: 72px; }
+    .kach_vet_top { height: 64px; padding: 0 $kach_vet-space-6; }
+    .kach_vet_main { padding: $kach_vet-space-8; }
+    .kach_vet_shell:not(.kach_vet_shell_rail) .kach_vet_side {
+        .kach_vet_brand { justify-content: flex-start; padding-left: $kach_vet-space-2; b { display: inline; } }
+        .kach_vet_side_item { justify-content: flex-start; padding: 0 $kach_vet-space-3; span { display: inline; } }
+    }
+    .kach_vet_side .kach_vet_side_toggle { display: flex; align-items: center; justify-content: center; height: 40px; border: 0; background: transparent; color: var(--kach_vet-text-2); }
+}
+
+// welcome and sign-in (no shell)
+.kach_vet_welcome { display: flex; flex-direction: column; min-height: 100vh; max-width: 560px; margin: 0 auto; padding: $kach_vet-space-4; gap: $kach_vet-space-4; }
+.kach_vet_welcome_top { display: flex; justify-content: space-between; align-items: center; }
+.kach_vet_slides { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.kach_vet_slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: $kach_vet-space-3; text-align: center; padding: 0 $kach_vet-space-2;
+    h1 { @include kach_vet-type-display; max-width: 340px; }
+    p { color: var(--kach_vet-text-2); max-width: 320px; }
+    h1, p { opacity: .3; transform: translateY(8px); transition: opacity $kach_vet-base, transform $kach_vet-base $kach_vet-ease-out; } }
+.kach_vet_slide_on { h1, p { opacity: 1; transform: none; } }
+.kach_vet_art { position: relative; display: flex; align-items: center; justify-content: center; width: 240px; height: 240px; margin-bottom: $kach_vet-space-4;
+    i { position: absolute; border-radius: 50%; background: var(--kach_vet-primary-tint); inset: 0; animation: kach_vet_breathe 5s ease-in-out infinite;
+        & + i { inset: 36px; background: var(--kach_vet-primary); opacity: .14; animation-delay: -2.5s; } }
+    span { position: relative; color: var(--kach_vet-primary); animation: kach_vet_float 5s ease-in-out infinite; } }
+.kach_vet_dots { display: flex; justify-content: center; gap: $kach_vet-space-2;
+    button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--kach_vet-border); transition: width $kach_vet-base $kach_vet-spring, background-color $kach_vet-base;
+        &.kach_vet_dot_on { width: 24px; background: var(--kach_vet-primary); } } }
+.kach_vet_welcome_actions { display: flex; flex-direction: column; gap: $kach_vet-space-2; }
+
+.kach_vet_auth { display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: $kach_vet-space-3;
+    > .kach_vet_iconbutton { align-self: flex-start; } }
+.kach_vet_auth_card { display: flex; flex-direction: column; gap: $kach_vet-space-3; width: 100%; max-width: 440px; padding: $kach_vet-space-4 $kach_vet-space-1;
+    @media (min-width: $kach_vet-bp-tablet) { margin: auto; padding: $kach_vet-space-8; background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border);
+        border-radius: $kach_vet-radius-lg; box-shadow: $kach_vet-shadow-2; } }
+.kach_vet_auth_lead { color: var(--kach_vet-text-2); }
+.kach_vet_stackform { display: flex; flex-direction: column; gap: $kach_vet-space-3; }
+.kach_vet_two { display: grid; gap: $kach_vet-space-3; @media (min-width: $kach_vet-bp-tablet) { grid-template-columns: 1fr 1fr; } }

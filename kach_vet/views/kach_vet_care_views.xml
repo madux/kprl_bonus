@@ -94,8 +94,32 @@
                                         <field name="due_date" />
                                     </div>
                                     <div class="kach_vet_fld">
-                                        <span class="o_form_label kach_vet_lbl">Notify days before</span>
-                                        <field name="notify_days_before" />
+                                        <span class="o_form_label kach_vet_lbl">Time (Nigeria)</span>
+                                        <field name="due_time" widget="float_time"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow kach_vet_c3">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Repeat</span>
+                                        <field name="repeat"/>
+                                    </div>
+                                    <div class="kach_vet_fld" invisible="repeat != 'every_n'">
+                                        <span class="o_form_label kach_vet_lbl">Every (days)</span>
+                                        <field name="repeat_every"/>
+                                    </div>
+                                    <div class="kach_vet_fld" invisible="repeat == 'none'">
+                                        <span class="o_form_label kach_vet_lbl">Ends on</span>
+                                        <field name="repeat_until"/>
+                                    </div>
+                                </div>
+                                <div class="kach_vet_frow">
+                                    <div class="kach_vet_fld">
+                                        <span class="o_form_label kach_vet_lbl">Remind</span>
+                                        <div class="d-flex gap-2"><field name="remind_at_time" class="w-auto"/><span>At the time</span></div>
+                                        <div class="d-flex gap-2"><field name="remind_1h" class="w-auto"/><span>1 hour before</span></div>
+                                        <div class="d-flex gap-2"><field name="remind_1d" class="w-auto"/><span>1 day before</span></div>
+                                        <div class="d-flex gap-2"><field name="remind_3d" class="w-auto"/><span>3 days before</span></div>
+                                        <div class="d-flex gap-2" invisible="reminder_type not in ('vaccination', 'medication')"><field name="sms" class="w-auto"/><span>Also send SMS</span></div>
                                     </div>
                                 </div>
                                 <div class="kach_vet_frow">
@@ -166,49 +190,29 @@
         <field name="res_model">kach_vet.reminder</field>
         <field name="view_mode">tree,form,calendar</field>
         <field name="search_view_id" ref="kach_vet_reminder_search"/>
-        <field name="context">{'kach_vet_create_label': 'New reminder', 'kach_vet_subtitle_for': 'kach_vet.reminder', 'kach_vet_subtitle': "Vaccination, deworming, medication and follow-up reminders. They go out daily to the app.", 'search_default_kach_vet_scope_open': 1}</field>
-    </record>
-
-    <record id="kach_vet_notification_search" model="ir.ui.view">
-        <field name="name">kach_vet.notification.kach_vet.search</field>
-        <field name="model">kach_vet.notification</field>
-        <field name="priority">90</field>
-        <field name="arch" type="xml">
-            <search>
-                <field name="title"/>
-                <field name="partner_id"/>
-                <filter name="kach_vet_tab_unread" string="Unread" domain="[('is_read', '=', False)]"/>
-                <filter name="kach_vet_tab_rem" string="Reminders" domain="[('notification_type', '=', 'reminder')]"/>
-                <filter name="kach_vet_tab_cons" string="Consultations" domain="[('notification_type', '=', 'consultation')]"/>
-                <filter name="kach_vet_tab_content" string="Content" domain="[('notification_type', '=', 'content')]"/>
-                <group expand="0" string="Group By">
-                    <filter name="g_type" string="Type" context="{'group_by': 'notification_type'}"/>
-                </group>
-            </search>
-        </field>
+        <field name="context">{'kach_vet_create_label': 'New reminder', 'kach_vet_subtitle_for': 'kach_vet.reminder', 'kach_vet_subtitle': "Vaccination, deworming, medication and follow-up reminders. They go out to the app at their due time.", 'search_default_kach_vet_scope_open': 1}</field>
     </record>
 
     <record id="kach_vet_notification_tree" model="ir.ui.view">
-        <field name="name">kach_vet.notification.kach_vet.tree</field>
-        <field name="model">kach_vet.notification</field>
+        <field name="name">mail.message.kach_vet.tree</field>
+        <field name="model">mail.message</field>
         <field name="priority">90</field>
         <field name="arch" type="xml">
-            <tree js_class="kach_vet_list" class="kach_vet_list" create="0">
-                <field name="create_date" string="Sent"/>
-                <field name="title" class="fw-bold"/>
-                <field name="notification_type" widget="kach_vet_tag"/>
-                <field name="partner_id" widget="kach_vet_person"/>
-                <field name="is_read" widget="kach_vet_toggle" readonly="1"/>
+            <tree js_class="kach_vet_list" class="kach_vet_list" create="0" edit="0" delete="0">
+                <field name="date" string="Sent"/>
+                <field name="subject" string="Title"/>
+                <field name="kach_vet_kind" string="Type"/>
+                <field name="partner_ids" widget="many2many_tags" string="To"/>
             </tree>
         </field>
     </record>
 
     <record id="action_kach_vet_notifications" model="ir.actions.act_window">
         <field name="name">App notifications</field>
-        <field name="res_model">kach_vet.notification</field>
+        <field name="res_model">mail.message</field>
         <field name="view_mode">tree</field>
-        <field name="search_view_id" ref="kach_vet_notification_search"/>
-        <field name="context">{'kach_vet_create_label': 'New', 'kach_vet_subtitle_for': 'kach_vet.notification', 'kach_vet_subtitle': "What each customer sees in the app's Notifications tab."}</field>
+        <field name="view_id" ref="kach_vet_notification_tree"/>
+        <field name="domain">[('kach_vet_kind', '!=', False)]</field>
     </record>
 
 </odoo>

@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.VetLine">
+        <div class="kach_vet_vetline" t-if="session.config.support_phone or whatsapp">
+            <a t-if="session.config.support_phone" class="kach_vet_button kach_vet_button_danger" t-attf-href="tel:{{ session.config.support_phone }}">
+                <KachVetIcon name="'alert'" size="18"/> Call KPRL vet line
+            </a>
+            <a t-if="whatsapp" class="kach_vet_button kach_vet_button_secondary" t-att-href="whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.VetHome">
+        <div class="kach_vet_page_narrow">
+            <button t-if="session.user and session.user.pro" type="button" class="kach_vet_item kach_vet_prolink" t-on-click="() => this.dashboard()">
+                <KachVetIcon name="'grid'" size="22"/><span class="kach_vet_grow"><b>Vet dashboard</b></span><KachVetIcon name="'chev'" size="20"/>
+            </button>
+            <section class="kach_vet_panel kach_vet_urgent_card kach_vet_enter">
+                <h2><KachVetIcon name="'alert'" size="22"/> Emergency?</h2>
+                <p>If an animal can't breathe, is fitting, bleeding heavily or bloated, or many birds are dying, don't wait for a reply.</p>
+                <VetLine/>
+            </section>
+            <section class="kach_vet_panel kach_vet_enter">
+                <h2>Ask a KPRL vet</h2>
+                <p class="kach_vet_text_2">Send a description and photos. A KPRL veterinary professional replies here.</p>
+                <p class="kach_vet_hours" t-if="state.options">
+                    <span class="kach_vet_dot" t-att-class="{ kach_vet_dot_on: state.options.open_now }" aria-hidden="true"/>
+                    <span t-if="state.options.open_now">Open now · <t t-esc="session.config.vet_hours"/></span>
+                    <span t-else="">Closed. Opens <t t-esc="opensAt"/></span>
+                </p>
+                <div class="kach_vet_banner_info" t-if="state.options and state.options.suspended">
+                    <KachVetIcon name="'info'" size="20"/><span>Ask a Vet is not available on this account. Contact KPRL support.</span>
+                </div>
+                <Button t-else="" block="true" onClick="() => this.start()">Start a new request</Button>
+                <Button variant="'secondary'" block="true" onClick="() => this.appointments()">Appointments</Button>
+            </section>
+            <AskAssistant/>
+            <Segmented label="'Which requests'" options="tabs" value="state.tab" onSelect="(v) => this.pick(v)"/>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="3"/>
+            <EmptyState t-elif="!state.items.length" icon="'send'" title="state.tab === 'open' ? 'No open requests' : 'Nothing closed yet'"/>
+            <ul t-else="" class="kach_vet_list kach_vet_stagger">
+                <li t-foreach="state.items" t-as="c" t-key="c.id">
+                    <button type="button" class="kach_vet_item" t-on-click="() => this.open(c)">
+                        <span class="kach_vet_grow kach_vet_case_text">
+                            <b t-esc="c.subject or 'Untitled request'"/>
+                            <small><t t-if="c.about" t-esc="c.about.name + ' · '"/><t t-esc="c.state_label"/></small>
+                            <small t-if="c.preview" class="kach_vet_case_preview" t-esc="c.preview"/>
+                        </span>
+                        <span class="kach_vet_case_meta">
+                            <small t-esc="when(c.time)"/>
+                            <span t-if="c.unread" class="kach_vet_unread" role="img" aria-label="New reply"/>
+                            <span t-if="c.urgency === 'urgent'" class="kach_vet_pill kach_vet_pill_danger">Urgent</span>
+                        </span>
+                    </button>
+                </li>
+            </ul>
+            <Button t-if="state.cursor and !state.loading" variant="'tertiary'" onClick="() => this.load(true)">Show more</Button>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.NewCase">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.loadError" error="state.loadError" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="4"/>
+            <EmptyState t-elif="state.options.suspended" icon="'lock'" title="'Ask a Vet is not available'" text="'Contact KPRL support about this account.'"/>
+
+            <div t-elif="state.sent" class="kach_vet_sent kach_vet_enter">
+                <svg class="kach_vet_sent_tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" pathLength="1"/><path d="M15 27l7 7 15-16" pathLength="1"/></svg>
+                <h2>Request sent</h2>
+                <p>Case <b t-esc="state.sent.reference"/></p>
+                <ol class="kach_vet_next">
+                    <li>A KPRL vet reads your request.</li>
+                    <li>You get a notification when they reply<t t-if="state.sent.reply_due and (state.options.open_now or state.sent.urgency !== 'urgent')">, expected by <t t-esc="when(state.sent.reply_due)"/></t>.</li>
+                    <li>Answer any questions in the same conversation.</li>
+                </ol>
+                <div class="kach_vet_banner_info" t-if="!state.options.open_now">
+                    <KachVetIcon name="'clock'" size="20"/><span>The vet line is closed now. It opens <t t-esc="when(state.options.opens_at)"/>.</span>
+                </div>
+                <VetLine t-if="state.sent.urgency === 'urgent'"/>
+                <Button block="true" onClick="() => this.view()">View request</Button>
+            </div>
+
+            <t t-else="">
+                <div class="kach_vet_steps" role="progressbar" aria-valuemin="1" aria-valuemax="4" t-att-aria-valuenow="state.step + 1">
+                    <i t-foreach="steps" t-as="s" t-key="s_index" t-att-class="{ kach_vet_on: s_index &lt;= state.step }"/>
+                </div>
+                <div class="kach_vet_row">
+                    <h2 class="kach_vet_grow" t-esc="steps[state.step]"/>
+                    <small class="kach_vet_text_2" aria-live="polite" t-esc="state.saved"/>
+                </div>
+                <div t-if="state.problem" class="kach_vet_banner_error" role="alert"><KachVetIcon name="'alert'" size="18"/><span t-esc="state.problem"/></div>
+
+                <div t-key="state.step" class="kach_vet_screen kach_vet_stackform" t-att-class="{ kach_vet_screen_back: state.back }">
+                    <ul t-if="state.step === 0" class="kach_vet_list kach_vet_stagger">
+                        <li t-foreach="state.options.subjects" t-as="s" t-key="s.kind + s.id">
+                            <button type="button" class="kach_vet_item" t-att-aria-pressed="state.form.subject_kind === s.kind and state.form.subject_id === s.id ? 'true' : 'false'"
+                                    t-on-click="() => this.choose(s.kind, s.id)">
+                                <span class="kach_vet_grow kach_vet_case_text">
+                                    <b t-esc="s.name"/>
+                                    <small><t t-esc="s.kind === 'animal' ? 'Animal' : s.kind === 'unit' ? 'Flock or group' : 'Farm'"/><t t-if="s.species"> · <t t-esc="s.species"/></t></small>
+                                </span>
+                                <KachVetIcon name="'chev'" size="20"/>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="kach_vet_item" t-on-click="() => this.choose('none', null)">
+                                <span class="kach_vet_grow kach_vet_case_text"><b>General question</b><small>Not about one animal or farm</small></span>
+                                <KachVetIcon name="'chev'" size="20"/>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <t t-if="state.step === 1">
+                        <fieldset class="kach_vet_group">
+                            <legend>Topic</legend>
+                            <div class="kach_vet_chips">
+                                <button t-foreach="state.options.categories" t-as="c" t-key="c.id" type="button" class="kach_vet_chip"
+                                        t-att-aria-pressed="state.form.category === c.id ? 'true' : 'false'" t-on-click="() => this.set('category', c.id)" t-esc="c.label"/>
+                            </div>
+                            <small t-if="state.errors.category" class="kach_vet_text_danger" t-esc="state.errors.category"/>
+                        </fieldset>
+                        <TextField label="'Short title'" value="state.form.subject" maxlength="120" error="state.errors.subject" onInput="(v) => this.set('subject', v)"/>
+                        <label class="kach_vet_control">
+                            <span>Describe what is happening</span>
+                            <textarea rows="5" maxlength="4000" t-att-value="state.form.description" t-att-aria-invalid="state.errors.description ? 'true' : 'false'"
+                                      t-on-input="(ev) => this.set('description', ev.target.value)"/>
+                            <small t-if="state.errors.description" class="kach_vet_text_danger" t-esc="state.errors.description"/>
+                        </label>
+                        <label class="kach_vet_control">
+                            <span>When did it start?</span>
+                            <select t-on-change="(ev) => this.set('onset', ev.target.value || null)">
+                                <option value="">Not sure</option>
+                                <option t-foreach="state.options.onsets" t-as="o" t-key="o.id" t-att-value="o.id" t-att-selected="state.form.onset === o.id" t-esc="o.label"/>
+                            </select>
+                        </label>
+                        <div t-if="isGroup" class="kach_vet_two">
+                            <TextField label="'How many are sick?'" value="state.form.affected_count" inputmode="'numeric'" error="state.errors.affected_count" onInput="(v) => this.set('affected_count', v)"/>
+                            <TextField label="'How many have died?'" value="state.form.dead_count" inputmode="'numeric'" error="state.errors.dead_count" onInput="(v) => this.set('dead_count', v)"/>
+                        </div>
+                        <fieldset t-if="state.symptoms.length" class="kach_vet_group">
+                            <legend>Signs you have seen</legend>
+                            <div class="kach_vet_chips">
+                                <button t-foreach="state.symptoms" t-as="s" t-key="s.id" type="button" class="kach_vet_chip"
+                                        t-att-aria-pressed="state.form.symptom_ids.includes(s.id) ? 'true' : 'false'" t-on-click="() => this.toggleSymptom(s.id)" t-esc="s.name"/>
+                            </div>
+                        </fieldset>
+                        <fieldset class="kach_vet_group">
+                            <legend>How urgent is it?</legend>
+                            <div class="kach_vet_chips">
+                                <button t-foreach="state.options.urgencies" t-as="u" t-key="u.id" type="button" class="kach_vet_chip"
+                                        t-att-aria-pressed="state.form.urgency_user === u.id ? 'true' : 'false'" t-on-click="() => this.set('urgency_user', u.id)" t-esc="u.label"/>
+                            </div>
+                        </fieldset>
+                    </t>
+
+                    <t t-if="urgent and (state.step === 1 or state.step === 3)">
+                        <div class="kach_vet_callout kach_vet_enter" role="alert">
+                            <b><KachVetIcon name="'alert'" size="18"/> This may be an emergency</b>
+                            <span>Call a vet now. You can still send this request.</span>
+                            <VetLine/>
+                        </div>
+                    </t>
+
+                    <t t-if="state.step === 2">
+                        <p class="kach_vet_text_2">Clear photos of the animal, droppings or the problem area help most. Up to 10 photos and 2 videos. This step is optional.</p>
+                        <label class="kach_vet_drop">
+                            <KachVetIcon name="'upload'" size="28"/>
+                            <span>Add photos, video or a PDF</span>
+                            <input type="file" multiple="multiple" t-att-accept="accept" t-on-change="attach"/>
+                        </label>
+                        <ul class="kach_vet_files">
+                            <li t-foreach="state.files" t-as="f" t-key="f.id" class="kach_vet_file kach_vet_enter">
+                                <img t-if="f.mimetype.startsWith('image/')" t-att-src="f.url" t-att-alt="f.name"/>
+                                <KachVetIcon t-else="" name="fileIcon(f.mimetype)" size="28"/>
+                                <button type="button" class="kach_vet_file_remove" t-attf-aria-label="Remove {{ f.name }}" t-on-click="() => this.removeFile(f)"><KachVetIcon name="'x'" size="14"/></button>
+                            </li>
+                            <li t-foreach="state.uploads" t-as="u" t-key="u.key" class="kach_vet_file">
+                                <span class="kach_vet_ring" role="progressbar" t-attf-aria-label="Uploading {{ u.name }}" t-att-aria-valuenow="Math.round(u.progress * 100)"
+                                      t-attf-style="--kach_vet-part: {{ u.progress }}"/>
+                            </li>
+                        </ul>
+                    </t>
+
+                    <t t-if="state.step === 3">
+                        <dl class="kach_vet_panel kach_vet_review">
+                            <dt>About</dt><dd t-esc="subject ? subject.name : 'General question'"/>
+                            <dt>Topic</dt><dd t-esc="categoryLabel"/>
+                            <dt>Title</dt><dd t-esc="state.form.subject"/>
+                            <dt>Description</dt><dd class="kach_vet_pre" t-esc="state.form.description"/>
+                            <dt>Files</dt><dd t-esc="state.files.length or 'None'"/>
+                        </dl>
+                        <label class="kach_vet_check" t-if="state.form.subject_kind !== 'none'">
+                            <input type="checkbox" t-att-checked="state.share" t-on-change="(ev) => this.state.share = ev.target.checked"/>
+                            <span>Share health records for <t t-esc="subject ? subject.name : 'this animal'"/> with the vet. Without this the vet won't see the history.</span>
+                        </label>
+                        <p class="kach_vet_text_2">Advice given here does not replace a physical examination.</p>
+                    </t>
+                </div>
+
+                <Button t-if="id and state.step > 0" variant="'tertiary'" onClick="() => this.discard()">Delete draft</Button>
+                <div class="kach_vet_savebar" t-if="state.step > 0">
+                    <div class="kach_vet_actions">
+                        <Button variant="'secondary'" onClick="() => this.show(this.state.step - 1)">Back</Button>
+                        <Button t-if="state.step &lt; 3" loading="state.busy" disabled="state.uploads.length > 0" onClick="() => this.next()">Continue</Button>
+                        <Button t-else="" loading="state.busy" onClick="() => this.send()">Send request</Button>
+                    </div>
+                </div>
+            </t>
+            <Confirm t-if="state.confirm" message="state.confirm.message" yesLabel="'Delete'" yes="state.confirm.yes" no="() => this.state.confirm = null"/>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.CaseFiles">
+        <div class="kach_vet_bubble_files" t-if="files.length">
+            <a t-foreach="files" t-as="f" t-key="f.id" t-att-href="f.url" target="_blank" rel="noopener" t-att-title="f.name">
+                <img t-if="f.mimetype.startsWith('image/')" t-att-src="f.url" t-att-alt="f.name" loading="lazy"/>
+                <span t-else="" class="kach_vet_bubble_file"><KachVetIcon name="fileIcon(f.mimetype)" size="18"/> <t t-esc="f.name"/></span>
+            </a>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.CaseThread">
+        <div class="kach_vet_page_narrow">
+            <ErrorState t-if="state.loadError" error="state.loadError" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="4"/>
+            <t t-else="">
+                <t t-set="c" t-value="state.data"/>
+                <section class="kach_vet_panel">
+                    <div class="kach_vet_row" t-if="c.professional">
+                        <span class="kach_vet_pro_photo">
+                            <img t-if="c.professional.photo_url" t-att-src="c.professional.photo_url" alt=""/>
+                            <KachVetIcon t-else="" name="'user'" size="24"/>
+                        </span>
+                        <span class="kach_vet_grow kach_vet_case_text">
+                            <b t-esc="c.professional.name"/>
+                            <small t-if="c.professional.title" t-esc="c.professional.title"/>
+                            <small t-if="c.professional.verified" class="kach_vet_verified"><KachVetIcon name="'shield'" size="14"/> VCN registration verified</small>
+                        </span>
+                        <t t-if="c.can_call">
+                            <button type="button" class="kach_vet_iconbutton" t-attf-aria-label="Voice call {{ c.professional.name }}" title="Voice call" t-att-disabled="calls.busy" t-on-click="() => this.calls.place('voice', { case_id: c.id })"><KachVetIcon name="'phone'" size="22"/></button>
+                            <button type="button" class="kach_vet_iconbutton" t-attf-aria-label="Video call {{ c.professional.name }}" title="Video call" t-att-disabled="calls.busy" t-on-click="() => this.calls.place('video', { case_id: c.id })"><KachVetIcon name="'video'" size="22"/></button>
+                        </t>
+                    </div>
+                    <div t-elif="open" class="kach_vet_row">
+                        <span class="kach_vet_pro_photo kach_vet_pro_waiting"><KachVetIcon name="'clock'" size="24"/></span>
+                        <span class="kach_vet_grow kach_vet_case_text">
+                            <b>Waiting for a vet</b>
+                            <small t-if="c.reply_due">Reply expected by <t t-esc="when(c.reply_due)"/></small>
+                        </span>
+                    </div>
+                    <button type="button" class="kach_vet_case_head" t-att-aria-expanded="state.details ? 'true' : 'false'" t-on-click="() => this.state.details = !this.state.details">
+                        <span class="kach_vet_grow kach_vet_case_text">
+                            <b t-esc="c.subject"/>
+                            <small><t t-esc="c.reference"/><t t-if="c.about"> · <t t-esc="c.about.name"/></t></small>
+                        </span>
+                        <span class="kach_vet_pill" t-att-class="{ kach_vet_pill_primary: open }" t-esc="c.state_label"/>
+                        <KachVetIcon name="state.details ? 'chevu' : 'chevd'" size="20"/>
+                    </button>
+                    <div t-if="state.details" class="kach_vet_tabpanel">
+                        <p class="kach_vet_pre" t-esc="c.description"/>
+                        <small class="kach_vet_text_2" t-if="c.symptoms.length">Signs: <t t-esc="c.symptoms.join(', ')"/></small>
+                        <small class="kach_vet_text_2" t-if="c.affected_count or c.dead_count"><t t-esc="c.affected_count or 0"/> sick · <t t-esc="c.dead_count or 0"/> died</small>
+                        <small class="kach_vet_text_2" t-if="c.about and !c.consent_history">Health history not shared with the vet.</small>
+                        <t t-call="kach_vet.CaseFiles"><t t-set="files" t-value="c.files"/></t>
+                    </div>
+                </section>
+                <VetLine t-if="c.urgency === 'urgent' and open"/>
+
+                <ol class="kach_vet_thread" aria-live="polite">
+                    <li t-foreach="c.messages" t-as="m" t-key="m.id" t-attf-class="kach_vet_msg kach_vet_msg_{{ m.author }}">
+                        <div class="kach_vet_bubble">
+                            <small t-if="m.author === 'professional'" class="kach_vet_msg_name" t-esc="m.name or 'KPRL vet'"/>
+                            <span class="kach_vet_pre" t-esc="m.body"/>
+                            <t t-call="kach_vet.CaseFiles"><t t-set="files" t-value="m.files"/></t>
+                            <button t-if="m.product" type="button" class="kach_vet_item kach_vet_productcard" t-on-click="() => this.go('/products/' + m.product.id)">
+                                <img t-if="m.product.image_url" t-att-src="m.product.image_url" alt=""/>
+                                <span class="kach_vet_grow kach_vet_case_text"><b t-esc="m.product.name"/><small t-esc="m.product.category_label"/></span>
+                                <KachVetIcon name="'chev'" size="20"/>
+                            </button>
+                            <div t-if="m.recommendation.length" class="kach_vet_rx">
+                                <b>Recommended</b>
+                                <div t-foreach="m.recommendation" t-as="item" t-key="item.id" class="kach_vet_rx_item">
+                                    <button t-if="item.product_id" type="button" class="kach_vet_rx_product" t-on-click="() => this.go('/products/' + item.product_id)" t-esc="item.product"/>
+                                    <b t-if="item.description and item.description !== item.product" t-esc="item.description"/>
+                                    <small t-if="item.dose">Dose: <t t-esc="item.dose"/></small>
+                                    <small t-if="item.frequency">How often: <t t-esc="item.frequency"/></small>
+                                    <small t-if="item.duration">For: <t t-esc="item.duration"/></small>
+                                    <div t-if="canRecord" class="kach_vet_chips">
+                                        <button type="button" class="kach_vet_chip" t-on-click="() => this.record(item)">Record treatment</button>
+                                        <button type="button" class="kach_vet_chip" t-on-click="() => this.go(remindPath)">Add reminders</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="kach_vet_msg_meta" t-if="m.author !== 'system'">
+                            <t t-esc="when(m.date)"/>
+                            <t t-if="m.author === 'customer'">
+                                <span t-if="m.read" class="kach_vet_ticks kach_vet_ticks_read" role="img" aria-label="Read"><KachVetIcon name="'check'" size="14"/><KachVetIcon name="'check'" size="14"/></span>
+                                <span t-else="" class="kach_vet_ticks" role="img" aria-label="Sent"><KachVetIcon name="'check'" size="14"/></span>
+                            </t>
+                        </small>
+                    </li>
+                    <li t-foreach="state.outbox" t-as="m" t-key="m.client_uuid" class="kach_vet_msg kach_vet_msg_customer">
+                        <div class="kach_vet_bubble kach_vet_bubble_pending">
+                            <span class="kach_vet_pre" t-esc="m.body or 'Sending a file'"/>
+                        </div>
+                        <small class="kach_vet_msg_meta">
+                            <t t-if="m.status === 'sending'">Sending…</t>
+                            <t t-elif="m.status === 'queued'"><KachVetIcon name="'clock'" size="14"/> Queued. Sends when you're back online.</t>
+                            <button t-else="" type="button" class="kach_vet_retry" t-on-click="() => this.deliver(m)">Not sent · Tap to retry</button>
+                        </small>
+                    </li>
+                </ol>
+
+                <section t-if="c.outcome" class="kach_vet_panel kach_vet_outcome kach_vet_enter">
+                    <h3><KachVetIcon name="'check'" size="20"/> Outcome<t t-if="c.outcome.category">: <t t-esc="c.outcome.category"/></t></h3>
+                    <p class="kach_vet_pre" t-esc="c.outcome.summary"/>
+                </section>
+
+                <section t-if="(c.state === 'resolved' or c.state === 'closed') and !c.rating" class="kach_vet_panel">
+                    <h3>How was the help?</h3>
+                    <div class="kach_vet_stars" role="radiogroup" aria-label="Rating">
+                        <button t-foreach="[1, 2, 3, 4, 5]" t-as="n" t-key="n" type="button" role="radio" t-attf-aria-label="{{ n }} stars"
+                                t-att-aria-checked="state.stars === n ? 'true' : 'false'" t-att-class="{ kach_vet_on: n &lt;= state.stars }" t-on-click="() => this.state.stars = n">★</button>
+                    </div>
+                    <t t-if="state.stars">
+                        <label class="kach_vet_control"><span>Comment (optional)</span>
+                            <textarea rows="2" maxlength="500" t-att-value="state.comment" t-on-input="(ev) => this.state.comment = ev.target.value"/></label>
+                        <Button loading="state.busy" onClick="() => this.act('rating', { rating: this.state.stars, comment: this.state.comment })">Send rating</Button>
+                    </t>
+                </section>
+                <p t-if="c.rating" class="kach_vet_text_2">You rated this <t t-esc="c.rating"/> of 5.</p>
+
+                <Button t-if="c.can_reopen" variant="'secondary'" loading="state.busy" onClick="() => this.act('reopen')">Reopen this request</Button>
+                <Button t-elif="c.state === 'closed' or c.state === 'cancelled'" variant="'secondary'" onClick="() => this.go('/vet/new')">Start a new request</Button>
+                <Button t-if="open" variant="'secondary'" onClick="() => this.go('/appointments/new?case=' + c.id)">Book an appointment</Button>
+                <Button t-if="open" variant="'tertiary'" onClick="() => this.cancel()">Cancel request</Button>
+                <div t-ref="end"/>
+
+                <form t-if="open" class="kach_vet_composer" t-on-submit="submit">
+                    <ul t-if="state.files.length or state.uploads.length" class="kach_vet_composer_files">
+                        <li t-foreach="state.files" t-as="f" t-key="f.id" class="kach_vet_pill kach_vet_enter">
+                            <t t-esc="f.name"/>
+                            <button type="button" t-attf-aria-label="Remove {{ f.name }}" t-on-click="() => this.state.files = this.state.files.filter((x) => x.id !== f.id)"><KachVetIcon name="'x'" size="14"/></button>
+                        </li>
+                        <li t-foreach="state.uploads" t-as="u" t-key="u.key" class="kach_vet_pill"><t t-esc="u.name"/> <t t-esc="Math.round(u.progress * 100)"/>%</li>
+                    </ul>
+                    <div class="kach_vet_composer_row">
+                        <label class="kach_vet_iconbutton kach_vet_attach">
+                            <KachVetIcon name="'upload'" size="22"/>
+                            <input type="file" multiple="multiple" aria-label="Attach a file" t-att-accept="accept" t-on-change="attach"/>
+                        </label>
+                        <textarea rows="1" maxlength="4000" aria-label="Message" placeholder="Write a message" t-att-value="state.text" t-on-input="(ev) => this.state.text = ev.target.value"/>
+                        <button type="submit" class="kach_vet_send" aria-label="Send" t-att-disabled="(!state.text.trim() and !state.files.length) or state.uploads.length > 0"><KachVetIcon name="'send'" size="20"/></button>
+                    </div>
+                </form>
+            </t>
+            <RecordSheet t-if="state.record" animal="state.record.animal" path="state.record.path" hide="state.record.hide" preset="state.record.preset"
+                         onClose="() => this.state.record = null" onSaved="() => this.state.record = null"/>
+            <Confirm t-if="state.confirm" message="state.confirm.message" yesLabel="'Cancel request'" noLabel="'Go back'" yes="state.confirm.yes" no="() => this.state.confirm = null"/>
+        </div>
+    </t>
+</templates>

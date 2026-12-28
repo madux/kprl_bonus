@@ -1,5 +1,5 @@
 /** @odoo-module **/
-/* KACH VetCare home dashboard (client action kach_vet_dashboard). */
+/* KachCare home dashboard (client action kach_vet_dashboard). */
 import { onWillStart, useState, markup } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { KachVetBase, KACH_VET_PALETTE, colChart, donut, hbars } from "./kach_vet_core";
@@ -24,12 +24,12 @@ export class KachVetDashboard extends KachVetBase {
     get tiles() {
         const k = this.state.d.kpis;
         return [
-            { c: "#e0569f", i: "users", v: k.customers, l: "Customers", go: "kach_vet.action_kach_vet_customers" },
-            { c: "#059669", i: "home", v: k.farms, l: `Farms · ${k.headcount} head`, go: "kach_vet.action_kach_vet_farms" },
-            { c: "#7C3AED", i: "target", v: k.animals, l: "Animal profiles", go: "kach_vet.action_kach_vet_animals" },
-            { c: "#2563EB", i: "inbox", v: k.open_cases, l: `Open cases · ${k.unassigned} new`, go: "kach_vet.action_kach_vet_consultations" },
-            { c: "#D97706", i: "shield", v: k.approvals, l: "Awaiting approval", go: "attention:approvals" },
-            { c: "#0F766E", i: "bell", v: k.reminders, l: "Reminders due in 7 days", go: "kach_vet.action_kach_vet_reminders" },
+            { i: "users", v: k.customers, l: "Customers", go: "kach_vet.action_kach_vet_customers" },
+            { i: "home", v: k.farms, l: `Farms · ${k.headcount} head`, go: "kach_vet.action_kach_vet_farms" },
+            { i: "target", v: k.animals, l: "Animal profiles", go: "kach_vet.action_kach_vet_animals" },
+            { i: "inbox", v: k.open_cases, l: `Open cases · ${k.unassigned} new`, go: "kach_vet.action_kach_vet_consultations" },
+            { i: "shield", v: k.approvals, l: "Awaiting approval", go: "attention:approvals" },
+            { i: "bell", v: k.reminders, l: "Reminders due in 7 days", go: "kach_vet.action_kach_vet_reminders" },
         ];
     }
     tile(t) {
@@ -54,8 +54,8 @@ export class KachVetDashboard extends KachVetBase {
         const total = items.reduce((a, b) => a + b.value, 0);
         return donut(items, { size: 150, center: `${total.toLocaleString()} head` });
     }
-    bars(list, color) {
-        return hbars(list, { color, fmt: (v) => v });
+    bars(list) {
+        return hbars(list, { fmt: (v) => v });
     }
     openCase(w) {
         return this.openRecord("kach_vet.consultation", w.id);
@@ -71,7 +71,7 @@ export class KachVetDashboard extends KachVetBase {
         return this.openRecord("kach_vet.article", a.id);
     }
     urgencyCls(u) {
-        return u === "emergency" ? "kach_vet_red" : u === "urgent" ? "kach_vet_amber" : "kach_vet_grey";
+        return u === "urgent" ? "kach_vet_red" : u === "soon" ? "kach_vet_amber" : "kach_vet_grey";
     }
     empty(text) {
         return markup(`<div class="kach_vet_empty kach_vet_small"><b>${text}</b></div>`);

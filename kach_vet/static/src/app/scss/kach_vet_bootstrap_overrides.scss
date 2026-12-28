@@ -1,0 +1,13 @@
+// Bootstrap's own variable names, set before Odoo's defaults. Loaded only in the /app bundle,
+// so the back office is untouched. This is the one file exempt from the kach_vet prefix rule.
+$o-community-color: #2563eb;
+$o-enterprise-color: #2563eb;
+$o-brand-odoo: #2563eb;
+$o-brand-primary: #2563eb;
+$primary: #2563eb;
+$body-color: #0a0a0a;
+$font-family-sans-serif: 'Work Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+$font-size-base: 1rem;
+$border-radius: 12px;
+$border-radius-sm: 8px;
+$border-radius-lg: 16px;

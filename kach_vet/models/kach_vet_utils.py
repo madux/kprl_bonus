@@ -2,6 +2,9 @@
 
 Every value passed in is escaped by Markup.format, so record data can never inject HTML.
 """
+import os
+
+import certifi
 from markupsafe import Markup
 
 EMPTY = Markup("")
@@ -75,3 +78,10 @@ def bullets(items, empty="Nothing yet"):
 
 def money(amount, currency):
     return "%s%s" % (currency.symbol or "", "{:,.2f}".format(amount or 0))
+
+
+def ca_bundle():
+    """Certificates for calls over https. A CURL_CA_BUNDLE or REQUESTS_CA_BUNDLE that points at a
+    missing file (left by another program) would make every call fail, so it is ignored."""
+    named = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
+    return certifi.where() if named and not os.path.exists(named) else True

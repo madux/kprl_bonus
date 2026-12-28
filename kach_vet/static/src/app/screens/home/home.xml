@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.Home">
+        <div class="kach_vet_home">
+            <div class="kach_vet_pull" t-att-class="{ kach_vet_pull_on: state.pull or (state.refreshing and state.data) }"
+                 t-attf-style="--kach_vet-pull: {{ state.pull }}px" aria-hidden="true">
+                <KachVetIcon name="'repeat'" size="20" cls="state.refreshing ? 'kach_vet_turning' : ''"/>
+            </div>
+            <header class="kach_vet_home_head">
+                <h2 class="kach_vet_greeting" t-esc="greeting"/>
+                <small class="kach_vet_text_2" t-esc="dateLine"/>
+            </header>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.data" rows="4"/>
+            <t t-else="">
+                <t t-set="d" t-value="state.data"/>
+                <div t-if="state.stale" class="kach_vet_stale" role="status">
+                    <KachVetIcon name="'info'" size="18"/>
+                    <span class="kach_vet_grow">Couldn't refresh. Showing data from <t t-esc="shownAt"/>.</span>
+                    <button type="button" t-on-click="() => this.load()">Retry</button>
+                </div>
+                <div class="kach_vet_home_grid">
+                    <div class="kach_vet_home_col kach_vet_stagger">
+                        <button t-if="d.banner" type="button" class="kach_vet_attention kach_vet_home_1" t-att-class="{ kach_vet_attention_warn: d.banner.kind === 'overdue' or d.banner.kind === 'withdrawal', kach_vet_attention_plain: d.banner.kind === 'email' }"
+                                t-on-click="() => this.go(d.banner.path)">
+                            <KachVetIcon name="d.banner.kind === 'vet_reply' ? 'send' : d.banner.kind === 'email' ? 'info' : 'alert'" size="20"/>
+                            <span class="kach_vet_grow" t-esc="d.banner.text"/>
+                            <KachVetIcon name="'chev'" size="18"/>
+                        </button>
+
+                        <section class="kach_vet_panel kach_vet_home_2">
+                            <h3 class="kach_vet_overline">Due soon</h3>
+                            <ul t-if="d.due.items.length" class="kach_vet_dues">
+                                <li t-foreach="d.due.items" t-as="r" t-key="r.id" class="kach_vet_due" t-att-class="{ kach_vet_due_done: state.done === r.id }">
+                                    <button type="button" class="kach_vet_due_open" t-on-click="() => this.go('/reminders/' + r.id)">
+                                        <span class="kach_vet_due_icon"><KachVetIcon name="icon(r)" size="20"/></span>
+                                        <span class="kach_vet_grow kach_vet_case_text">
+                                            <b class="kach_vet_clamp" t-esc="title(r)"/>
+                                            <small t-att-class="{ kach_vet_late: r.overdue }" t-esc="dueLabel(r.date)"/>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="kach_vet_due_check" t-attf-aria-label="Mark done: {{ r.name }}" t-on-click="() => this.done(r)">
+                                        <KachVetIcon name="'check'" size="22"/>
+                                    </button>
+                                </li>
+                            </ul>
+                            <div t-else="" class="kach_vet_quiet">
+                                <KachVetIcon name="'check'" size="28"/>
+                                <span>Nothing due in the next 7 days</span>
+                                <Button variant="'tertiary'" onClick="() => this.go('/reminders/new')">Add a reminder</Button>
+                            </div>
+                            <button t-if="d.due.total" type="button" class="kach_vet_link" t-on-click="() => this.go('/reminders')">All reminders (<t t-esc="d.due.total"/>)</button>
+                        </section>
+
+                        <section t-if="showUnits" class="kach_vet_home_4">
+                            <h3 class="kach_vet_overline">My units</h3>
+                            <ul class="kach_vet_rail">
+                                <li t-foreach="d.units" t-as="u" t-key="u.id" class="kach_vet_unitcard">
+                                    <button type="button" class="kach_vet_unitcard_open" t-on-click="() => this.go('/units/' + u.id)">
+                                        <h3 t-esc="u.name"/>
+                                        <small class="kach_vet_text_2" t-esc="u.species_name"/>
+                                        <span><b t-esc="u.alive.toLocaleString() + (u.species_kind === 'poultry' ? ' birds' : ' animals')"/>
+                                            <small class="kach_vet_text_2"> of <t t-esc="u.initial_count.toLocaleString()"/> placed</small></span>
+                                        <span class="kach_vet_row">
+                                            <small t-if="u.age_days !== null">Day <t t-esc="u.age_days"/></small>
+                                            <span t-if="stage(u)" class="kach_vet_pill" t-esc="stage(u)"/>
+                                        </span>
+                                        <small t-if="u.logged_today"><t t-esc="u.deaths_today"/> died today</small>
+                                        <small t-else="" class="kach_vet_text_2">Not logged today</small>
+                                    </button>
+                                    <button t-if="u.can_log and !u.logged_today" type="button" class="kach_vet_chip" t-on-click="() => this.go(logPath(u))">Log today</button>
+                                </li>
+                                <li class="kach_vet_unitcard">
+                                    <button type="button" class="kach_vet_add" t-on-click="() => this.go('/farms')"><KachVetIcon name="'plus'" size="24"/>Add flock or herd</button>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section t-if="showPets" class="kach_vet_home_4">
+                            <h3 class="kach_vet_overline">My pets</h3>
+                            <ul class="kach_vet_rail">
+                                <li t-foreach="d.pets" t-as="a" t-key="a.id">
+                                    <button type="button" class="kach_vet_pet" t-on-click="() => this.go('/animals/' + a.id)">
+                                        <span class="kach_vet_pet_photo">
+                                            <img t-if="a.photo_url" t-att-src="a.photo_url" alt=""/>
+                                            <KachVetIcon t-else="" name="'target'" size="28"/>
+                                        </span>
+                                        <b t-esc="a.name"/>
+                                        <small t-if="a.next_due" t-att-class="{ kach_vet_late: a.next_due.overdue }" t-esc="dueLabel(a.next_due.date)"/>
+                                    </button>
+                                </li>
+                                <li>
+                                    <button type="button" class="kach_vet_pet" t-on-click="() => this.go('/animals/new')">
+                                        <span class="kach_vet_pet_photo kach_vet_pet_add"><KachVetIcon name="'plus'" size="28"/></span>
+                                        <b>Add pet</b>
+                                    </button>
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section t-if="d.cases.length" class="kach_vet_home_5">
+                            <h3 class="kach_vet_overline">Your cases</h3>
+                            <ul class="kach_vet_list">
+                                <li t-foreach="d.cases" t-as="c" t-key="c.id">
+                                    <button type="button" class="kach_vet_item" t-on-click="() => this.openCase(c)">
+                                        <span class="kach_vet_grow kach_vet_case_text">
+                                            <b><t t-esc="c.reference"/> · <t t-esc="c.subject"/></b>
+                                            <small t-if="c.preview" class="kach_vet_case_preview" t-esc="c.preview"/>
+                                        </span>
+                                        <span class="kach_vet_case_meta">
+                                            <span class="kach_vet_pill kach_vet_pill_primary" t-esc="c.state_label"/>
+                                            <small t-esc="when(c.time)"/>
+                                        </span>
+                                    </button>
+                                </li>
+                            </ul>
+                            <button type="button" class="kach_vet_link" t-on-click="() => this.go('/vet')">All cases</button>
+                        </section>
+                    </div>
+
+                    <div class="kach_vet_home_col kach_vet_stagger">
+                        <nav class="kach_vet_quick kach_vet_home_3" aria-label="Quick actions">
+                            <button t-foreach="actions" t-as="a" t-key="a.label" type="button" class="kach_vet_tile" t-on-click="() => this.go(a.path)">
+                                <KachVetIcon name="a.icon" size="24"/><span t-esc="a.label"/>
+                            </button>
+                        </nav>
+
+                        <section t-if="d.learn.items.length" class="kach_vet_home_6">
+                            <h3 class="kach_vet_overline"><t t-if="d.learn.personal">For your animals</t><t t-elif="d.learn.species">For your <t t-esc="d.learn.species"/></t><t t-else="">Latest to read</t></h3>
+                            <ul class="kach_vet_rail kach_vet_reads">
+                                <li t-foreach="d.learn.items" t-as="a" t-key="a.id">
+                                    <button type="button" class="kach_vet_read_card" t-on-click="() => this.go(articlePath(a))">
+                                        <span class="kach_vet_read_cover">
+                                            <img t-if="a.image_url" t-att-src="a.image_url" alt="" loading="lazy"/>
+                                            <KachVetIcon t-else="" name="'file'" size="28"/>
+                                        </span>
+                                        <small t-if="a.reason" class="kach_vet_reason" t-esc="a.reason"/>
+                                        <span class="kach_vet_pill" t-esc="a.type_label"/>
+                                        <b class="kach_vet_clamp" t-esc="a.name"/>
+                                        <small class="kach_vet_text_2"><t t-esc="a.reading_minutes"/> min read</small>
+                                    </button>
+                                </li>
+                            </ul>
+                            <button type="button" class="kach_vet_link" t-on-click="() => this.go('/learn')">More in Learn</button>
+                        </section>
+
+                        <section t-if="d.spotlight" class="kach_vet_home_7">
+                            <h3 class="kach_vet_overline">KACH product</h3>
+                            <ProductCard product="d.spotlight"/>
+                        </section>
+
+                        <section t-if="hasNumbers" class="kach_vet_panel kach_vet_urgent_card kach_vet_home_8">
+                            <h2><KachVetIcon name="'alert'" size="22"/> Animal emergency?</h2>
+                            <VetLine/>
+                        </section>
+                    </div>
+                </div>
+            </t>
+            <Sheet t-if="state.history" title="'Save this to ' + state.history.subject + '’s history?'" onClose="() => this.state.history = null">
+                <p class="kach_vet_text_2"><t t-esc="state.history.name"/>, dated today.</p>
+                <div class="kach_vet_stackform">
+                    <Button block="true" onClick="() => this.complete(state.history, { save_history: true })">Save to history</Button>
+                    <Button variant="'secondary'" block="true" onClick="() => this.complete(state.history)">Just mark done</Button>
+                </div>
+            </Sheet>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,51 @@
+// Home. Phones: one column in the plan's order. Desktop: 8 / 4.
+.kach_vet_home { display: flex; flex-direction: column; gap: $kach_vet-space-4; overscroll-behavior-y: contain; }
+.kach_vet_home_head { display: flex; flex-direction: column; .kach_vet_greeting { @include kach_vet-type-display; } }
+.kach_vet_home_grid { display: flex; flex-direction: column; gap: $kach_vet-space-4; }
+.kach_vet_home_col { display: contents; > * { min-width: 0; } }
+@for $kach_vet-i from 1 through 8 { .kach_vet_home_#{$kach_vet-i} { order: #{$kach_vet-i}; } }
+.kach_vet_home .kach_vet_overline { @include kach_vet-type-overline; color: var(--kach_vet-text-2); text-transform: uppercase; margin-bottom: $kach_vet-space-2; }
+
+.kach_vet_pull { display: flex; justify-content: center; align-items: center; height: 0; margin-bottom: -#{$kach_vet-space-4}; overflow: hidden; color: var(--kach_vet-primary); opacity: 0; }
+.kach_vet_pull_on { height: unquote("max(32px, var(--kach_vet-pull))"); margin-bottom: 0; opacity: 1; }
+.kach_vet_turning { animation: kach_vet_spin .7s linear infinite; }
+
+.kach_vet_stale, .kach_vet_attention { display: flex; align-items: center; gap: $kach_vet-space-3; padding: $kach_vet-space-3 $kach_vet-space-4; border-radius: $kach_vet-radius-md; background: var(--kach_vet-sunken); }
+.kach_vet_stale button { border: 0; background: transparent; color: var(--kach_vet-primary); font-weight: 600; min-height: 32px; }
+.kach_vet_attention { width: 100%; border: 1px solid var(--kach_vet-primary); background: var(--kach_vet-primary-tint); text-align: left; @include kach_vet-type-label; }
+.kach_vet_attention_plain { border-color: var(--kach_vet-border); background: var(--kach_vet-sunken); }
+.kach_vet_attention_warn { border-color: var(--kach_vet-warning); background: var(--kach_vet-warning-tint); }
+
+.kach_vet_dues { margin: 0; padding: 0; list-style: none; }
+.kach_vet_due { display: flex; align-items: center; gap: $kach_vet-space-2; transition: opacity $kach_vet-base; }
+.kach_vet_due + .kach_vet_due { border-top: 1px solid var(--kach_vet-border); }
+.kach_vet_due_open { display: flex; flex: 1; min-width: 0; align-items: center; gap: $kach_vet-space-3; min-height: 64px; padding: $kach_vet-space-2 0; border: 0; background: transparent; }
+.kach_vet_due_icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary); }
+.kach_vet_late { color: var(--kach_vet-warning) !important; font-weight: 600; }
+.kach_vet_due_check { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1.5px solid var(--kach_vet-border); border-radius: 50%; background: transparent; color: var(--kach_vet-text-2);
+    transition: transform $kach_vet-fast $kach_vet-ease-out, background-color $kach_vet-fast, color $kach_vet-fast; &:active { transform: scale(.9); } }
+.kach_vet_due_done { opacity: .5; .kach_vet_due_check { background: var(--kach_vet-success); border-color: var(--kach_vet-success); color: var(--kach_vet-on-primary); animation: kach_vet_pop $kach_vet-base $kach_vet-spring; } }
+.kach_vet_quiet { display: flex; flex-direction: column; align-items: center; gap: $kach_vet-space-2; text-align: center; color: var(--kach_vet-text-2); }
+
+.kach_vet_quick { display: grid; grid-template-columns: 1fr 1fr; gap: $kach_vet-space-3; .kach_vet_tile { min-height: 72px; text-align: center; } }
+
+.kach_vet_rail { display: flex; gap: $kach_vet-space-3; margin: 0; padding: 0 0 $kach_vet-space-2; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; > li { flex: none; scroll-snap-align: start; } }
+.kach_vet_unitcard { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; width: 280px; min-height: 176px; padding: $kach_vet-space-4; background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-lg; }
+.kach_vet_unitcard_open { display: flex; flex: 1; width: 100%; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: transparent; text-align: left; }
+.kach_vet_add { display: flex; flex: 1; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: $kach_vet-space-2; border: 0; background: transparent; color: var(--kach_vet-primary); @include kach_vet-type-label; }
+.kach_vet_pet { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100px; padding: 0; border: 0; background: transparent; text-align: center;
+    b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
+.kach_vet_pet_photo { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; overflow: hidden; border-radius: 50%; background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary);
+    img { width: 100%; height: 100%; object-fit: cover; } }
+.kach_vet_pet_add { background: transparent; border: 2px dashed var(--kach_vet-border); }
+.kach_vet_read_card { display: flex; flex-direction: column; align-items: flex-start; gap: $kach_vet-space-1; width: 240px; height: 100%; padding: $kach_vet-space-3; text-align: left; background: var(--kach_vet-card); border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; }
+.kach_vet_read_cover { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: $kach_vet-radius-sm; background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary);
+    img { width: 100%; height: 100%; object-fit: cover; } }
+
+@media (min-width: $kach_vet-bp-desktop) {
+    .kach_vet_home_grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+    .kach_vet_home_col { display: flex; flex-direction: column; gap: $kach_vet-space-4; }
+    .kach_vet_quick { grid-template-columns: 1fr; .kach_vet_tile { flex-direction: row; justify-content: flex-start; min-height: 56px; padding: 0 $kach_vet-space-4; } }
+    .kach_vet_reads { flex-direction: column; overflow: visible; .kach_vet_read_card { width: 100%; flex-direction: row; flex-wrap: wrap; .kach_vet_read_cover { display: none; } b, .kach_vet_reason { width: 100%; } } }
+    .kach_vet_rail:not(.kach_vet_reads) { flex-wrap: wrap; overflow: visible; .kach_vet_unitcard { width: 240px; } }
+}

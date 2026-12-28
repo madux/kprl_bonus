@@ -1,0 +1,107 @@
+// Professional dashboard: figures, queues, the case table and the three-column workspace.
+.kach_vet_main:has(.kach_vet_pro) { max-width: 1680px; }
+.kach_vet_pro { display: flex; flex-direction: column; gap: $kach_vet-space-4; h3 { @include kach_vet-type-h3; margin: 0; } h4 { @include kach_vet-type-label; margin: 0; } p { margin: 0; }
+    [aria-pressed="true"] { border-color: var(--kach_vet-primary); background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary); } }
+.kach_vet_wrap { flex-wrap: wrap; gap: $kach_vet-space-2; }
+.kach_vet_nowrap { white-space: nowrap; }
+.kach_vet_plain { display: flex; flex-direction: column; gap: $kach_vet-space-3; margin: 0; padding: 0; list-style: none; small { color: var(--kach_vet-text-2); } .kach_vet_chips { margin-top: $kach_vet-space-2; } }
+
+.kach_vet_figures { display: grid; grid-template-columns: repeat(2, 1fr); gap: $kach_vet-space-3;
+    @media (min-width: $kach_vet-bp-tablet) { grid-template-columns: repeat(3, 1fr); }
+    @media (min-width: 1280px) { grid-template-columns: repeat(6, 1fr); } }
+.kach_vet_figure { gap: $kach_vet-space-1; min-height: 88px; justify-content: space-between; small { color: var(--kach_vet-text-2); } b { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; } }
+.kach_vet_figure_danger { border-color: var(--kach_vet-danger); background: var(--kach_vet-danger-tint); b { color: var(--kach_vet-danger); } }
+
+.kach_vet_desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: $kach_vet-space-4; align-items: start; }
+.kach_vet_queues { display: flex; gap: $kach_vet-space-2; overflow-x: auto; padding-bottom: $kach_vet-space-1; }
+.kach_vet_rail_item { display: flex; flex: none; align-items: center; gap: $kach_vet-space-2; min-height: 44px; padding: 0 $kach_vet-space-3; border: 0; border-radius: $kach_vet-radius-md; background: transparent;
+    color: var(--kach_vet-text-2); @include kach_vet-type-label; white-space: nowrap; transition: background-color $kach_vet-fast, color $kach_vet-fast;
+    &:hover { background: var(--kach_vet-sunken); }
+    &[aria-current="page"] { background: var(--kach_vet-primary-tint); color: var(--kach_vet-primary); font-weight: 600; }
+    b { min-width: 24px; padding: 2px $kach_vet-space-2; border-radius: 999px; background: var(--kach_vet-sunken); color: var(--kach_vet-text); text-align: center; animation: kach_vet_pop $kach_vet-base $kach_vet-spring; } }
+.kach_vet_cases { min-width: 0; }
+.kach_vet_caserow { color: var(--kach_vet-text); &[aria-current="true"] { border-color: var(--kach_vet-primary); background: var(--kach_vet-primary-tint); } }
+.kach_vet_desk_case { min-width: 0; animation: kach_vet_push $kach_vet-base $kach_vet-ease-out; }
+
+.kach_vet_tablewrap { padding: 0; overflow-x: auto; }
+.kach_vet_table { width: 100%; border-collapse: collapse; @include kach_vet-type-caption;
+    th { padding: $kach_vet-space-3; color: var(--kach_vet-text-2); font-weight: 600; text-align: left; white-space: nowrap; }
+    td { padding: $kach_vet-space-3; border-top: 1px solid var(--kach_vet-border); vertical-align: middle; small { display: block; color: var(--kach_vet-text-2); } }
+    tbody tr { cursor: pointer; transition: background-color $kach_vet-fast; &:hover, &:focus-within { background: var(--kach_vet-primary-tint); } }
+    .kach_vet_unread { display: inline-block; margin-left: $kach_vet-space-1; } }
+.kach_vet_table_open { min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--kach_vet-text); white-space: nowrap; }
+
+.kach_vet_urgency { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--kach_vet-sunken); color: var(--kach_vet-text-2); }
+.kach_vet_urgency_soon, .kach_vet_pill_soon { background: var(--kach_vet-warning-tint); color: var(--kach_vet-warning); }
+.kach_vet_urgency_urgent, .kach_vet_pill_urgent { background: var(--kach_vet-danger-tint); color: var(--kach_vet-danger); }
+.kach_vet_sla { display: inline-flex; align-items: center; gap: $kach_vet-space-1; padding: 2px $kach_vet-space-2; border-radius: 999px; background: var(--kach_vet-sunken); color: var(--kach_vet-text-2); white-space: nowrap; @include kach_vet-type-caption; }
+.kach_vet_sla_met { background: var(--kach_vet-success-tint); color: var(--kach_vet-success); }
+.kach_vet_sla_warning { background: var(--kach_vet-warning-tint); color: var(--kach_vet-warning); }
+.kach_vet_sla_breached { background: var(--kach_vet-danger-tint); color: var(--kach_vet-danger); font-weight: 600; animation: kach_vet_sla_ring 2s ease-out infinite; }
+@keyframes kach_vet_sla_ring { 0% { box-shadow: 0 0 0 0 var(--kach_vet-danger); } 60%, 100% { box-shadow: 0 0 0 7px transparent; } }
+
+// one case
+.kach_vet_work { display: flex; flex-direction: column; gap: $kach_vet-space-3; }
+.kach_vet_work_title { @include kach_vet-type-h3; }
+.kach_vet_chip_primary { border-color: var(--kach_vet-primary); background: var(--kach_vet-primary); color: var(--kach_vet-on-primary); }
+.kach_vet_flagged { display: flex; align-items: center; gap: $kach_vet-space-2; padding: $kach_vet-space-3; border-radius: $kach_vet-radius-md; background: var(--kach_vet-danger-tint); color: var(--kach_vet-danger); .kach_vet_i { flex: none; } }
+.kach_vet_consent { color: var(--kach_vet-text-2); }
+.kach_vet_consent_on { color: var(--kach_vet-success); }
+.kach_vet_work_columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: $kach_vet-space-4; align-items: start; }
+.kach_vet_work_col { display: none; flex-direction: column; gap: $kach_vet-space-3; min-width: 0; animation: kach_vet_fade $kach_vet-base; }
+[data-tab="customer"] > .kach_vet_work_customer, [data-tab="talk"] > .kach_vet_work_talk, [data-tab="tools"] > .kach_vet_work_tools { display: flex; }
+.kach_vet_deaths { height: 72px; rect { fill: var(--kach_vet-danger); } }
+.kach_vet_history { display: flex; flex-direction: column; gap: $kach_vet-space-3; margin: 0; padding: 0 0 0 $kach_vet-space-4; border-left: 2px solid var(--kach_vet-border); list-style: none;
+    li { position: relative; display: flex; flex-direction: column; small { color: var(--kach_vet-text-2); }
+        &::before { content: ""; position: absolute; left: calc(-1 * #{$kach_vet-space-4} - 6px); top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--kach_vet-primary); } } }
+.kach_vet_shot { padding: 0; border: 0; border-radius: $kach_vet-radius-sm; background: transparent; cursor: zoom-in; }
+
+// here the professional writes on the right and the customer is on the left
+.kach_vet_pro_thread { max-height: 60vh; overflow-y: auto; padding: $kach_vet-space-1; overscroll-behavior: contain;
+    .kach_vet_msg_customer { align-items: flex-start; .kach_vet_bubble { border: 1px solid var(--kach_vet-border); border-bottom-right-radius: $kach_vet-radius-lg; border-bottom-left-radius: 4px; background: var(--kach_vet-card); color: var(--kach_vet-text); } }
+    .kach_vet_msg_professional { align-items: flex-end; .kach_vet_bubble { border-color: transparent; border-bottom-left-radius: $kach_vet-radius-lg; border-bottom-right-radius: 4px; background: var(--kach_vet-primary-tint); } }
+    .kach_vet_msg_note .kach_vet_bubble { background: var(--kach_vet-warning-tint); }
+    .kach_vet_msg_note .kach_vet_msg_name { color: var(--kach_vet-warning); } }
+.kach_vet_pro_composer { position: relative; display: flex; flex-direction: column; gap: $kach_vet-space-2; padding: $kach_vet-space-3; border: 1.5px solid var(--kach_vet-border); border-radius: $kach_vet-radius-lg; background: var(--kach_vet-card);
+    transition: background-color $kach_vet-base, border-color $kach_vet-base; &:focus-within { border-color: var(--kach_vet-primary); }
+    textarea { width: 100%; padding: $kach_vet-space-2; border: 0; background: transparent; color: var(--kach_vet-text); resize: vertical; }
+    .kach_vet_body & textarea:focus-visible { outline: 0; } }
+.kach_vet_pro_note, .kach_vet_pro_note:focus-within { border-color: var(--kach_vet-warning); background: var(--kach_vet-warning-tint); }
+.kach_vet_canned { position: absolute; right: 0; bottom: 100%; left: 0; z-index: 6; margin: 0 0 $kach_vet-space-2; padding: $kach_vet-space-2; border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; background: var(--kach_vet-card);
+    box-shadow: $kach_vet-shadow-2; list-style: none; animation: kach_vet_rise $kach_vet-base $kach_vet-ease-out;
+    li { padding: $kach_vet-space-2 $kach_vet-space-3; border-radius: $kach_vet-radius-sm; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; small { color: var(--kach_vet-text-2); }
+        &:hover, &[aria-selected="true"] { background: var(--kach_vet-primary-tint); } } }
+.kach_vet_people { display: flex; flex-direction: column; gap: $kach_vet-space-2; max-height: 40vh; overflow-y: auto; }
+
+.kach_vet_viewer { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #000; color: #fff; animation: kach_vet_fade $kach_vet-base;
+    header { padding: $kach_vet-space-2 $kach_vet-space-4; } .kach_vet_iconbutton { color: inherit; font-size: 1.5rem; &:hover { background: rgba(255, 255, 255, .16); } &:disabled { opacity: .4; } }
+    header > .kach_vet_grow { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
+.kach_vet_viewer_stage { display: flex; flex: 1; gap: 2px; min-height: 0;
+    figure { flex: 1; min-width: 0; margin: 0; overflow: auto; } img { object-fit: contain; transition: width $kach_vet-base $kach_vet-ease-out, height $kach_vet-base $kach_vet-ease-out; }
+    @media (orientation: portrait) { flex-direction: column; figure { min-height: 0; } } }
+.kach_vet_viewer_strip { display: flex; gap: $kach_vet-space-2; padding: $kach_vet-space-3; overflow-x: auto;
+    button { flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: $kach_vet-radius-sm; background: transparent; overflow: hidden; &[aria-current="true"] { border-color: var(--kach_vet-primary); } }
+    img { width: 100%; height: 100%; object-fit: cover; } }
+
+@media (min-width: $kach_vet-bp-desktop) {
+    .kach_vet_desk { grid-template-columns: 208px minmax(0, 1fr); }
+    .kach_vet_queues { flex-direction: column; overflow: visible; .kach_vet_rail_item b { margin-left: auto; } }
+    // an open case takes the right two-thirds; the queues move above the list
+    .kach_vet_desk_open { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        .kach_vet_queues { grid-column: 1 / -1; flex-direction: row; overflow-x: auto; } }
+}
+@media (min-width: 1280px) {
+    .kach_vet_work:not(.kach_vet_work_inline) {
+        .kach_vet_work_tabs { display: none; }
+        .kach_vet_work_columns { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr) minmax(260px, 1fr); }
+        .kach_vet_work_col { display: flex; }
+    }
+}
+.kach_vet_pro { .kach_vet_pill { text-transform: none; } .kach_vet_text_2 { @include kach_vet-type-caption; color: var(--kach_vet-text-2); } }
+.kach_vet_pro_composer .kach_vet_switch { width: auto; gap: $kach_vet-space-3; @include kach_vet-type-label; }
+.kach_vet_pro { .kach_vet_consent { color: var(--kach_vet-text-2); } .kach_vet_consent_on { color: var(--kach_vet-success); } .kach_vet_flagged { color: var(--kach_vet-danger); } .kach_vet_review { column-gap: $kach_vet-space-3; } }
+@media (min-width: 1280px) { .kach_vet_work:not(.kach_vet_work_inline) .kach_vet_work_talk { position: sticky; top: 80px; } }
+.kach_vet_pro .kach_vet_sheet_body { display: flex; flex-direction: column; gap: $kach_vet-space-3; }
+.kach_vet_queues { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.kach_vet_viewer { color-scheme: dark; }
+.kach_vet_work_head .kach_vet_case_text { flex-basis: 200px; }

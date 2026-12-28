@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.ArticleCard">
+        <button type="button" class="kach_vet_item kach_vet_article" t-on-click="open">
+            <span class="kach_vet_grow kach_vet_article_text">
+                <small t-if="props.article.reason" class="kach_vet_reason" t-esc="props.article.reason"/>
+                <span class="kach_vet_pill" t-esc="props.article.type_label"/>
+                <b t-esc="props.article.name"/>
+                <span t-if="props.article.summary" class="kach_vet_clamp" t-esc="props.article.summary"/>
+                <small t-if="props.article.species.length" t-esc="props.article.species.join(' · ')"/>
+                <small><t t-esc="length"/> · <t t-esc="date"/></small>
+            </span>
+        </button>
+    </t>
+
+    <t t-name="kach_vet.Learn">
+        <div class="kach_vet_learn">
+            <div class="kach_vet_row">
+                <label class="kach_vet_grow">
+                    <span class="visually-hidden">Search diseases, symptoms, topics</span>
+                    <input class="kach_vet_search" type="search" placeholder="Search diseases, symptoms, topics" maxlength="80" t-att-value="state.q" t-on-input="(ev) => this.search(ev.target.value)"/>
+                </label>
+                <button type="button" class="kach_vet_iconbutton" aria-label="Saved" t-on-click="() => this.go('/saved')"><KachVetIcon name="'bookmark'" size="22"/></button>
+            </div>
+            <div class="kach_vet_rounds" role="group" aria-label="Species">
+                <button t-foreach="session.config.species" t-as="s" t-key="s.id" type="button" class="kach_vet_round"
+                        t-att-aria-pressed="state.species === s.id ? 'true' : 'false'" t-on-click="() => this.pickSpecies(s)">
+                    <span aria-hidden="true" t-esc="s.name.slice(0, 2)"/><small t-esc="s.name"/>
+                </button>
+            </div>
+            <div t-if="listing" class="kach_vet_chips kach_vet_scroller" role="group" aria-label="Type">
+                <button type="button" class="kach_vet_chip" t-att-aria-pressed="!state.type ? 'true' : 'false'" t-on-click="() => this.pickType('')">All</button>
+                <button t-foreach="types" t-as="t" t-key="t[0]" type="button" class="kach_vet_chip"
+                        t-att-aria-pressed="state.type === t[0] ? 'true' : 'false'" t-on-click="() => this.pickType(t[0])" t-esc="t[1]"/>
+            </div>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="4"/>
+            <t t-elif="showList">
+                <h2 t-if="title" t-esc="title"/>
+                <EmptyState t-if="!state.items.length and state.q.trim()" icon="'search'" title="'Nothing matches ‘' + state.q.trim() + '’'" text="'Check the spelling, or try the disease name.'"><AskAssistant from="{ q: state.q.trim() }"/></EmptyState>
+                <EmptyState t-elif="!state.items.length" icon="'file'" title="'Nothing here yet'"/>
+                <t t-else="">
+                    <ul class="kach_vet_articles kach_vet_stagger">
+                        <li t-foreach="state.items" t-as="a" t-key="a.id"><ArticleCard article="a"/></li>
+                    </ul>
+                    <Button t-if="state.cursor" variant="'tertiary'" onClick="() => this.more()">Show more</Button>
+                </t>
+            </t>
+            <t t-else="">
+                <section t-foreach="state.shelves" t-as="shelf" t-key="shelf.id">
+                    <header class="kach_vet_shelf_head">
+                        <h3 t-esc="shelf.label"/>
+                        <button t-if="shelf.id !== 'mine'" type="button" class="kach_vet_link" t-on-click="() => this.seeAll(shelf.id)">See all</button>
+                    </header>
+                    <ul class="kach_vet_shelf">
+                        <li t-foreach="shelf.items" t-as="a" t-key="a.id"><ArticleCard article="a"/></li>
+                    </ul>
+                </section>
+                <EmptyState t-if="!state.shelves.length" icon="'file'" title="'No guides here yet'" text="'Browse by topic, or choose another animal.'"/>
+                <section t-if="state.topics.length">
+                    <h3>Browse by topic</h3>
+                    <ul class="kach_vet_topics">
+                        <li t-foreach="state.topics" t-as="t" t-key="t.id">
+                            <button type="button" class="kach_vet_item" t-on-click="() => this.go('/learn/topic/' + t.id)" t-esc="t.name"/>
+                        </li>
+                    </ul>
+                </section>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Reader">
+        <div class="kach_vet_reader" t-attf-class="kach_vet_read_{{ state.size }}">
+            <div class="kach_vet_readbar" aria-hidden="true"><span t-attf-style="transform: scaleX({{ state.progress }})"/></div>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="!state.article" rows="6"/>
+            <t t-else="">
+                <t t-set="a" t-value="state.article"/>
+                <section t-if="state.offline" class="kach_vet_banner_info"><KachVetIcon name="'info'" size="20"/><span>Saved copy, version <t t-esc="a.version"/> of <t t-esc="day(a.date)"/>.</span></section>
+                <button t-if="state.updated" type="button" class="kach_vet_chip kach_vet_updated" t-on-click="() => this.reload()">Updated · tap to reload</button>
+                <t t-if="a.image_url">
+                    <div t-if="state.cover" class="kach_vet_cover"><img t-att-src="a.image_url" alt=""/></div>
+                    <Button t-else="" variant="'tertiary'" onClick="() => this.state.cover = true">Show cover picture</Button>
+                </t>
+                <header class="kach_vet_row">
+                    <div class="kach_vet_grow">
+                        <span class="kach_vet_pill" t-esc="a.type_label"/>
+                        <h1 t-esc="a.name"/>
+                        <p class="kach_vet_text_2" t-esc="meta"/>
+                        <p class="kach_vet_chips"><span t-foreach="a.species" t-as="s" t-key="s" class="kach_vet_pill" t-esc="s"/></p>
+                    </div>
+                    <button type="button" class="kach_vet_iconbutton" aria-label="More" t-on-click="() => this.state.sheet = 'menu'"><KachVetIcon name="'dots'" size="22"/></button>
+                </header>
+
+                <t t-if="a.video">
+                    <div t-if="state.video" class="kach_vet_video">
+                        <iframe t-if="state.video.frame" t-att-src="state.video.frame" t-att-title="a.name" allow="autoplay; fullscreen" allowfullscreen="allowfullscreen"/>
+                        <video t-else="" t-att-src="state.video.file" controls="controls" autoplay="autoplay"/>
+                    </div>
+                    <button t-else="" type="button" class="kach_vet_video kach_vet_video_tap" t-on-click="() => this.play()">
+                        <KachVetIcon name="'play'" size="32"/>
+                        <span>Play<t t-if="a.video.size_mb"> · uses about <t t-esc="a.video.size_mb"/> MB of data</t></span>
+                    </button>
+                    <a t-if="state.video" class="kach_vet_text_2" t-att-href="a.video.url" target="_blank" rel="noopener">Video not playing? Open it here.</a>
+                </t>
+
+                <div t-ref="body" class="kach_vet_prose" t-on-click="zoom"><t t-out="html"/></div>
+
+                <a t-foreach="a.files" t-as="f" t-key="f.url" class="kach_vet_item" t-att-href="f.url">
+                    <span class="kach_vet_event_icon"><KachVetIcon name="'download'" size="18"/></span>
+                    <span class="kach_vet_grow"><b t-esc="f.name"/> <small class="kach_vet_text_2" t-esc="f.size"/></span>
+                </a>
+                <section t-if="a.products.length">
+                    <h3>Related KACH products</h3>
+                    <ul class="kach_vet_products"><li t-foreach="a.products" t-as="p" t-key="p.id"><ProductCard product="p"/></li></ul>
+                </section>
+
+                <section class="kach_vet_panel">
+                    <h3>Was this helpful?</h3>
+                    <p t-if="state.sent">Thank you for telling us.</p>
+                    <t t-else="">
+                        <div class="kach_vet_row">
+                            <Button variant="'secondary'" onClick="() => this.vote(true)">Yes</Button>
+                            <Button variant="'secondary'" onClick="() => this.vote(false)">No</Button>
+                        </div>
+                        <div t-if="state.answer === false" class="kach_vet_stackform kach_vet_enter">
+                            <div class="kach_vet_chips">
+                                <button t-foreach="reasons" t-as="r" t-key="r[0]" type="button" class="kach_vet_chip"
+                                        t-att-aria-pressed="state.reason === r[0] ? 'true' : 'false'" t-on-click="() => this.state.reason = r[0]" t-esc="r[1]"/>
+                            </div>
+                            <label class="kach_vet_control" t-if="state.reason === 'other'">
+                                <span>What was wrong?</span><textarea maxlength="500" t-on-input="(ev) => this.state.comment = ev.target.value"/>
+                            </label>
+                            <Button disabled="!state.reason" onClick="() => this.explain()">Send</Button>
+                        </div>
+                    </t>
+                </section>
+                <section class="kach_vet_panel">
+                    <h3>Still worried?</h3>
+                    <AskAssistant from="{ article: a.id }"/>
+                    <Button variant="'secondary'" onClick="() => this.ask()">Ask a vet</Button>
+                </section>
+
+                <Sheet t-if="state.sheet === 'menu'" title="'Options'" onClose="() => this.state.sheet = null">
+                    <div class="kach_vet_stackform">
+                        <div class="kach_vet_row">
+                            <span class="kach_vet_grow">Text size</span>
+                            <Button variant="'secondary'" disabled="state.size === 0" onClick="() => this.resize(-1)">A−</Button>
+                            <Button variant="'secondary'" disabled="state.size === 3" onClick="() => this.resize(1)">A+</Button>
+                        </div>
+                        <Button t-if="!state.offline" variant="'secondary'" block="true" onClick="() => this.toggleOffline()"><t t-esc="state.copy ? 'Remove offline copy' : 'Save for offline'"/></Button>
+                        <Button variant="'secondary'" block="true" onClick="() => this.share()">Share</Button>
+                        <Button variant="'tertiary'" block="true" onClick="() => this.state.sheet = 'report'">Report a problem</Button>
+                    </div>
+                </Sheet>
+                <Sheet t-if="state.sheet === 'report'" title="'Report a problem'" onClose="() => this.state.sheet = null">
+                    <div class="kach_vet_stackform">
+                        <label class="kach_vet_control"><span>What is wrong with this page?</span>
+                            <textarea maxlength="500" t-on-input="(ev) => this.state.comment = ev.target.value"/></label>
+                        <Button block="true" onClick="() => this.report()">Send</Button>
+                    </div>
+                </Sheet>
+                <div t-if="state.zoom" class="kach_vet_zoom" role="dialog" aria-label="Picture" t-on-click="() => this.state.zoom = false">
+                    <img t-att-src="state.zoom" alt=""/>
+                    <button type="button" class="kach_vet_iconbutton" aria-label="Close"><KachVetIcon name="'x'" size="24"/></button>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Saved">
+        <div class="kach_vet_learn">
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="3"/>
+            <t t-else="">
+                <section t-if="state.offline" class="kach_vet_banner_info"><KachVetIcon name="'info'" size="20"/><span>You’re offline. These articles are on this device.</span></section>
+                <EmptyState t-if="!state.products.length and !state.articles.length" icon="'bookmark'" title="'Nothing saved yet'"
+                            text="'Save a product or an article to find it here.'">
+                    <Button onClick="() => this.go(session.user ? '/learn' : '/signin?next=/saved')"><t t-esc="session.user ? 'Browse guides' : 'Sign in'"/></Button>
+                </EmptyState>
+                <section t-if="state.articles.length">
+                    <h3>Articles</h3>
+                    <ul class="kach_vet_articles"><li t-foreach="state.articles" t-as="a" t-key="a.id"><ArticleCard article="a"/></li></ul>
+                </section>
+                <section t-if="state.products.length">
+                    <h3>Products</h3>
+                    <ul class="kach_vet_products"><li t-foreach="state.products" t-as="p" t-key="p.id"><ProductCard product="p"/></li></ul>
+                </section>
+            </t>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.ReminderRow">
+        <li class="kach_vet_swipe" t-att-class="{ kach_vet_swipe_gone: props.leaving, kach_vet_swipe_right: state.dx > 0, kach_vet_swipe_left: state.dx &lt; 0 }">
+            <span class="kach_vet_swipe_back" aria-hidden="true">
+                <span><KachVetIcon name="'check'" size="22"/> Done</span>
+                <span>Snooze <KachVetIcon name="'clock'" size="22"/></span>
+            </span>
+            <div class="kach_vet_swipe_row" t-att-class="{ kach_vet_swipe_live: state.dragging }" t-attf-style="transform: translateX({{ state.dx }}px)"
+                 t-on-pointerdown="down" t-on-pointermove="move" t-on-pointerup="up" t-on-pointercancel="up">
+                <span class="kach_vet_event_icon"><KachVetIcon name="icon" size="16"/></span>
+                <button type="button" class="kach_vet_swipe_open" t-on-click="click">
+                    <b t-esc="props.item.name"/>
+                    <small>
+                        <t t-if="props.item.subject"><t t-esc="props.item.subject"/> · </t>
+                        <t t-esc="day(props.item.date)"/>, <t t-esc="props.item.time"/>
+                        <t t-if="props.item.repeat !== 'none'"> · <KachVetIcon name="'repeat'" size="12"/> repeats</t>
+                        <t t-if="props.item.state === 'skipped'"> · skipped</t>
+                    </small>
+                    <span t-if="props.item.overdue" class="kach_vet_pill kach_vet_pill_danger">Overdue</span>
+                </button>
+                <t t-if="open">
+                    <button type="button" class="kach_vet_iconbutton kach_vet_swipe_action kach_vet_swipe_snooze" t-att-aria-label="'Snooze ' + props.item.name"
+                            t-on-click="() => this.props.onSnooze(this.props.item)"><KachVetIcon name="'clock'" size="20"/></button>
+                    <button type="button" class="kach_vet_iconbutton kach_vet_swipe_action kach_vet_tick" t-att-aria-label="'Mark done: ' + props.item.name"
+                            t-on-click="() => this.props.onDone(this.props.item)"><KachVetIcon name="'check'" size="22"/></button>
+                </t>
+            </div>
+        </li>
+    </t>
+
+    <t t-name="kach_vet.ReminderList">
+        <div class="kach_vet_page_narrow">
+            <Segmented label="'Which reminders'" options="tabs" value="state.tab" onSelect="(v) => this.pick('tab', v)"/>
+            <div class="kach_vet_two">
+                <label class="kach_vet_control">
+                    <span>For</span>
+                    <select t-on-change="(ev) => this.pick('subject', ev.target.value)">
+                        <option value="">Everything</option>
+                        <option t-foreach="state.subjects.animals" t-as="a" t-key="'a' + a.id" t-att-value="'a:' + a.id" t-att-selected="state.subject === 'a:' + a.id" t-esc="a.name"/>
+                        <option t-foreach="state.subjects.units" t-as="u" t-key="'u' + u.id" t-att-value="'u:' + u.id" t-att-selected="state.subject === 'u:' + u.id" t-esc="u.name"/>
+                    </select>
+                </label>
+                <label class="kach_vet_control">
+                    <span>Type</span>
+                    <select t-on-change="(ev) => this.pick('type', ev.target.value)">
+                        <option value="">All types</option>
+                        <option t-foreach="types" t-as="t" t-key="t[0]" t-att-value="t[0]" t-att-selected="state.type === t[0]" t-esc="t[1]"/>
+                    </select>
+                </label>
+            </div>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="4"/>
+            <t t-elif="!groups.length">
+                <EmptyState t-if="state.tab === 'overdue'" icon="'check'" title="'You’re all caught up'"/>
+                <EmptyState t-elif="state.tab === 'done'" icon="'check'" title="'Nothing done yet'"/>
+                <EmptyState t-else="" icon="'clock'" title="'No reminders yet'" text="'We’ll remind you when vaccines, dewormers and follow-ups are due.'">
+                    <Button onClick="() => this.go('/reminders/new')">Add a reminder</Button>
+                </EmptyState>
+            </t>
+            <section t-else="" t-foreach="groups" t-as="group" t-key="group.label">
+                <h3 t-esc="group.label"/>
+                <ul class="kach_vet_list kach_vet_stagger">
+                    <ReminderRow t-foreach="group.items" t-as="item" t-key="item.id" item="item" leaving="state.leaving === item.id"
+                                 onOpen="(r) => this.open(r)" onDone="(r) => this.done(r)" onSnooze="(r) => this.state.snooze = r"/>
+                </ul>
+            </section>
+            <Button t-if="state.cursor" variant="'tertiary'" onClick="() => this.more()">Show more</Button>
+            <button type="button" class="kach_vet_fab" aria-label="Add reminder" t-on-click="() => this.go('/reminders/new')"><KachVetIcon name="'plus'" size="26"/></button>
+
+            <Sheet t-if="state.history" title="'Save this to ' + state.history.subject + '’s history?'" onClose="() => this.state.history = null">
+                <p class="kach_vet_text_2"><t t-esc="state.history.name"/>, dated today.</p>
+                <div class="kach_vet_stackform">
+                    <Button block="true" loading="state.busy" onClick="() => this.complete(state.history, 'done', { save_history: true })">Save to history</Button>
+                    <Button variant="'secondary'" block="true" onClick="() => this.complete(state.history, 'done')">Just mark done</Button>
+                </div>
+            </Sheet>
+            <Sheet t-if="state.snooze" title="'Snooze ' + state.snooze.name" onClose="() => this.state.snooze = null">
+                <div class="kach_vet_stackform">
+                    <Button t-foreach="snoozes" t-as="s" t-key="s[0]" variant="'secondary'" block="true" onClick="() => this.complete(state.snooze, 'snooze', { option: s[0] })"><t t-esc="s[1]"/></Button>
+                    <label class="kach_vet_control">
+                        <span>Or pick a date</span>
+                        <input type="date" t-att-min="minDate" t-on-input="(ev) => this.state.pickDate = ev.target.value"/>
+                    </label>
+                    <Button block="true" disabled="!state.pickDate" onClick="() => this.complete(state.snooze, 'snooze', { option: 'date', date: state.pickDate })">Move to that date</Button>
+                    <Button variant="'tertiary'" block="true" onClick="() => this.complete(state.snooze, 'skip')">Skip this one</Button>
+                </div>
+            </Sheet>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.ReminderForm">
+        <div class="kach_vet_page_narrow kach_vet_enter">
+            <t t-if="state.loadError">
+                <ErrorState error="state.loadError" onRetry="() => this.load()"/>
+                <Button variant="'secondary'" block="true" onClick="() => this.go('/reminders')">Back to reminders</Button>
+            </t>
+            <Skeleton t-elif="state.loading" rows="5"/>
+            <form t-else="" class="kach_vet_stackform" novalidate="novalidate" t-on-submit="save">
+                <p t-if="state.item and state.item.source_label" class="kach_vet_text_2">From <t t-esc="state.item.source_label"/></p>
+                <p t-elif="state.item and state.item.source === 'vet'" class="kach_vet_text_2">Set by KPRL</p>
+                <p t-if="closed" class="kach_vet_text_2">This reminder is closed.</p>
+                <label class="kach_vet_control">
+                    <span>Type</span>
+                    <select t-on-change="(ev) => this.setType(ev.target.value)">
+                        <option t-foreach="types" t-as="t" t-key="t[0]" t-att-value="t[0]" t-att-selected="state.form.type === t[0]" t-esc="t[1]"/>
+                    </select>
+                </label>
+                <label class="kach_vet_control">
+                    <span>For</span>
+                    <select t-att-disabled="fixed" t-on-change="(ev) => this.setSubject(ev.target.value)">
+                        <option value="">General</option>
+                        <option t-foreach="state.subjects.animals" t-as="a" t-key="'a' + a.id" t-att-value="'a:' + a.id" t-att-selected="state.subject === 'a:' + a.id" t-esc="a.name"/>
+                        <option t-foreach="state.subjects.units" t-as="u" t-key="'u' + u.id" t-att-value="'u:' + u.id" t-att-selected="state.subject === 'u:' + u.id" t-esc="u.name"/>
+                    </select>
+                    <small t-if="state.errors.animal_id" class="kach_vet_text_danger" t-esc="state.errors.animal_id"/>
+                </label>
+                <TextField label="'Title'" value="state.form.name" onInput="(v) => this.rename(v)" maxlength="160" error="state.errors.name"/>
+                <div class="kach_vet_two">
+                    <TextField label="'Date'" type="'date'" value="state.form.date" onInput="(v) => this.state.form.date = v" error="state.errors.date"/>
+                    <TextField label="'Time'" type="'time'" value="state.form.time" onInput="(v) => this.state.form.time = v" error="state.errors.time"/>
+                </div>
+                <label class="kach_vet_control">
+                    <span>Repeat</span>
+                    <select t-on-change="(ev) => this.state.form.repeat = ev.target.value">
+                        <option t-foreach="repeats" t-as="r" t-key="r[0]" t-att-value="r[0]" t-att-selected="state.form.repeat === r[0]" t-esc="r[1]"/>
+                    </select>
+                </label>
+                <TextField t-if="state.form.repeat === 'every_n'" label="'Number of days'" type="'number'" inputmode="'numeric'" value="state.form.repeat_every" onInput="(v) => this.state.form.repeat_every = v" error="state.errors.repeat_every"/>
+                <t t-if="state.form.repeat !== 'none'">
+                    <label class="kach_vet_control">
+                        <span>Ends</span>
+                        <select t-on-change="(ev) => this.state.ends = ev.target.value">
+                            <option value="never" t-att-selected="state.ends === 'never'">Never</option>
+                            <option value="date" t-att-selected="state.ends === 'date'">On a date</option>
+                            <option value="times" t-att-selected="state.ends === 'times'">After a number of times</option>
+                        </select>
+                    </label>
+                    <TextField t-if="state.ends === 'date'" label="'End date'" type="'date'" value="state.form.repeat_until" onInput="(v) => this.state.form.repeat_until = v" error="state.errors.repeat_until"/>
+                    <TextField t-if="state.ends === 'times'" label="'Number of times'" type="'number'" inputmode="'numeric'" value="state.form.repeat_times" onInput="(v) => this.state.form.repeat_times = v" error="state.errors.repeat_times"/>
+                </t>
+                <fieldset class="kach_vet_group">
+                    <legend>Remind me</legend>
+                    <div class="kach_vet_chips">
+                        <button t-foreach="offsets" t-as="o" t-key="o[0]" type="button" class="kach_vet_chip" t-att-aria-pressed="state.form[o[0]] ? 'true' : 'false'"
+                                t-on-click="() => this.state.form[o[0]] = !this.state.form[o[0]]" t-esc="o[1]"/>
+                    </div>
+                </fieldset>
+                <label class="kach_vet_check" t-if="canSms">
+                    <input type="checkbox" t-att-checked="state.form.sms" t-on-change="(ev) => this.state.form.sms = ev.target.checked"/>
+                    <span>Also send SMS. SMS is limited to 10 per month.</span>
+                </label>
+                <label class="kach_vet_control">
+                    <span>Notes</span>
+                    <textarea rows="2" maxlength="1000" t-att-value="state.form.note" t-on-input="(ev) => this.state.form.note = ev.target.value"/>
+                </label>
+                <div t-if="state.problem" class="kach_vet_banner_error" role="alert"><t t-esc="state.problem"/></div>
+                <Button t-if="state.problem and state.problem.startsWith('Updated on another')" variant="'secondary'" block="true" onClick="() => this.reload()">Reload</Button>
+                <t t-if="!closed">
+                    <div class="kach_vet_savebar"><Button type="'submit'" block="true" loading="state.busy">Save reminder</Button></div>
+                    <Button t-if="id" variant="'tertiary'" block="true" onClick="() => this.state.confirm = true">Remove reminder</Button>
+                </t>
+            </form>
+            <Sheet t-if="state.ask" title="'Change only this one or all future ones?'" onClose="() => this.state.ask = false">
+                <div class="kach_vet_stackform">
+                    <Button block="true" onClick="() => this.send('one')">Only this one</Button>
+                    <Button variant="'secondary'" block="true" onClick="() => this.send('future')">All future ones</Button>
+                    <p class="kach_vet_text_2">Time, notes, reminder times and SMS apply to the others. The date and title change here only.</p>
+                </div>
+            </Sheet>
+            <Confirm t-if="state.confirm" message="'Remove this reminder?'" yes="() => this.remove()" no="() => this.state.confirm = false" yesLabel="'Remove'"/>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.Inbox">
+        <div class="kach_vet_page_narrow">
+            <div class="kach_vet_actions">
+                <Button variant="'secondary'" onClick="() => this.go('/reminders')">Reminders</Button>
+                <Button variant="'tertiary'" disabled="!inbox.unread" onClick="() => this.readAll()">Mark all as read</Button>
+            </div>
+            <ErrorState t-if="state.error" error="state.error" onRetry="() => this.load()"/>
+            <Skeleton t-elif="state.loading" rows="4"/>
+            <EmptyState t-elif="!state.items.length" icon="'bell'" title="'No notifications yet'"/>
+            <section t-else="" t-foreach="groups" t-as="group" t-key="group[0]">
+                <h3 t-esc="group[0]"/>
+                <ul class="kach_vet_list kach_vet_stagger">
+                    <li t-foreach="group[1]" t-as="item" t-key="item.id">
+                        <button type="button" class="kach_vet_item" t-on-click="() => this.open(item)">
+                            <span class="kach_vet_event_icon"><KachVetIcon name="icon(item)" size="16"/></span>
+                            <span class="kach_vet_grow kach_vet_notice" t-att-class="{ kach_vet_notice_unread: !item.read }">
+                                <b t-esc="item.title"/>
+                                <small t-if="item.body" t-esc="item.body"/>
+                                <small t-esc="when(item)"/>
+                            </span>
+                            <span t-if="!item.read" class="kach_vet_unread" role="img" aria-label="Unread"/>
+                        </button>
+                    </li>
+                </ul>
+            </section>
+            <Button t-if="state.cursor" variant="'tertiary'" onClick="() => this.more()">Show more</Button>
+        </div>
+    </t>
+</templates>

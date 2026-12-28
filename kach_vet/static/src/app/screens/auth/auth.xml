@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="kach_vet.Welcome">
+        <div class="kach_vet_welcome">
+            <div class="kach_vet_welcome_top">
+                <span class="kach_vet_brand"><span class="kach_vet_mark">K</span><b>KachCare</b></span>
+                <Button variant="'tertiary'" onClick="() => this.go('/signin')">Skip</Button>
+            </div>
+            <div class="kach_vet_slides" t-ref="track" t-on-scroll="scrolled">
+                <section t-foreach="slides" t-as="slide" t-key="slide.title" class="kach_vet_slide"
+                         t-att-class="{ kach_vet_slide_on: state.slide === slide_index }">
+                    <div class="kach_vet_art"><i/><i/><span><KachVetIcon name="slide.icon" size="72"/></span></div>
+                    <h1 t-esc="slide.title"/>
+                    <p t-esc="slide.text"/>
+                </section>
+            </div>
+            <div class="kach_vet_dots">
+                <button t-foreach="slides" t-as="slide" t-key="slide.title" type="button" t-attf-aria-label="Slide {{ slide_index + 1 }}"
+                        t-att-class="{ kach_vet_dot_on: state.slide === slide_index }" t-on-click="() => this.show(slide_index)"/>
+            </div>
+            <div class="kach_vet_welcome_actions">
+                <Button block="true" onClick="() => this.go('/signup')">Get started</Button>
+                <Button variant="'tertiary'" block="true" onClick="() => this.go('/signin')">I already have an account</Button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.SignUp">
+        <div class="kach_vet_auth">
+            <button type="button" class="kach_vet_iconbutton" aria-label="Back" t-on-click="() => this.go('/welcome')"><KachVetIcon name="'arrowl'" size="22"/></button>
+            <form class="kach_vet_auth_card" t-on-submit="submit" novalidate="novalidate">
+                <h1>Create your account</h1>
+                <p class="kach_vet_auth_lead">It takes about a minute.</p>
+                <div class="kach_vet_banner_error" t-if="state.message" role="alert"><KachVetIcon name="'alert'" size="18"/><span t-esc="state.message"/></div>
+                <div class="kach_vet_two">
+                    <TextField label="'First name'" value="state.first_name" error="state.errors.first_name" autocomplete="'given-name'" autofocus="true" onInput="(v) => this.set('first_name', v)"/>
+                    <TextField label="'Last name'" value="state.last_name" error="state.errors.last_name" autocomplete="'family-name'" onInput="(v) => this.set('last_name', v)"/>
+                </div>
+                <TextField label="'Email'" type="'email'" value="state.email" error="state.errors.email" autocomplete="'email'" onInput="(v) => this.set('email', v)"/>
+                <TextField label="'Phone number'" type="'tel'" inputmode="'tel'" value="state.phone" error="state.errors.phone" autocomplete="'tel'"
+                           hint="'For sign-in codes and reminders, like 0803 123 4567'" onInput="(v) => this.set('phone', v)"/>
+                <TextField label="'Password'" type="'password'" value="state.password" error="state.errors.password" autocomplete="'new-password'"
+                           hint="'At least 8 characters'" onInput="(v) => this.set('password', v)"/>
+                <label class="kach_vet_check">
+                    <input type="checkbox" t-att-checked="state.accept_terms" t-on-change="(ev) => this.set('accept_terms', ev.target.checked)"/>
+                    <span>I agree to the Terms of Use and Privacy Policy</span>
+                </label>
+                <div class="kach_vet_field_help kach_vet_text_danger" t-if="state.errors.accept_terms" t-esc="state.errors.accept_terms"/>
+                <label class="kach_vet_check">
+                    <input type="checkbox" t-att-checked="state.accept_marketing" t-on-change="(ev) => this.set('accept_marketing', ev.target.checked)"/>
+                    <span>Send me animal-health tips and KPRL offers by SMS or WhatsApp</span>
+                </label>
+                <Button type="'submit'" block="true" loading="state.busy" disabled="!state.accept_terms">Create account</Button>
+                <Button variant="'tertiary'" block="true" onClick="() => this.go('/signin')">I already have an account</Button>
+            </form>
+        </div>
+    </t>
+
+    <t t-name="kach_vet.SignIn">
+        <div class="kach_vet_auth">
+            <button type="button" class="kach_vet_iconbutton" aria-label="Back" t-on-click="() => this.go('/welcome')"><KachVetIcon name="'arrowl'" size="22"/></button>
+            <div class="kach_vet_auth_card">
+                <h1>Sign in</h1>
+                <Segmented label="'Sign-in method'" options="modes" value="state.mode" onSelect="(m) => this.mode(m)"/>
+                <div class="kach_vet_banner_error" t-if="state.message" role="alert"><KachVetIcon name="'alert'" size="18"/><span t-esc="state.message"/></div>
+
+                <form t-if="state.mode === 'email'" class="kach_vet_stackform kach_vet_enter" t-on-submit="login" novalidate="novalidate">
+                    <TextField label="'Email'" type="'email'" value="state.email" error="state.errors.email" autocomplete="'username'" autofocus="true" onInput="(v) => this.set('email', v)"/>
+                    <TextField label="'Password'" type="'password'" value="state.password" error="state.errors.password" autocomplete="'current-password'" onInput="(v) => this.set('password', v)"/>
+                    <Button type="'submit'" block="true" loading="state.busy">Sign in</Button>
+                </form>
+
+                <form t-elif="state.step === 'phone'" class="kach_vet_stackform kach_vet_enter" t-on-submit="sendCode" novalidate="novalidate">
+                    <TextField label="'Phone number'" type="'tel'" inputmode="'tel'" prefix="'+234'" value="state.phone" error="state.errors.phone"
+                               autocomplete="'tel-national'" hint="'We will text you a 6-digit code'" autofocus="true" onInput="(v) => this.set('phone', v)"/>
+                    <Button type="'submit'" block="true" loading="state.busy">Send code</Button>
+                </form>
+
+                <div t-else="" class="kach_vet_stackform kach_vet_enter">
+                    <p class="kach_vet_auth_lead">Enter the code sent to <b t-esc="state.sentTo"/></p>
+                    <div t-ref="otpBox">
+                        <OtpInput value="state.code" state="state.codeState" onInput="(v) => this.set('code', v)" onComplete="(v) => this.verify(v)"/>
+                    </div>
+                    <Button block="true" loading="state.busy" disabled="state.code.length !== 6" onClick="() => this.verify(this.state.code)">Verify code</Button>
+                    <Button variant="'tertiary'" block="true" disabled="state.wait > 0" onClick="() => this.sendCode()">
+                        <t t-if="state.wait > 0">Resend code in <t t-esc="state.wait"/> s</t><t t-else="">Resend code</t>
+                    </Button>
+                    <Button variant="'tertiary'" block="true" onClick="() => this.mode('phone')">Change number</Button>
+                </div>
+
+                <Button variant="'tertiary'" block="true" onClick="() => this.go('/signup')">Create an account</Button>
+            </div>
+        </div>
+    </t>
+</templates>

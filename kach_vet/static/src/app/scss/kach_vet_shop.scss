@@ -1,0 +1,32 @@
+// Shop, cart, checkout and orders.
+.kach_vet_price { font-size: 1.5rem; animation: kach_vet_rise $kach_vet-base $kach_vet-ease-out; }
+.kach_vet_qty { display: inline-flex; align-items: center; border: 1px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md;
+    output { min-width: 32px; text-align: center; font-weight: 600; }
+    button { border: 0; font-size: 1.25rem; &:disabled { opacity: .4; } } }
+.kach_vet_lines { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: $kach_vet-space-3; .kach_vet_item { width: 100%; }
+    .kach_vet_row { flex-wrap: wrap; } .kach_vet_row .kach_vet_grow { min-width: 0; }
+    .kach_vet_row .kach_vet_amount { min-width: max-content; margin-left: auto; } }
+.kach_vet_amount { display: flex; flex-direction: column; align-items: flex-end; gap: $kach_vet-space-1; text-align: right; white-space: nowrap; }
+.kach_vet_sum { display: flex; justify-content: space-between; gap: $kach_vet-space-3; }
+.kach_vet_total { padding-top: $kach_vet-space-3; border-top: 1px solid var(--kach_vet-border); font-size: 1.125rem; }
+.kach_vet_choice { display: flex; align-items: center; gap: $kach_vet-space-3; margin: 0; padding: $kach_vet-space-3; min-height: 56px; cursor: pointer;
+    border: 1.5px solid var(--kach_vet-border); border-radius: $kach_vet-radius-md; transition: border-color $kach_vet-fast, background-color $kach_vet-fast;
+    input { width: 20px; height: 20px; flex: none; accent-color: var(--kach_vet-primary); }
+    span.kach_vet_grow { display: flex; flex-direction: column; min-width: 0; small { color: var(--kach_vet-text-2); } } }
+.kach_vet_choice_on { border-color: var(--kach_vet-primary); background: var(--kach_vet-primary-tint); }
+
+// the status steps fill in one after another
+.kach_vet_timeline_steps { list-style: none; margin: 0;
+    li { position: relative; display: flex; align-items: center; gap: $kach_vet-space-3; min-height: 40px; }
+    li + li::before { content: ""; position: absolute; left: 11px; bottom: 32px; height: 20px; width: 2px; background: var(--kach_vet-border); }
+    li.kach_vet_step_done::before { background: var(--kach_vet-success); } }
+.kach_vet_step_dot { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--kach_vet-border);
+    .kach_vet_step_done & { background: var(--kach_vet-success); border-color: var(--kach_vet-success); color: var(--kach_vet-card);
+        animation: kach_vet_pop $kach_vet-base $kach_vet-spring backwards; animation-delay: calc(var(--kach_vet-index) * 120ms); } }
+
+.kach_vet_cartbutton { position: relative; }
+.kach_vet_fly { position: fixed; z-index: 80; width: 20px; height: 20px; border-radius: 50%; background: var(--kach_vet-primary); pointer-events: none; }
+
+// distributor orders
+.kach_vet_distributor { .kach_vet_pill { text-transform: none; } }
+.kach_vet_status_pop { animation: kach_vet_pop $kach_vet-base $kach_vet-spring; }
