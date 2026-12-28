@@ -229,7 +229,7 @@ def _calc(sales, policy, highest_asm_sub_base=0):
         return out
     s_base, r_base = commissionable_bases(role, s, policy)
     s_comm = s_base * _dz(p.get("sales_commission_rate", 0.004) or 0.0)
-    r_comm = r_base * _dz(p.get("retrieval_commission_rate", 0.006) or 0.0)
+    r_comm = r_base * _dz(p.get("retrieval_commission_rate", 0.003) or 0.0)
     out.update({"role_share": role_share(role, policy),
                 "commissionable_sales_base": s_base,
                 "commissionable_retrieval_base": r_base,

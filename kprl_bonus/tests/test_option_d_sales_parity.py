@@ -41,6 +41,7 @@ OPT_D = dict(
     sales_rule_set="option_d", retrieval_leg="separate_after_floor",
     retrieval_leg_sales_floor=0.0, min_collection_for_any_bonus=0.70,
     rsm_own_sales_credit=0.5, payout_round_places=2,
+    retrieval_commission_rate=0.006,  # the rate these workbook figures were approved on
     rsm_sales_gate=(0.55, 0.80), asm_sales_gate=(0.55, 0.80))
 pol_d = PolicySnapshot(**OPT_D)
 
@@ -175,8 +176,8 @@ check("missing setting -> approved rules",
       PolicySnapshot.from_mapping({}).sales_rule_set == "option_d", True, 0)
 check("default policy = approved rules", PolicySnapshot().sales_rule_set == "option_d"
       and PolicySnapshot().retrieval_leg == "separate_after_floor", True, 0)
-check("default policy pays Q3 total 1,510,719.64",
-      sum(x["final_payout"] or 0 for x in S.calculate_sales_batch(entries, PolicySnapshot())), 1510719.64, 0.05)
+check("default policy at the 0.6% workbook rate pays Q3 total 1,510,719.64",
+      sum(x["final_payout"] or 0 for x in S.calculate_sales_batch(entries, PolicySnapshot(retrieval_commission_rate=0.006))), 1510719.64, 0.05)
 
 if FAILS:
     print("FAILURES: %d" % len(FAILS))

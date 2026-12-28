@@ -22,7 +22,8 @@ class TestNationalRolesEngine(TransactionCase):
         cls.period = env['kprl.bonus.period'].create({
             'name': 'TEST-NAT-2099-Q1', 'date_start': '2099-01-01', 'date_end': '2099-03-31',
             'national_sales_target': 1000000000.0})
-        cls.param = env['kprl.bonus.parameter'].create({'period_id': cls.period.id})
+        cls.param = env['kprl.bonus.parameter'].create({
+            'period_id': cls.period.id, 'retrieval_commission_rate': 0.60})
         cls.terr = env['kprl.territory'].create({'name': 'TEST-REGION', 'target_source': 'team'})
         cls.office = env['kprl.territory'].create({'name': 'TEST-OFFICE', 'is_walkin': True})
 
@@ -171,3 +172,14 @@ class TestNationalRolesEngine(TransactionCase):
         self.assertTrue(rules.option_d and rules.separate_legs,
                         'no Control Panel must never mean the old v31 formula')
         self.assertAlmostEqual(rules.min_collection, 0.70, 6)
+
+    def test_90_new_period_uses_simulation_c_rates(self):
+        """Client decision (Simulation C): 0.4% of sales, 0.3% of collections."""
+        period = self.env['kprl.bonus.period'].create({
+            'name': 'TEST-SIMC-2098-Q1', 'date_start': '2098-01-01', 'date_end': '2098-03-31'})
+        param = self.env['kprl.bonus.parameter'].create({'period_id': period.id})
+        self.assertAlmostEqual(param.sales_commission_rate, 0.40, 6)
+        self.assertAlmostEqual(param.retrieval_commission_rate, 0.30, 6)
+        engine = self.env['kprl.territory.engine'].create({'period_id': period.id})
+        engine._sync_rates()
+        self.assertAlmostEqual(engine.retrival_commission_rate, 0.30, 6)

@@ -126,7 +126,7 @@ class BonusParameter(models.Model):
     sales_commission_rate_approver = fields.Char(default='Finance Director')
 
     retrieval_commission_rate = fields.Float(string='Retrieval Commission Rate (%)',
-                                             digits=(5, 2), default=0.60)
+                                             digits=(5, 2), default=0.30)
     retrieval_commission_min = fields.Float(default=0.20)
     retrieval_commission_max = fields.Float(default=1.00)
     retrieval_commission_rate_approver = fields.Char(default='Finance Director')

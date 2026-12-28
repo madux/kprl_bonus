@@ -53,7 +53,7 @@ class PolicySnapshot:
 
     # Sales commission
     sales_commission_rate: float = 0.004
-    retrieval_commission_rate: float = 0.006
+    retrieval_commission_rate: float = 0.003
     gm_share: float = 0.09
     nsm_share: float = 0.08
     headtech_share: float = 0.05
@@ -131,7 +131,7 @@ class PolicySnapshot:
         """The OLD workbook-v31 rule set (history / comparison only): sales
         gate is the master gate, no minimum collection, 65% RSM/ASM gate start."""
         vals = dict(sales_rule_set="v31", retrieval_leg="inside_sales_gate",
-                    min_collection_for_any_bonus=0.0,
+                    min_collection_for_any_bonus=0.0, retrieval_commission_rate=0.006,
                     rsm_sales_gate=(0.65, 0.80), asm_sales_gate=(0.65, 0.80))
         vals.update(overrides)
         return cls(**vals)
@@ -201,7 +201,7 @@ class PolicySnapshot:
             opm_share=pct("l4_opm_share_pct", default=0.50),
             senior_mgmt_share_of_sup=pct("senior_mgmt_share_pct", default=0.70),
             sales_commission_rate=pct_rate("sales_commission_rate", default=0.004),
-            retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.006),
+            retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.003),
             gm_share=pct("gm_poolshare_rate", default=0.09),
             nsm_share=pct("national_sm_pool", default=0.08),
             headtech_share=pct("head_technical_poolshare", default=0.05),
