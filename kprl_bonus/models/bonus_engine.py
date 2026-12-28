@@ -5,7 +5,8 @@ from .kprl_math import score_to_multiplier, normalize_score, profitability_gate,
 from odoo.exceptions import ValidationError
 from .compensation.grade_policy import clamp_skill_premium
 from .compensation.operations import (
-    value_per_point, weighted_department_multiplier, workbook_effective_pool,
+    value_per_point, weighted_department_multiplier, weighted_points,
+    workbook_effective_pool,
 )
 from .compensation.multipliers import auto_pool_rate
 
@@ -612,6 +613,8 @@ class BonusEngine(models.Model):
         if to_push:
             pools = {'OPM': self.opm_pool, 'SENMGT': self.senior_management_pool, 'OPSSUP': self.ops_sub_pool}
             totals = {}
+            track_policy = {'sales_track_weight': (
+                (params.sales_track_weight_pct or 0.0) / 100.0) if params else 0.50}
             # Payout rows created before the sales-only rule keep a stale
             # has_ops_leg flag: refresh it from the policy before counting points.
             for pp in to_push:
@@ -637,7 +640,10 @@ class BonusEngine(models.Model):
                     base_pts = float(grade.yp_points or 0.0)
                     skill = float(pp.employee_id.skill_premium_pts or 0.0)
                     pts = base_pts + clamp_skill_premium(skill, grade.skill_max)
-                totals[code] = totals.get(code, 0.0) + pts
+                # Sharing uses WEIGHTED points (sales track at the period's
+                # share); the pool size above keeps using raw points.
+                totals[code] = totals.get(code, 0.0) + weighted_points(
+                    pts, pp.employee_id.track, track_policy)
             vmap = {}
             for code, pool_amt in pools.items():
                 tot = totals.get(code, 0.0)

@@ -183,3 +183,23 @@ class TestNationalRolesEngine(TransactionCase):
         engine = self.env['kprl.territory.engine'].create({'period_id': period.id})
         engine._sync_rates()
         self.assertAlmostEqual(engine.retrival_commission_rate, 0.30, 6)
+
+    def test_91_new_period_uses_team_bonus_rules(self):
+        """CEO/MD 28 Dec 2026: 80/20, sales track at 50%, no sales-track minimum."""
+        from odoo.addons.kprl_bonus.models.compensation.policy import PolicySnapshot
+        from odoo.exceptions import ValidationError
+        period = self.env['kprl.bonus.period'].create({
+            'name': 'TEST-TB-2098-Q2', 'date_start': '2098-04-01', 'date_end': '2098-06-30'})
+        param = self.env['kprl.bonus.parameter'].create({'period_id': period.id})
+        self.assertAlmostEqual(param.senior_mgmt_share_pct, 80.0, 6)
+        self.assertAlmostEqual(param.l5_ops_support_share_pct, 20.0, 6)
+        self.assertAlmostEqual(param.sales_track_weight_pct, 50.0, 6)
+        self.assertFalse(param.floor_for_sales_track)
+        snap = PolicySnapshot.from_mapping(param)
+        self.assertAlmostEqual(snap.senior_mgmt_share_of_sup, 0.80, 9)
+        self.assertAlmostEqual(snap.sales_track_weight, 0.50, 9)
+        self.assertFalse(snap.floor_for_sales_track)
+        param.sales_track_weight_pct = 0.0
+        self.assertEqual(PolicySnapshot.from_mapping(param).sales_track_weight, 0.0)
+        with self.assertRaises(ValidationError):
+            param.sales_track_weight_pct = 120.0
