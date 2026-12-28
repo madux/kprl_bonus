@@ -106,6 +106,10 @@ class BonusPayout(models.Model):
 
     total_points = fields.Float(string='Total Point (₦)',
                                    digits='Product Price', store=True)
+    weighted_points = fields.Float(
+        string='Points Counted', digits=(8, 2),
+        help='Points used to share the pool: total points, at the period share for '
+             'anyone on a sales track (Control Panel).')
     
 
 
@@ -524,7 +528,7 @@ def payout_vals_from_payload(payload, dept_gmp=1.0, malus_pct=0.0, fixed_deducti
                   if not ((e or "").strip().startswith("Sales ")
                           or (e or "").strip().startswith("own_"))]
     zeros = {
-        "total_points": 0.0, "value_point": 0.0, "base_eligible": 0.0,
+        "total_points": 0.0, "weighted_points": 0.0, "value_point": 0.0, "base_eligible": 0.0,
         "dept_kpi_mult": 0.0, "appraisal_mult": 0.0, "behavioural_mult": 0.0,
         "adjusted_amount": 0.0, "exception_premium": 0.0, "gross_payable": 0.0,
         "payable": 0.0, "tenure_mult": 1.0, "tenure_enhance": 0.0,
@@ -562,6 +566,8 @@ def payout_vals_from_payload(payload, dept_gmp=1.0, malus_pct=0.0, fixed_deducti
     vals = dict(zeros)
     vals.update({
         "total_points": float(cls.get("total_points") or 0.0),
+        "weighted_points": float(ops.get("weighted_points") if ops.get("weighted_points") is not None
+                                 else (cls.get("total_points") or 0.0)),
         "value_point": float(ops.get("value_per_point") or 0.0),
         "base_eligible": float(ops.get("base_eligible") or 0.0),
         "dept_kpi_mult": float(ops.get("department_kpi_multiplier") or 0.0),

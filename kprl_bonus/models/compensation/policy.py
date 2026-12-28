@@ -49,11 +49,18 @@ class PolicySnapshot:
 
     # Pool splits
     opm_share: float = 0.50
-    senior_mgmt_share_of_sup: float = 0.70
+    senior_mgmt_share_of_sup: float = 0.80   # 80/20 from Q3 2026 (was 0.70)
+
+    # Team bonus, CEO/MD 28 Dec 2026: anyone who earns from the sales pool
+    # (Track Sales / Ops+Sales) counts at this share of their points, and
+    # gets no minimum payment unless the period allows it.
+    sales_track_weight: float = 0.50
+    sales_tracks: tuple = ("sales", "both")
+    floor_for_sales_track: bool = False
 
     # Sales commission
     sales_commission_rate: float = 0.004
-    retrieval_commission_rate: float = 0.006
+    retrieval_commission_rate: float = 0.003
     gm_share: float = 0.09
     nsm_share: float = 0.08
     headtech_share: float = 0.05
@@ -131,7 +138,7 @@ class PolicySnapshot:
         """The OLD workbook-v31 rule set (history / comparison only): sales
         gate is the master gate, no minimum collection, 65% RSM/ASM gate start."""
         vals = dict(sales_rule_set="v31", retrieval_leg="inside_sales_gate",
-                    min_collection_for_any_bonus=0.0,
+                    min_collection_for_any_bonus=0.0, retrieval_commission_rate=0.006,
                     rsm_sales_gate=(0.65, 0.80), asm_sales_gate=(0.65, 0.80))
         vals.update(overrides)
         return cls(**vals)
@@ -183,6 +190,18 @@ class PolicySnapshot:
         manual_enabled = bool(get("l2_manual_pool_rate_enabled", default=False))
         manual_rate = _pct(manual, 0.0) if manual else 0.0
         manual_enabled = manual_enabled or bool(manual_rate)
+        # 0-100 percent on the Control Panel; 0 is a valid value (not "missing").
+        raw_weight = get("sales_track_weight_pct", default=None)
+        if raw_weight is None:
+            warns.append("policy default used: sales_track_weight_pct")
+            track_weight = 0.50
+        else:
+            track_weight = max(0.0, min(1.0, float(raw_weight) / 100.0))
+        try:
+            floor_sales = bool(obj.get("floor_for_sales_track") if isinstance(obj, dict)
+                               else getattr(obj, "floor_for_sales_track", False))
+        except Exception:
+            floor_sales = False
 
         return cls(
             source_id=int(source_id or 0),
@@ -199,9 +218,11 @@ class PolicySnapshot:
             full_gate=pct("full_gate_floor", default=0.30),
             bonus_pool_cap_pct=pct("g_bonus_pool_cap_pct", default=0.10),
             opm_share=pct("l4_opm_share_pct", default=0.50),
-            senior_mgmt_share_of_sup=pct("senior_mgmt_share_pct", default=0.70),
+            senior_mgmt_share_of_sup=pct("senior_mgmt_share_pct", default=0.80),
+            sales_track_weight=track_weight,
+            floor_for_sales_track=floor_sales,
             sales_commission_rate=pct_rate("sales_commission_rate", default=0.004),
-            retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.006),
+            retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.003),
             gm_share=pct("gm_poolshare_rate", default=0.09),
             nsm_share=pct("national_sm_pool", default=0.08),
             headtech_share=pct("head_technical_poolshare", default=0.05),

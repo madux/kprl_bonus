@@ -156,6 +156,36 @@ def workbook_effective_pool(base_pool, gate_factor, company_gmp_factor,
     }
 
 
+SALES_TRACKS = ("sales", "both")
+
+
+def normalize_track(track):
+    """Employee Master Track -> 'ops' | 'sales' | 'both' ('Ops+Sales' = both)."""
+    t = str(track or "ops").strip().lower().replace(" ", "")
+    return {"ops+sales": "both", "sales+ops": "both"}.get(t, t)
+
+
+def is_sales_track(track, policy=None):
+    p = policy if isinstance(policy, dict) else getattr(policy, "__dict__", {}) or {}
+    tracks = p.get("sales_tracks") or SALES_TRACKS
+    return normalize_track(track) in tuple(tracks)
+
+
+def weighted_points(total_points, track, policy=None):
+    """Points counted when a sub-pool is SHARED (value per point, base amount).
+
+    Anyone on a sales track counts at policy.sales_track_weight of their
+    points. Decided by Track, never by commission earned this quarter. The
+    pool SIZE (department multiplier) keeps using raw points."""
+    p = policy if isinstance(policy, dict) else getattr(policy, "__dict__", {}) or {}
+    pts = float(total_points or 0.0)
+    if not is_sales_track(track, p):
+        return pts
+    w = p.get("sales_track_weight", 0.50)
+    w = 0.50 if w is None else float(w)
+    return pts * max(0.0, min(1.0, w))
+
+
 def value_per_point(pool_amount, total_points):
     """Workbook formula: zero when the sub-pool has no points."""
     if not total_points:
@@ -166,7 +196,7 @@ def value_per_point(pool_amount, total_points):
 def calculate_operations_payout(emp, perf, policy, pool, proration_factor=1.0):
     """Single-employee operations payout. Missing inputs -> None legs.
 
-    emp: {base_points, skill_premium, skill_max, sub_pool,
+    emp: {base_points, skill_premium, skill_max, sub_pool, track,
           years_of_service, malus_percent, deferral_rate}
     perf: {appraisal, behaviour, dept_kpi_score, dept_gmp_status,
            dept_gmp_self_reported}
@@ -177,8 +207,11 @@ def calculate_operations_payout(emp, perf, policy, pool, proration_factor=1.0):
     out = {}
     skill = G.clamp_skill_premium(emp.get("skill_premium"), emp.get("skill_max"))
     total_pts = float(emp.get("base_points") or 0.0) + skill
+    sales_track = is_sales_track(emp.get("track"), p)
+    w_pts = weighted_points(total_pts, emp.get("track"), p)
     out.update({"base_points": float(emp.get("base_points") or 0.0),
-                "skill_premium": skill, "total_points": total_pts})
+                "skill_premium": skill, "total_points": total_pts,
+                "weighted_points": w_pts, "sales_track": sales_track})
     vpp = (pool or {}).get("value_per_point")
     out["value_per_point"] = vpp
     if vpp is None:
@@ -186,7 +219,7 @@ def calculate_operations_payout(emp, perf, policy, pool, proration_factor=1.0):
                     "net_payable": None,
                     "blocked_reason": "pool value/point unavailable"})
         return out
-    base_elig = total_pts * vpp
+    base_elig = w_pts * vpp
     dept_score = (perf or {}).get("dept_kpi_score")
     dept_override = (perf or {}).get("dept_kpi_mult_override")
     dept_m = None
@@ -233,6 +266,8 @@ def calculate_operations_payout(emp, perf, policy, pool, proration_factor=1.0):
     out.update({"years_of_service": emp.get("years_of_service"),
                 "tenure_multiplier": tenure_m, "tenure_enhanced": tenured})
     floor_ok = bool((pool or {}).get("floor_eligible", False)) and (appr is not None and appr >= 0.65)
+    if sales_track and not p.get("floor_for_sales_track", False):
+        floor_ok = False  # sales track earns through commission: no minimum
     floor = 0.0
     if floor_ok:
         bp = float(emp.get("base_points") or 0.0)

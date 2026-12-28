@@ -91,7 +91,7 @@ class BonusParameter(models.Model):
 
     # ── L5: SUP Pool → Senior-Mgmt (input) / Ops-Support (auto-remainder) ──
     senior_mgmt_share_pct = fields.Float(
-        string='Senior-Mgmt Share (%)', digits=(5, 2), default=70,
+        string='Senior-Mgmt Share (%)', digits=(5, 2), default=80,
         help="Senior-Mgmt's share of the SUP Pool. "
              "Ops-Support auto-computes as 100% minus this value.")
     l5_ops_support_share_pct = fields.Float(
@@ -101,6 +101,25 @@ class BonusParameter(models.Model):
     senior_mgmt_share_pct_min = fields.Float(default=50)
     senior_mgmt_share_pct_max = fields.Float(default=80)
     senior_mgmt_share_pct_approver = fields.Char(default='Finance Director')
+
+    # Team bonus rules for staff on a sales track (CEO/MD, 28 Dec 2026)
+    sales_track_weight_pct = fields.Float(
+        string='Sales-Track Points Counted (%)', digits=(5, 2), default=50.0,
+        help='Anyone whose Track is Sales or Ops+Sales (GM, NSM, RSMs, ASMs) counts at this '
+             'share of their points when the team bonus pool is shared out. 100 = no weighting. '
+             'The size of the pool is not affected.')
+    floor_for_sales_track = fields.Boolean(
+        string='Minimum Payment for Sales-Track Staff', default=False,
+        help='Off: staff on a sales track never receive the minimum team-bonus payment; '
+             'they earn through sales commission.')
+
+    @api.constrains('sales_track_weight_pct')
+    def _check_sales_track_weight(self):
+        for rec in self:
+            if rec.sales_track_weight_pct < 0.0 or rec.sales_track_weight_pct > 100.0:
+                raise ValidationError(_(
+                    'Sales-Track Points Counted must be between 0 and 100. Current value: %s'
+                ) % rec.sales_track_weight_pct)
 
     aip_annual_rate = fields.Float(
         string='AIP Pool Rate', digits=(5, 3), default=0.002,
@@ -126,7 +145,7 @@ class BonusParameter(models.Model):
     sales_commission_rate_approver = fields.Char(default='Finance Director')
 
     retrieval_commission_rate = fields.Float(string='Retrieval Commission Rate (%)',
-                                             digits=(5, 2), default=0.60)
+                                             digits=(5, 2), default=0.30)
     retrieval_commission_min = fields.Float(default=0.20)
     retrieval_commission_max = fields.Float(default=1.00)
     retrieval_commission_rate_approver = fields.Char(default='Finance Director')

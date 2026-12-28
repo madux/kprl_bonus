@@ -103,6 +103,10 @@
                                         <field name="senior_mgmt_share_pct" string="Senior-Mgmt Share (%)"/>
                                         <field name="l5_ops_support_share_pct" string="Ops-Support Share (%) – auto" readonly="1"/>
                                     </group>
+                                    <group string="Sales-Track Staff in the Team Bonus">
+                                        <field name="sales_track_weight_pct"/>
+                                        <field name="floor_for_sales_track"/>
+                                    </group>
                                 </group>
                                 <group string="AIP Parameters (%)">
                                     <field name="aip_annual_rate" string="AIP Pool Rate (0.002 = 0.2%)"/>

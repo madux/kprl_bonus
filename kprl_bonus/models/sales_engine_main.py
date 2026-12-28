@@ -157,9 +157,9 @@ class KprlTerritoryEngine(models.Model):
 
     retrival_commission_rate = fields.Float(
         string='Retrival Commission Rate',
-        default=0.60,
+        default=0.30,
         readonly=True,
-        help='Percent (0.60 = 0.60%). Read-only: change it on the period Control Panel '
+        help='Percent (0.30 = 0.30%). Read-only: change it on the period Control Panel '
              "(Sales Commission tab); it is copied here when the engine is rebuilt."
     )
 

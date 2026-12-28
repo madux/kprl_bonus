@@ -112,6 +112,7 @@ def preview_payout(employee, performance, policy, pool_ctx=None):
         "skill_premium": skill,
         "skill_max": skill_max,
         "total_points": base_points + skill,
+        "track": emp.get("track"),
         "deferral_rate": deferral,
         "aip_eligible": contract.aip_eligible if contract else False,
     }
@@ -239,6 +240,7 @@ def _operations_stub(source_inputs, classification, policy, policy_values, pool_
             {"base_points": classification.get("base_points"),
              "skill_premium": classification.get("skill_premium"),
              "skill_max": classification.get("skill_max"),
+             "track": classification.get("track"),
              "years_of_service": source_inputs.get("years_of_service"),
              "malus_percent": pool_ctx.get("malus_percent", 0.0),
              "deferral_rate": classification.get("deferral_rate")},

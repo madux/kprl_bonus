@@ -145,6 +145,7 @@
                                    help="Calculated automatically: Sub-Pool amount divided by total eligible points in that sub-pool."/>
                             <field name="total_points" readonly="1"
                                    help="Calculated automatically from grade points plus capped skill premium."/>
+                            <field name="weighted_points" readonly="1"/>
                             <field name="payable" readonly="1"
                                    help="Calculated automatically: Gross Payable times Proration Factor."/>
                         </group>

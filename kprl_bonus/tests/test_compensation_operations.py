@@ -23,7 +23,7 @@ check("base pool", pool["base_pool"], 223800000.0 * 0.018)
 check("profit full", pool["profitability_factor"], 1.0)
 check("funded", pool["funded_pool"], pool["base_pool"])
 check("effective capped", pool["effective_pool"] <= pool["ebitda_cap"], True)
-check("senior split", round(pool["senior_mgmt_pool"], 2), round(pool["effective_pool"] * 0.50 * 0.70, 2))
+check("senior split", round(pool["senior_mgmt_pool"], 2), round(pool["effective_pool"] * 0.50 * 0.80, 2))  # 80/20 from Q3 2026
 # pool: SKU path + partial gate ramp
 pool2 = O.compute_pool(pol, {"revenue": 100.0, "ebitda_margin": 0.20,
     "products": [{"units": 10.0, "unit_price": 1000.0, "pool_rate": 0.01}],
