@@ -110,7 +110,6 @@
                                 </group>
                                 <group string="AIP Parameters (%)">
                                     <field name="aip_annual_rate" string="AIP Pool Rate (0.002 = 0.2%)"/>
-                                    <field name="aip_deferral_rate" string="AIP Deferral Rate (0.200 = 20%)"/>
                                 </group>
                             </group>
                             <!-- CEO-only: Governance Bounds -->
@@ -167,9 +166,6 @@
                                     <field name="aip_annual_rate_min" string="AIP Annual — Lower Bound"/>
                                     <field name="aip_annual_rate_max" string="AIP Annual — Upper Bound"/>
                                     <field name="aip_annual_rate_approver"/>
-                                    <field name="aip_deferral_rate_min" string="AIP Deferral — Lower Bound"/>
-                                    <field name="aip_deferral_rate_max" string="AIP Deferral — Upper Bound"/>
-                                    <field name="aip_deferral_rate_approver"/>
                                     <field name="revenue_weight_min" string="Revenue Weight — Lower Bound"/>
                                     <field name="revenue_weight_max" string="Revenue Weight — Upper Bound"/>
                                     <field name="ebitda_weight_min" string="EBITDA Weight — Lower Bound"/>

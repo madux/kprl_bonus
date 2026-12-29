@@ -28,7 +28,11 @@ class AipPool(models.Model):
     composite = fields.Float(string='Composite Score', digits=(5, 4), compute='_compute_pool', store=True)
     aip_mult = fields.Float(string='AIP Performance Multiplier', digits=(5, 4), compute='_compute_pool', store=True)
     effective_pool = fields.Float(string='AIP Effective Pool', digits='Product Price', compute='_compute_pool', store=True)
-    deferral_rate = fields.Float(string='AIP Deferred Rate', digits=(5, 4), default=0.30)
+    deferral_rate = fields.Float(
+        string='AIP Deferred Rate', digits=(5, 4), default=0.20,
+        help='Fraction held back for two years (0.20 = 20%). Set on the Control Panel of the '
+             "year's latest period (AIP Deferred Rate %) and copied here when Compute is pressed.")
+    deferral_source = fields.Char(string='Deferred Rate From', readonly=True, copy=False)
     state = fields.Selection([('draft', 'Draft'), ('computed', 'Computed'), ('paid', 'Paid')], string='Status', default='draft')
     param_state = fields.Selection([('approved', 'Approved'), ('pending_approval', 'Pending CEO Approval')], string='Parameter Approval', default='approved')
     param_submitted_by = fields.Many2one('res.users', string='Parameters Submitted By', readonly=True)
@@ -48,7 +52,24 @@ class AipPool(models.Model):
             rec.composite = 0.60 * normalize_score(rec.avg_kpi) + 0.40 * normalize_score(rec.strategic_score or 0.0)
             rec.aip_mult = score_to_multiplier(rec.composite)
             rec.effective_pool = rec.funded_pool * rec.aip_mult
-    AIP_GUARDED_PARAMS = ('gate_threshold', 'strategic_score', 'pool_rate', 'deferral_rate')
+    # deferral_rate is not guarded here: it is owned by the Control Panel.
+    AIP_GUARDED_PARAMS = ('gate_threshold', 'strategic_score', 'pool_rate')
+
+    def _control_panel_deferral(self):
+        """(rate as a fraction, period) from the Control Panel of the latest
+        period of this AIP year (workbook CONTROL PANEL B43). (None, False)
+        when the year has no Control Panel; 0 is a valid rate."""
+        self.ensure_one()
+        year = (self.year or self.name or '')[:4]
+        if not year.isdigit():
+            return None, False
+        periods = self.env['kprl.bonus.period'].search([
+            ('date_end', '>=', '%s-01-01' % year), ('date_end', '<=', '%s-12-31' % year),
+            ('parameter_ids', '!=', False)], order='date_end desc, id desc', limit=1)
+        if not periods:
+            return None, False
+        pct = periods.parameter_ids[:1].aip_deferred_rate_param or 0.0
+        return max(0.0, min(1.0, pct / 100.0)), periods
 
     def write(self, vals):
         guarded = set(vals) & set(self.AIP_GUARDED_PARAMS)
@@ -93,6 +114,12 @@ class AipPool(models.Model):
             appr[emp.id] = factor
             weights[emp.id] = (pts or 0.0) * (factor or 0.0)
         total_w = sum(weights.values()) or 1.0
+        rate, source_period = self._control_panel_deferral()
+        if rate is None:
+            self.deferral_source = 'No Control Panel for this year - rate kept'
+        else:
+            self.deferral_rate = rate
+            self.deferral_source = 'Control Panel %s' % source_period.name
         self.line_ids.unlink()
         for emp in elig:
             amt = self.effective_pool * weights[emp.id] / total_w
@@ -169,11 +196,15 @@ class AipPool(models.Model):
             })
     def action_post_deferred(self):
         self.ensure_one()
+        Ledger = self.env['kprl.deferred.ledger']
         for line in self.line_ids:
             if not line.deferred_amount:
+                # Nothing deferred any more (rate set to 0): drop the open entry.
+                Ledger.search([('employee_id', '=', line.employee_id.id), ('aip_pool_id', '=', self.id),
+                               ('status', '=', 'deferred'), ('clawback_event_id', '=', False)]).unlink()
                 continue
-            exists = self.env['kprl.deferred.ledger'].search([('employee_id', '=', line.employee_id.id), ('aip_pool_id', '=', self.id)], limit=1)
-            vals = {'employee_id': line.employee_id.id, 'calculated_bonus': line.amount, 'deferral_rate': (self.deferral_rate or 0.0) * 100.0, 'deferred_amount': line.deferred_amount, 'vest_date': datetime.date(int(self.year[:4]) + 2, 3, 31) if self.year and self.year[:4].isdigit() else datetime.date(2028, 3, 31), 'note': 'AIP ' + (self.year or ''), 'aip_pool_id': self.id}
+            exists = Ledger.search([('employee_id', '=', line.employee_id.id), ('aip_pool_id', '=', self.id)], limit=1)
+            vals = {'employee_id': line.employee_id.id, 'calculated_bonus': line.amount, 'deferral_rate': (self.deferral_rate or 0.0) * 100.0, 'deferred_amount': line.deferred_amount, 'vest_date': datetime.date(int(self.year[:4]) + 2, 3, 31) if self.year and self.year[:4].isdigit() else datetime.date(2028, 3, 31), 'note': 'AIP ' + (self.year or ''), 'aip_pool_id': self.id, 'source': 'aip'}
             if exists:
                 exists.write(vals)
             else:
@@ -191,8 +222,8 @@ class AipLine(models.Model):
     annual_appraisal = fields.Float(string='Annual Appraisal Factor', digits=(5, 4))
     weighted_score = fields.Float(string='Weighted Score', digits=(5, 4))
     amount = fields.Float(string='AIP Amount', digits='Product Price')
-    deferred_amount = fields.Float(string='Deferred (30%)', digits='Product Price')
-    immediate_amount = fields.Float(string='Immediate Cash (70%)', digits='Product Price')
+    deferred_amount = fields.Float(string='Deferred', digits='Product Price')
+    immediate_amount = fields.Float(string='Immediate Cash', digits='Product Price')
 
 
 class AipAccrual(models.Model):

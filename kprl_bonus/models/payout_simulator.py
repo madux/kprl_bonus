@@ -130,18 +130,18 @@ class PayoutSimulator(models.TransientModel):
     def _behaviour_25(self, perf):
         if not perf:
             return None
-        for fname in ("team_pct",):
-            v = getattr(perf, fname, None)
-            if v not in (None, False):
-                v = float(v)
-                return v / 100.0 * 25.0 if v > 25.0 else v
+        v = float(getattr(perf, "team_pct", 0.0) or 0.0)
+        if v:
+            return v / 100.0 * 25.0 if v > 25.0 else v
         # PMS potential + current assessment, averaged into Behaviour /25
         pot = float(getattr(perf, "potential_assessment_score", 0.0) or 0.0)
         cur = float(getattr(perf, "current_assessment_score", 0.0) or 0.0)
         if pot or cur:
             total = (pot + cur) / 2.0
             return total / 100.0 * 25.0 if total > 25.0 else total
-        return None
+        # A Performance Input exists and its behaviour is 0: that is a score
+        # (multiplier 0.90, as in the workbook), not a missing input.
+        return 0.0
 
     def _kpi_01(self, value):
         if value in (None, False):
