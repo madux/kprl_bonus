@@ -103,6 +103,8 @@ def preview_payout(employee, performance, policy, pool_ctx=None):
     sub_pool = grade_policy.classify_subpool(emp.get("pool_type"), contract) if contract else None
     engines = grade_policy.required_engines(emp.get("pool_type"), emp.get("track"), emp.get("sales_role"))
     deferral = contract.deferral_rate if contract else 0.0
+    if contract:
+        deferral = grade_policy.deferral_for_grade(contract.name, policy, deferral)
 
     classification = {
         "engines": engines,

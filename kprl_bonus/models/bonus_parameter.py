@@ -234,8 +234,10 @@ class BonusParameter(models.Model):
     # -- Section D: AIP & Deferred Parameters --
     aip_eligibility_threshold = fields.Float(string='AIP Eligibility Threshold (%)',
                                              digits=(5, 2))
-    senior_mgmt_deferred_rate = fields.Float(string='Senior Mgmt Deferred Rate (%)',
-                                             digits=(5, 4), default=15.0)
+    senior_mgmt_deferred_rate = fields.Float(
+        string='Senior Mgmt Deferred Rate (%)', digits=(5, 4), default=15.0,
+        help='Share of the quarterly team bonus held back for Senior Management in this '
+             'period. 0 = nothing deferred. Tier 1 and Tier 2 have their own rate below.')
     tier1_deferred_rate = fields.Float(string='Tier 1 Deferred Rate (%)',
                                        digits=(5, 4), default=15.0)
     tier2_deferred_rate = fields.Float(string='Tier 2 Deferred Rate (%)',
