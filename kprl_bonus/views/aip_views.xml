@@ -31,7 +31,8 @@
                         <field name='year'/>
                         <field name='annual_revenue_target'/>
                         <field name='pool_rate'/>
-                        <field name='deferral_rate'/>
+                        <field name='deferral_rate' readonly='1'/>
+                        <field name='deferral_source'/>
                     </group>
                     <group>
                         <field name='full_year_ebitda'/>

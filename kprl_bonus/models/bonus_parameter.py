@@ -242,8 +242,11 @@ class BonusParameter(models.Model):
                                        digits=(5, 4), default=15.0)
     tier2_deferred_rate = fields.Float(string='Tier 2 Deferred Rate (%)',
                                        digits=(5, 4), default=10.0)
-    aip_deferred_rate_param = fields.Float(string='AIP Deferred Rate (%)',
-                                           digits=(5, 4))
+    aip_deferred_rate_param = fields.Float(
+        string='AIP Deferred Rate (%)', digits=(5, 4), default=20.0,
+        help='Share of the annual AIP held back for two years (workbook CONTROL PANEL B43). '
+             '0 = nothing deferred. The AIP of a year uses the rate on the Control Panel of '
+             "that year's latest period, when Compute is pressed on the AIP record.")
     minimum_floor = fields.Float(string='MIN floor - Hygiene/Security(₦)', digits='Product Price')
     maximum_cap = fields.Float(string='MIN floor — Junior Staff (₦)', digits='Product Price')
 
@@ -535,11 +538,11 @@ class BonusParameter(models.Model):
         for rec in self:
             rec.l5_ops_support_share_pct = 100.0 - (rec.senior_mgmt_share_pct or 0.0)
 
-    @api.onchange('aip_annual_rate', 'aip_deferral_rate')
+    @api.onchange('aip_annual_rate')
     def _onchange_aip_rates(self):
         # Accept whole percentages (20) and store the workbook fraction (0.20).
         for rec in self:
-            for fname in ('aip_annual_rate', 'aip_deferral_rate'):
+            for fname in ('aip_annual_rate',):
                 val = rec[fname]
                 if val and val > 1.0:
                     rec[fname] = val / 100.0
@@ -550,7 +553,7 @@ class BonusParameter(models.Model):
     ]
 
     @api.constrains('min_pool_rate', 'partial_gate_floor', 'full_gate_floor',
-                    'max_pool_rate', 'aip_annual_rate', 'aip_deferral_rate',
+                    'max_pool_rate', 'aip_annual_rate',
                     'revenue_weight', 'ebitda_weight', 'gmp_weight',
                     'extended_kpi_weight', 'ebitda_scaling_start',
                     'ebitda_max_rate_threshold', 'gm_poolshare_rate', 'national_sm_pool',
@@ -566,7 +569,6 @@ class BonusParameter(models.Model):
             ('l4_opm_share_pct', 'l4_opm_share_pct_min', 'l4_opm_share_pct_max'),
             ('senior_mgmt_share_pct', 'senior_mgmt_share_pct_min', 'senior_mgmt_share_pct_max'),
             ('aip_annual_rate', 'aip_annual_rate_min', 'aip_annual_rate_max'),
-            ('aip_deferral_rate', 'aip_deferral_rate_min', 'aip_deferral_rate_max'),
             ('revenue_weight', 'revenue_weight_min', 'revenue_weight_max'),
             ('ebitda_weight', 'ebitda_weight_min', 'ebitda_weight_max'),
             ('gmp_weight', 'gmp_weight_min', 'gmp_weight_max'),
