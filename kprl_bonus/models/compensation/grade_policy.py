@@ -107,6 +107,25 @@ def clamp_skill_premium(skill_premium, skill_max):
         return 0.0
 
 
+DEFERRAL_POLICY_KEYS = {
+    "senior management": "deferral_senior_mgmt",
+    "senior managers tier 1": "deferral_tier1",
+    "senior managers tier 2": "deferral_tier2",
+}
+
+
+def deferral_for_grade(grade_name, policy, fallback=0.0):
+    """Quarterly deferral (fraction) for a grade from the period's policy.
+
+    Senior Management / Tier 1 / Tier 2 read the Control Panel rates (0 is a
+    valid rate). Every other grade keeps `fallback` (the grade contract)."""
+    key = DEFERRAL_POLICY_KEYS.get(norm_grade_name(grade_name))
+    if not key or policy is None:
+        return fallback
+    value = policy.get(key) if isinstance(policy, dict) else getattr(policy, key, None)
+    return fallback if value is None else float(value)
+
+
 def classify_subpool(pool_type, grade_contract):
     """OPM -> OPM; SALES -> SALES; SUP -> SEN-MGT for senior tiers else OPS-SUP."""
     pool = (pool_type or "OPM").strip().upper()

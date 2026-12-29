@@ -58,6 +58,11 @@ class PolicySnapshot:
     sales_tracks: tuple = ("sales", "both")
     floor_for_sales_track: bool = False
 
+    # Quarterly deferral by grade (Control Panel, Section D). 0 = nothing deferred.
+    deferral_senior_mgmt: float = 0.15
+    deferral_tier1: float = 0.15
+    deferral_tier2: float = 0.10
+
     # Sales commission
     sales_commission_rate: float = 0.004
     retrieval_commission_rate: float = 0.003
@@ -197,6 +202,14 @@ class PolicySnapshot:
             track_weight = 0.50
         else:
             track_weight = max(0.0, min(1.0, float(raw_weight) / 100.0))
+        def defer(name, default):
+            # percent on the Control Panel; 0 is a real setting, not "missing"
+            raw = get(name, default=None)
+            if raw is None:
+                warns.append("policy default used: %s" % name)
+                return default
+            return max(0.0, min(1.0, float(raw) / 100.0))
+
         try:
             floor_sales = bool(obj.get("floor_for_sales_track") if isinstance(obj, dict)
                                else getattr(obj, "floor_for_sales_track", False))
@@ -221,6 +234,9 @@ class PolicySnapshot:
             senior_mgmt_share_of_sup=pct("senior_mgmt_share_pct", default=0.80),
             sales_track_weight=track_weight,
             floor_for_sales_track=floor_sales,
+            deferral_senior_mgmt=defer("senior_mgmt_deferred_rate", 0.15),
+            deferral_tier1=defer("tier1_deferred_rate", 0.15),
+            deferral_tier2=defer("tier2_deferred_rate", 0.10),
             sales_commission_rate=pct_rate("sales_commission_rate", default=0.004),
             retrieval_commission_rate=pct_rate("retrieval_commission_rate", default=0.003),
             gm_share=pct("gm_poolshare_rate", default=0.09),

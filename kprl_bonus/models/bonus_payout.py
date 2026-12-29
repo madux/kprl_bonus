@@ -173,9 +173,19 @@ class BonusPayout(models.Model):
 
     def ensure_deferred_entry(self):
         for rec in self:
-            if not rec.employee_id or not rec.period_id or not (rec.deferred_amount or 0.0):
+            if not rec.employee_id or not rec.period_id:
                 continue
-            existing = self.env['kprl.deferred.ledger'].search([('employee_id', '=', rec.employee_id.id), ('period_id', '=', rec.period_id.id)], limit=1)
+            if not (rec.deferred_amount or 0.0):
+                # Nothing deferred any more (e.g. rate set to 0): drop the open
+                # quarterly entry so the ledger does not keep an old amount.
+                if rec.state not in ('approved', 'paid'):
+                    self.env['kprl.deferred.ledger'].search([
+                        ('employee_id', '=', rec.employee_id.id),
+                        ('period_id', '=', rec.period_id.id),
+                        ('status', '=', 'deferred'), ('source', '=', 'quarterly'),
+                        ('clawback_event_id', '=', False)]).unlink()
+                continue
+            existing = self.env['kprl.deferred.ledger'].search([('employee_id', '=', rec.employee_id.id), ('period_id', '=', rec.period_id.id), ('source', '=', 'quarterly')], limit=1)
             end = rec.period_id.date_end
             vest = (end + datetime.timedelta(days=730)) if end else datetime.date(2028, 3, 31)
             vals = {'employee_id': rec.employee_id.id, 'period_id': rec.period_id.id, 'calculated_bonus': rec.final_floor or 0.0, 'deferral_rate': rec.deferral_rate or 0.0, 'deferred_amount': rec.deferred_amount or 0.0, 'vest_date': vest}
