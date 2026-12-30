@@ -19,47 +19,72 @@
         <field name='arch' type='xml'>
             <form>
                 <header>
-                    <button name='action_compute' string='Compute' type='object' class='oe_highlight'/>
+                    <button name='action_compute' string='Compute' type='object' class='oe_highlight' invisible="state in ('approved', 'paid')"/>
+                    <button name='action_approve' string='Approve (CEO/MD)' type='object' class='oe_highlight' invisible="state != 'provisional'" groups='kprl_bonus.group_kprl_ceo'/>
+                    <button name='action_post_deferred' string='Post Deferred / Mark Paid' type='object' invisible="state != 'approved'"/>
+                    <button name='action_reset' string='Reset to Draft' type='object' invisible="state not in ('approved', 'paid')" groups='kprl_bonus.group_kprl_ceo'/>
                     <button name='action_build_accruals_from_periods' string='Build Accruals From Periods' type='object'/>
-                    <button name='action_post_deferred' string='Post Deferred' type='object'/>
-                    <button name='action_approve_aip_params' string='Approve Params' type='object' class='oe_highlight' groups='kprl_bonus.group_kprl_ceo'/>
-                    <field name='state' widget='statusbar'/>
+                    <field name='state' widget='statusbar' statusbar_visible='draft,provisional,approved,paid'/>
                 </header>
                 <sheet>
+                    <div class='alert alert-warning' role='alert' invisible="state != 'incomplete'">
+                        <strong>Incomplete: nothing is calculated until every input is in.</strong>
+                        <field name='completeness' readonly='1'/>
+                    </div>
+                    <div class='alert alert-info' role='alert' invisible="state != 'provisional'">
+                        Provisional: these amounts are not payable until the CEO/MD approves.
+                    </div>
                     <group>
-                        <field name='name'/>
-                        <field name='year'/>
-                        <field name='annual_revenue_target'/>
-                        <field name='pool_rate'/>
-                        <field name='deferral_rate' readonly='1'/>
-                        <field name='deferral_source'/>
-                    </group>
-                    <group>
-                        <field name='full_year_ebitda'/>
-                        <field name='gate_threshold'/>
-                        <field name='strategic_score'/>
-                        <field name='param_state'/>
-                        <field name='param_submitted_by'/>
-                        <field name='param_approver_id'/>
-                    </group>
-                    <group>
-                        <field name='q1_kpi'/>
-                        <field name='q2_kpi'/>
-                        <field name='q3_kpi'/>
-                        <field name='q4_kpi'/>
-                    </group>
-                    <group>
-                        <field name='gross_pool'/>
-                        <field name='gate_factor'/>
-                        <field name='funded_pool'/>
-                        <field name='avg_kpi'/>
-                        <field name='composite'/>
-                        <field name='aip_mult'/>
-                        <field name='effective_pool'/>
+                        <group string='Year'>
+                            <field name='name' readonly="state != 'draft'"/>
+                            <field name='year' readonly="state != 'draft'"/>
+                            <field name='quarters_used'/>
+                            <field name='computed_by'/>
+                            <field name='computed_on'/>
+                            <field name='approved_by'/>
+                            <field name='approved_on'/>
+                        </group>
+                        <group string='From Annual Inputs'>
+                            <field name='annual_revenue_target'/>
+                            <field name='pool_rate'/>
+                            <field name='gate_threshold'/>
+                            <field name='strategic_score'/>
+                        </group>
+                        <group string='From the four Closed quarters'>
+                            <field name='q1_kpi'/>
+                            <field name='q2_kpi'/>
+                            <field name='q3_kpi'/>
+                            <field name='q4_kpi'/>
+                            <field name='full_year_ebitda'/>
+                        </group>
+                        <group string='Result'>
+                            <field name='gross_pool'/>
+                            <field name='gate_factor'/>
+                            <field name='funded_pool'/>
+                            <field name='avg_kpi'/>
+                            <field name='composite'/>
+                            <field name='aip_mult'/>
+                            <field name='effective_pool'/>
+                            <field name='total_allocated'/>
+                            <field name='deferral_rate' readonly='1'/>
+                            <field name='deferral_source'/>
+                        </group>
                     </group>
                     <notebook>
                         <page string='Allocations'>
-                            <field name='line_ids'/>
+                            <field name='line_ids' readonly='1'>
+                                <tree>
+                                    <field name='employee_id'/>
+                                    <field name='aip_points'/>
+                                    <field name='quarter_appraisals'/>
+                                    <field name='annual_appraisal'/>
+                                    <field name='appraisal_multiplier'/>
+                                    <field name='weighted_score'/>
+                                    <field name='amount' sum='Total'/>
+                                    <field name='deferred_amount' sum='Deferred'/>
+                                    <field name='immediate_amount' sum='Immediate'/>
+                                </tree>
+                            </field>
                         </page>
                         <page string='Accrual Tracker'>
                             <field name='accrual_ids'/>

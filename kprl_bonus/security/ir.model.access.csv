@@ -119,6 +119,9 @@ access_sale_territory_config_finance,sale_territory_config finance,model_sale_te
 access_kprl_aip_pool_user,kprl.aip.pool.user,model_kprl_aip_pool,group_kprl_user,1,0,0,0
 access_kprl_aip_pool_finance,kprl.aip.pool.finance,model_kprl_aip_pool,group_kprl_finance,1,1,1,1
 access_kprl_aip_pool_ceo,kprl.aip.pool.ceo,model_kprl_aip_pool,group_kprl_ceo,1,1,1,1
+access_kprl_annual_input_user,kprl.annual.input.user,model_kprl_annual_input,group_kprl_user,1,0,0,0
+access_kprl_annual_input_finance,kprl.annual.input.finance,model_kprl_annual_input,group_kprl_finance,1,1,1,0
+access_kprl_annual_input_ceo,kprl.annual.input.ceo,model_kprl_annual_input,group_kprl_ceo,1,1,1,1
 access_kprl_aip_line_user,kprl.aip.line.user,model_kprl_aip_line,group_kprl_user,1,0,0,0
 access_kprl_aip_line_finance,kprl.aip.line.finance,model_kprl_aip_line,group_kprl_finance,1,1,1,1
 access_kprl_aip_accrual_finance,kprl.aip.accrual.finance,model_kprl_aip_accrual,group_kprl_finance,1,1,1,1

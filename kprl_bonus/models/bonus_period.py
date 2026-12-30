@@ -192,14 +192,52 @@ class BonusPeriod(models.Model):
     def action_activate(self):
         self.state = 'active'
 
+    # -- lock snapshot (AIP inputs B and D): stored when the quarter is Closed --
+    locked_company_score = fields.Float(
+        string='Company Score at Lock', digits=(7, 6), readonly=True, copy=False,
+        help='The computed company scorecard total, stored when the period was closed. '
+             'The annual AIP reads this stored figure, never a typed one.')
+    locked_ebitda_margin = fields.Float(
+        string='EBITDA Margin at Lock (%)', digits=(7, 4), readonly=True, copy=False)
+    locked_on = fields.Datetime(string='Locked On', readonly=True, copy=False)
+    locked_by = fields.Many2one('res.users', string='Locked By', readonly=True, copy=False)
+
+    def quarter_number(self):
+        """1-4: from the name (Q1..Q4) when it has one, else the start month."""
+        self.ensure_one()
+        import re
+        m = re.search(r'Q([1-4])', (self.name or '').upper())
+        if m:
+            return int(m.group(1))
+        return ((self.date_start.month - 1) // 3 + 1) if self.date_start else 0
+
+    def aip_year(self):
+        """Calendar year the quarter belongs to (its middle date)."""
+        self.ensure_one()
+        if not self.date_start:
+            return 0
+        if not self.date_end:
+            return self.date_start.year
+        return (self.date_start + (self.date_end - self.date_start) / 2).year
+
     def action_close(self):
-        self.write({
-            'state': 'closed',
-            'sla_results_date': fields.Date.context_today(self),
-        })
+        for rec in self:
+            param = rec.parameter_ids[:1]
+            if param:
+                param._compute_company_scorecard()
+            rec.write({
+                'state': 'closed',
+                'sla_results_date': fields.Date.context_today(rec),
+                'locked_company_score': param.company_scorecard_total if param else 0.0,
+                'locked_ebitda_margin': rec.ebitda_margin or 0.0,
+                'locked_on': fields.Datetime.now(),
+                'locked_by': self.env.user.id,
+            })
 
     def action_draft(self):
-        self.write({'state': 'draft', 'sla_results_date': False})
+        self.write({'state': 'draft', 'sla_results_date': False,
+                    'locked_company_score': 0.0, 'locked_ebitda_margin': 0.0,
+                    'locked_on': False, 'locked_by': False})
 
     def action_export_ledger_excel(self):
         self.ensure_one()
