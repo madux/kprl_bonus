@@ -1,6 +1,6 @@
 {
     'name': 'KPRL Bonus Management',
-    'version': '17.0.1.0.31',
+    'version': '17.0.1.0.32',
     'category': 'Human Resources',
     'summary': 'Comprehensive bonus & commission engine with governance',
     'description': """
@@ -58,7 +58,8 @@
         'views/governance_action.xml',
         'views/menu_views.xml',
         'views/sales_engine_main.xml',
-        'views/aip_views.xml'
+        'views/aip_views.xml',
+        'views/annual_input_views.xml'
     ],
     'assets': {
         'web.assets_backend': [

@@ -54,6 +54,10 @@
                                 <field name="state"/>
                                 <field name="sla_results_date"/>
                                 <field name="sla_payout_date"/>
+                                <field name="locked_company_score" invisible="state != 'closed'"/>
+                                <field name="locked_ebitda_margin" invisible="state != 'closed'"/>
+                                <field name="locked_on" invisible="state != 'closed'"/>
+                                <field name="locked_by" invisible="state != 'closed'"/>
                             </group>
                             <group>
                                 <field name='national_sales_target' widget='monetary'/>

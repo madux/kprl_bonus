@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kprl_annual_input_tree" model="ir.ui.view">
+        <field name="name">kprl.annual.input.tree</field>
+        <field name="model">kprl.annual.input</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="year"/>
+                <field name="annual_revenue_target"/>
+                <field name="budget_approved"/>
+                <field name="aip_pool_rate"/>
+                <field name="aip_gate_threshold"/>
+                <field name="board_score"/>
+                <field name="board_minute_ref"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_kprl_annual_input_form" model="ir.ui.view">
+        <field name="name">kprl.annual.input.form</field>
+        <field name="model">kprl.annual.input</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve_budget" type="object" string="Record Budget Approval"
+                            class="oe_highlight" invisible="budget_approved"
+                            groups="kprl_bonus.group_kprl_finance"/>
+                    <button name="action_unlock_budget" type="object" string="Unlock Target"
+                            invisible="not budget_approved" groups="kprl_bonus.group_kprl_ceo"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Budget (Finance Director)">
+                            <field name="year"/>
+                            <field name="annual_revenue_target" readonly="budget_approved"/>
+                            <field name="budget_approved" readonly="1"/>
+                            <field name="budget_approved_by"/>
+                            <field name="budget_approved_on"/>
+                        </group>
+                        <group string="AIP Settings (CEO / MD)">
+                            <field name="aip_pool_rate"/>
+                            <field name="aip_gate_threshold"/>
+                        </group>
+                        <group string="Board Year-End Review (CEO office)">
+                            <field name="board_score"/>
+                            <field name="board_minute_ref"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+    <record id="action_kprl_annual_input" model="ir.actions.act_window">
+        <field name="name">Annual Inputs</field>
+        <field name="res_model">kprl.annual.input</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <menuitem id="menu_kprl_annual_input" name="Annual Inputs" parent="kprl_bonus.menu_kprl_config"
+              action="action_kprl_annual_input" groups="kprl_bonus.group_kprl_finance" sequence="6"/>
+</odoo>

@@ -28,6 +28,7 @@ from . import sales_engine_main
 from . import sales_engine_main_line
 from . import asm_team_performance
 from . import sale_engine_config
+from . import annual_input
 from . import aip
 from . import payout_simulator
 
